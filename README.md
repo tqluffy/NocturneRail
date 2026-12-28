@@ -4,6 +4,8 @@
 
 Windows x64 单机像素生存游戏。v0.1.5 为可以从发车玩到结局的首条线路开发版。完整长篇仍在开发。
 
+[内测下载与版本记录](https://github.com/tqluffy/NocturneRail/releases) · 选择带 win64 字样的压缩包。
+
 ## 运行
 
 - 本地开发包位于 .output/NocturneRail/NocturneRail.exe。还可解压 .output/NocturneRail-v0.1.5-win64.zip。保留同目录 night.pcm。
@@ -38,7 +40,7 @@ pwsh -NoProfile -File scripts/package.ps1
 & ./.output/NocturneRail/NocturneRail.exe --portable
 ```
 
-构建脚本优先检测 VS 安装实例，本机也支持显式传入 -VsRoot 'F:\Microsoft Visual Studio\2022\Community'。默认在 .build/x64-Release 生成游戏与独立测试目标，执行 CTest。若 X 盘已占用，构建路径会追加实际临时盘符，其他脚本可用 -Build 指定目录名。快速编译可加 -NoLto。项目独立 Git 历史位于本目录，未发布远端。
+构建脚本优先检测 VS 安装实例，本机也支持显式传入 -VsRoot 'F:\Microsoft Visual Studio\2022\Community'。默认在 .build/x64-Release 生成游戏与独立测试目标，执行 CTest。若 X 盘已占用，构建路径会追加实际临时盘符，其他脚本可用 -Build 指定目录名。快速编译可加 -NoLto。本项目独立维护 Git 历史。内测版本以带 alpha 后缀的标签标记。
 
 ## 游戏资源
 
