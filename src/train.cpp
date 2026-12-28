@@ -102,6 +102,7 @@ void Game::start() {
 }
 void Game::embark(int id) {
     emergency = false;
+    r.brakeUsed = r.revived = 0;
     r.surge = r.cut = r.jumper = r.dispatchDelay = 0;
     if (r.forecast == 1)
         r.forecast = 2;
@@ -214,13 +215,20 @@ void Game::travel(Input in) {
     if (in.tap(Jump) && r.speed > 5 && !emergency) {
         emergency = true;
         r.throttle = r.autoDrive = 0;
-        r.condition[Cab] = std::max(0, r.condition[Cab] - std::max(1, ir(r.speed * .085f)));
+        bool regen = r.rank[Engineer] == 2 && !r.brakeUsed && online(Engine);
+        if (regen) {
+            r.brakeUsed = 1;
+            r.power = std::min(100.f, r.power + 12);
+        } else
+            r.condition[Cab] = std::max(0, r.condition[Cab] - std::max(1, ir(r.speed * .085f)));
         linkDamage(44);
         if (page == Page::Coupler)
             return;
         sound(Cue::Brake);
-        notify(tr(L"紧急制动 · 车轮受损，停车后加挡重启",
-                  L"Emergency brake. Wheels worn. Throttle up after stopping."));
+        notify(regen ? tr(L"再生制动 · 电力 +12，停车后加挡重启",
+                          L"Regenerative brake +12. Throttle up after stopping.")
+                     : tr(L"紧急制动 · 车轮受损，停车后加挡重启",
+                          L"Emergency brake. Wheels worn. Throttle up after stopping."));
     }
     if (emergency && r.speed <= 0)
         emergency = false;
@@ -367,6 +375,12 @@ void Game::arrive() {
     r.cut = r.jumper = 0;
     if (fitted(1) && online(Coach))
         r.food += 2;
+    if (r.parcel > 0) {
+        r.food += 4;
+        r.kits++;
+        r.deliveries++;
+        r.parcel = -1;
+    }
     replenish();
     settle();
     if ((!r.lights || !online(Coach)) && r.caseState == 1)
@@ -383,6 +397,7 @@ void Game::arrive() {
     r.p = Body{float(doorX()), Ground};
     if (r.station == Ridge)
         divide();
+    guide = 950;
     r.arrival = 1;
     open(Page::Arrival);
     sound(Cue::Brake);
@@ -505,6 +520,12 @@ void Game::tick(Input in) {
             case Page::Keys:
                 open(Page::Options, 9);
                 break;
+            case Page::Training:
+                open(Page::Career, course);
+                break;
+            case Page::Career:
+                open(Page::Journal, 7);
+                break;
             case Page::Bag:
                 open(Page::Journal, 2);
                 break;
@@ -573,7 +594,7 @@ void Game::tick(Input in) {
     if (in.tap(Lamp))
         r.lamp = !r.lamp;
     if (in.tap(Heal) && r.kits && r.hp < 100) {
-        r.hp = std::min(100, r.hp + 42);
+        r.hp = std::min(100, r.hp + (r.rank[Medic] ? 62 : 42));
         --r.kits;
         sound(Cue::Item);
     }

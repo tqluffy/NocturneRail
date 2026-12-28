@@ -3,6 +3,10 @@
 #include <bit>
 namespace rail {
 void Game::action(int delta) {
+    if (page >= Page::Career) {
+        careerAction();
+        return;
+    }
     if (page >= Page::WinchDesk) {
         rescueAction();
         return;
@@ -111,6 +115,7 @@ void Game::action(int delta) {
         break;
     case Page::Arrival:
         r.arrival = 0;
+        r.parcel = 0;
         if (!i)
             explore();
         else if (i == 1)
@@ -357,6 +362,8 @@ void Game::action(int delta) {
         if (i == 6)
             open(Page::Reservoir);
         if (i == 7)
+            open(Page::Career);
+        if (i == 8)
             open(Page::Play);
         break;
     case Page::Pause:

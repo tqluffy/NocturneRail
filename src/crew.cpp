@@ -163,7 +163,7 @@ void Game::bond(int a, int b, int delta) {
 }
 void Game::settle() {
     for (int i = 1; i <= CrewLimit; i++)
-        if (aboard(i) && r.staff[i].health <= 0)
+        if (aboard(i) && r.staff[i].health <= 0 && !revive(i))
             removePerson(i, true);
     if (online(Kitchen))
         r.food += adjacent(Kitchen, Engine) ? 3 : 2;
@@ -231,7 +231,7 @@ void Game::settle() {
                     strain += 5;
             int effort = rest ? (online(Coach) ? -48 : -22) : p.duty == Scout ? 36 : 26;
             p.fatigue = clampi(p.fatigue + effort - sleep - friendCount * 4 + strain, 0, 100);
-            if (!p.health) {
+            if (!p.health && !revive(i)) {
                 removePerson(i, true);
                 continue;
             }
@@ -446,7 +446,7 @@ void Game::cardAction() {
                 bond(guest, j, -1);
     } else if (choice == 5 && r.kits > 0 && p.health < 100) {
         --r.kits;
-        p.health = std::min(100, p.health + 55);
+        p.health = std::min(100, p.health + (r.rank[Medic] ? 75 : 55));
     } else
         notify(tr(L"资源不足或目前无需照料", L"Not needed or insufficient supplies."));
 }

@@ -12,6 +12,8 @@ Str Game::relicName(int i) const {
 Str Game::prompt() const {
     const wchar_t *text = L"";
     switch (nearby()) {
+    case Spot::Parcel:
+        return tr(L"查看封存救援箱", L"Inspect sealed crate");
     case Spot::BrakePost:
         return tr(L"升起落石闸", L"Raise gate");
     case Spot::Ramp:
@@ -180,6 +182,8 @@ Str Game::objective() const {
            tr(L" 跳跃   ·   登上右侧高台扳动道岔", L" jump   /   Throw the points on the right platform");
 }
 Str Game::title() const {
+    if (page >= Page::Career)
+        return careerTitle();
     if (page >= Page::WinchDesk)
         return rescueTitle();
     if (page >= Page::Points)
@@ -218,7 +222,8 @@ Str Game::title() const {
     case Page::Route:
         return tr(L"东行线路图", L"Eastbound lines");
     case Page::Arrival:
-        return name(r.station) + tr(L"   ·   到站", L"   /   Arrived");
+        return name(r.station) + (r.parcel < 0 ? tr(L"  ·  交箱  粮+4 药+1", L"  /  Delivered +4 food +1 kit")
+                                               : tr(L"   ·   到站", L"   /   Arrived"));
     case Page::Power:
         return tr(L"动力车   /   配电", L"Power car");
     case Page::Retrofit:
@@ -276,6 +281,8 @@ Str Game::title() const {
     }
 }
 Str Game::body() const {
+    if (page >= Page::Career)
+        return careerBody();
     if (page >= Page::WinchDesk)
         return rescueBody();
     if (page >= Page::Points)
@@ -421,8 +428,7 @@ Str Game::body() const {
     case Page::Journal:
         return name(tab) + L"    " +
                (!tab || r.notes & (1 << tab) ? tr(stops[tab].record)
-                                             : tr(L"记录尚未找到。", L"Record missing.")) +
-               L"    " + objective();
+                                             : tr(L"记录尚未找到。", L"Record missing."));
     case Page::Pause:
         return tr(L"到站或返车时自动保存。离开将丢失未保存进度。",
                   L"Autosave on arrival and boarding. Unsaved changes will be lost.");

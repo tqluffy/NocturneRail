@@ -87,7 +87,7 @@ bool Game::online(int id) const {
            r.condition[id] > 0 && r.power > 0;
 }
 int Game::tonnes() const {
-    int n = 5 * crewCount() + 2 * std::popcount(unsigned(r.gear));
+    int n = (r.parcel > 0 ? 9 : 0) + 5 * crewCount() + 2 * std::popcount(unsigned(r.gear));
     for (int i = 0; i < r.count; i++)
         n += mass[r.order[i]] + r.supply[r.order[i]] + r.cargo[r.order[i]] +
              (r.contract > 0 && r.contract == r.order[i] ? 9 : 0);
@@ -96,6 +96,8 @@ int Game::tonnes() const {
 float Game::balance() const {
     float rate = (working(Physicist) ? .65f : 0) + (r.speed > 45 ? 1.5f : 0) + (working(4) ? 1.f : 0);
     if (!(r.offline & 1) && r.condition[Engine] > 0 && r.fire != Engine) {
+        if (r.rank[Engineer] && r.speed >= 30 && r.heat >= 25 && online(Engine))
+            rate += 2;
         if (fitted(0))
             rate += .95f;
         if (r.tools & 4)

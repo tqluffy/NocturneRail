@@ -58,7 +58,8 @@ static void instruments(Canvas &c, const Game &g, float t) {
             type(c, 17, 57, s, v.reload ? Gold : moon, 12);
             if (v.reload || v.focus < 100 || v.guard) {
                 c.h(17, 74, 108, 0x273846);
-                c.h(17, 74, v.reload ? 108 - v.reload * 108 / 85 : v.focus * 108 / 100, v.reload ? Gold : Ice);
+                c.h(17, 74, v.reload ? 108 - v.reload * 108 / g.reloadTime() : v.focus * 108 / 100,
+                    v.reload ? Gold : Ice);
             }
         }
     }
@@ -221,6 +222,8 @@ void hud(Canvas &c, const Game &g, float t) {
     if (g.guide > 0 && !g.danger()) {
         Str s = g.label(Log) + g.tr(L"  乘客与编组    ", L"  Crew & cars    ") + g.label(Back) +
                 g.tr(L"  暂停", L"  Pause");
+        if (g.safeToSave() && g.credit() > 0)
+            s = g.label(Log) + g.tr(L"  司机履历   可用 ", L"  Driver training   +") + to_wstring(g.credit());
         if (g.r.driving)
             s = g.label(Jump) + g.tr(L"  紧急制动", L"  Emergency brake");
         if (measure(s.c_str(), 12) + w < 575) {

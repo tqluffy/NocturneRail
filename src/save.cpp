@@ -56,6 +56,15 @@ bool valid(const fs::path &f, Run &r) {
     for (int n = r.crane; n; n /= 10)
         if (n % 10 > 3)
             return false;
+    int spent = 0;
+    for (int rank : r.rank) {
+        if (rank < 0 || rank > 2)
+            return false;
+        spent += rank == 2 ? 3 : rank;
+    }
+    if (r.revived < 0 || r.revived > CrewLimit || spent > 6 || r.parcel < -1 || r.parcel > 1 ||
+        (r.parcel < 0 && !r.arrival))
+        return false;
     int mask = 0;
     for (int i = 0; i < r.count; i++) {
         int id = r.order[i];

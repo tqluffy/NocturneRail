@@ -39,7 +39,7 @@ void Game::combatStep(Input in) {
         sound(Cue::Rack);
     }
     if (in.tap(Reload) && r.relic != 3 && r.magazine < 6 && r.ammo > r.magazine && !c.reload) {
-        c.reload = 85;
+        c.reload = reloadTime();
         sound(Cue::Click);
     }
     if (in.tap(Guard) && c.focus >= 15 && !c.recovery && !r.dodge) {
@@ -85,6 +85,11 @@ bool Game::guardHit(int facing, int damage) {
     }
     if (c.window) {
         ++r.parries;
+        if (r.rank[Fighter] == 2 && r.relic != 3) {
+            r.magazine = std::min(6, r.ammo);
+            c.reload = 0;
+            r.gun = 0;
+        }
         c.spark = 24;
         c.window = 0;
         c.focus = std::min(100, c.focus + 25);
@@ -109,7 +114,7 @@ bool Game::shoot(Input in) {
             return false;
         }
         if (r.magazine < need) {
-            combat.reload = 85;
+            combat.reload = reloadTime();
             sound(Cue::Rack);
             return false;
         }

@@ -549,6 +549,20 @@ void world(Canvas &c, const Game &g, float t) {
             c.glow(603, 242, 99, Gold, 62);
         }
     }
+    if (!inspection && g.boxVisible()) {
+        auto box = g.boxPos();
+        int bx = box.x - cam, by = box.y;
+        c.glow(bx, by - 8, 31, Ice, 72 + ir(sin(t * 4) * 22));
+        c.rect(bx - 9, by - 13, 18, 13, Black);
+        c.rect(bx - 8, by - 12, 16, 10, 0x674c41);
+        c.rect(bx - 8, by - 12, 16, 3, 0xb08865);
+        for (int offset : {-6, 5})
+            c.rect(bx + offset, by - 12, 2, 11, 0x38535b);
+        c.h(bx - 8, by - 10, 16, Ice);
+        c.rect(bx - 2, by - 7, 5, 2, Gold);
+        c.rect(bx, by - 8, 1, 5, Gold);
+        c.light(bx, by - 13, Ice, 133);
+    }
     if (r.outside && r.kite > 0 && !g.branch && !inspection)
         kite(c, g, cam, t);
     if (g.page == Page::Returnee)

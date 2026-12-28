@@ -60,6 +60,8 @@ Spot Game::nearby() const {
     if (branch)
         return branchSpot();
     auto near = [&](int x, int y = Ground) { return abs(r.p.x - x) < 33 && abs(r.p.y - y) < 29; };
+    if (boxVisible() && near(boxPos().x, boxPos().y))
+        return Spot::Parcel;
     if (r.split)
         return ridgeSpot();
     if (!r.outside) {
@@ -189,6 +191,9 @@ void Game::interact() {
         return;
     }
     switch (nearby()) {
+    case Spot::Parcel:
+        open(Page::Parcel);
+        break;
     case Spot::BrakePost:
     case Spot::Ramp:
     case Spot::RearHatch:

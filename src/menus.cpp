@@ -2,6 +2,8 @@
 #include "story.hpp"
 namespace rail {
 std::vector<Str> Game::rows() const {
+    if (page >= Page::Career)
+        return careerRows();
     if (page >= Page::WinchDesk)
         return rescueRows();
     if (page >= Page::Points)
@@ -57,6 +59,8 @@ std::vector<Str> Game::rows() const {
         return rows;
     case Page::Arrival:
         rows = {tr(L"下车探索", L"Explore station"), tr(L"留在车内", L"Stay aboard")};
+        if (r.revived)
+            rows[1] += tr(L"   ·   急救成功  ", L"   /   Stabilised  ") + person(r.revived);
         if (r.station != Ridge && r.station != Hub && !finalStop() && !northern() && !east() && !southern())
             rows.push_back(tr(L"强行通过   /   车况 -5，信任 -1", L"Force passage   /   Hull -5, trust -1"));
         return rows;
@@ -125,6 +129,7 @@ std::vector<Str> Game::rows() const {
                 tr(L"战斗手册", L"Field handbook"),
                 tr(L"调度电台", L"Dispatch radio"),
                 tr(L"冷却水与供水", L"Water & cooling"),
+                tr(L"司机履历    ·    可用 ", L"Driver training    /    Free ") + to_wstring(credit()),
                 back};
     case Page::Pause:
         return {tr(L"继续", L"Resume"), tr(L"保存行程", L"Save journey"), tr(L"设置", L"Settings"),

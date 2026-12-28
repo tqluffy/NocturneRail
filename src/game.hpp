@@ -108,7 +108,10 @@ enum class Page {
     Sacrifice,
     Capstan,
     Extraction,
-    CargoLift
+    CargoLift,
+    Career,
+    Training,
+    Parcel
 };
 enum class Cue {
     None,
@@ -138,6 +141,7 @@ enum class Cue {
 };
 enum class Spot {
     None,
+    Parcel,
     Cab,
     Door,
     Workbench,
@@ -243,7 +247,9 @@ struct Passenger {
     float x = 655;
     int bed = -1;
 };
+enum Skill { Engineer, Medic, Fighter, Survey };
 struct Run {
+    int rank[4]{}, boxes = 0, parcel = 0, deliveries = 0, brakeUsed = 0, revived = 0;
     unsigned seed = 1;
     int mode = 0, step = 0, station = 0, dest = 0, km = 0, visited = 0, notes = 0, crew = 0, echo = 0,
         caseState = 0, trust = 0;
@@ -310,6 +316,17 @@ struct Rescue {
     float beast = 907;
 };
 struct Game {
+    int course = 0;
+    int earned() const;
+    int credit() const;
+    bool revive(int i);
+    int reloadTime() const { return r.rank[Fighter] ? 50 : 85; }
+    Platform boxPos() const;
+    bool boxVisible() const;
+    Str careerTitle() const;
+    Str careerBody() const;
+    std::vector<Str> careerRows() const;
+    void careerAction();
     Rescue rescue;
     int junctionX() const { return r.split ? carX(r.order[r.split]) : 0; }
     bool stranded(int i) const { return (r.trapped & (1 << i)) != 0; }

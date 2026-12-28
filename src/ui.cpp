@@ -4,7 +4,8 @@
 namespace rail {
 Layout layout(const Game &g) {
     int n = int(g.rows().size());
-    if(g.page==Page::Archive)return {39,122,390,17,n};
+    if (g.page == Page::Archive)
+        return {39, 122, 390, 17, n};
     if (g.page == Page::Fleet && n >= 10)
         return {39, 109, 389, n > 12 ? 14 : 16, n};
     if ((g.page == Page::Manifest || g.page == Page::Survivors || g.page == Page::Berths) && n >= 9)
@@ -12,7 +13,7 @@ Layout layout(const Game &g) {
     if (g.page == Page::Points)
         return {39, 160, 320, 21, n};
     if (g.page == Page::Journal)
-        return {39, 174, 386, 17, n};
+        return {39, 165, 386, 16, n};
     if (g.page == Page::Route && n == 4)
         return {39, 202, 404, 26, n};
     if (g.page == Page::Title)

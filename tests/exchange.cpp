@@ -1,15 +1,17 @@
 #include "steps.hpp"
 #include <cstdlib>
 // Optional local inspection of just the new rooms. No capture in normal runs.
-static void inspectRoom(const char* key){
-    char* value=nullptr;size_t len=0;
-    _dupenv_s(&value,&len,"RAIL_INSPECT");
+static void inspectRoom(const char *key) {
+    char *value = nullptr;
+    size_t len = 0;
+    _dupenv_s(&value, &len, "RAIL_INSPECT");
     free(value);
-    if(!len)return;
-    auto c=std::make_unique<Canvas>();
-    render(*c,g,ticks*Step);
-    std::ofstream out(std::string(key)+".raw",std::ios::binary);
-    out.write(reinterpret_cast<const char*>(c->pix.data()),W*H*4);
+    if (!len)
+        return;
+    auto c = std::make_unique<Canvas>();
+    render(*c, g, ticks * Step);
+    std::ofstream out(std::string(key) + ".raw", std::ios::binary);
+    out.write(reinterpret_cast<const char *>(c->pix.data()), W * H * 4);
 }
 static void travelTo(int route, int destination) {
     if (g.page == Page::Play)
@@ -37,7 +39,8 @@ static void central() {
     check(g.r.p.y == 150, "lift");
     moveTo(480, false);
     tap();
-    check(g.page == Page::Points, "switchboard");inspectRoom("board");
+    check(g.page == Page::Points, "switchboard");
+    inspectRoom("board");
     const int route[] = {2, 1, 2, 0, 3, 0};
     for (int j = 0; j < 6 && !g.r.gridLive; j++) {
         while (g.choice != j)
@@ -45,7 +48,8 @@ static void central() {
         for (int k = 0; k < 3 && g.r.grid[j] != route[j]; k++)
             tap(Right);
     }
-    check(g.r.gridLive && g.litGrid() == 63, "through route");inspectRoom("central");
+    check(g.r.gridLive && g.litGrid() == 63, "through route");
+    inspectRoom("central");
     moveTo(632, false);
     tap();
     check(g.page == Page::Note, "station record");
@@ -136,7 +140,8 @@ static void recovery() {
     moveTo(470, false);
     tap();
     check(g.r.bridge, "gate raised");
-    moveTo(748, false);inspectRoom("ridge");
+    moveTo(748, false);
+    inspectRoom("ridge");
     hold(0, 208);
     for (int pass = 0; pass < 2; pass++) {
         tap(Flare);
