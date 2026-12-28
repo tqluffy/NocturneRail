@@ -53,6 +53,16 @@ void Audio::play(Cue cue, float pan) {
     case Cue::Throw:
         hit(168, .11f, .71f, .51f, -.006f);
         break;
+    case Cue::Sweep:
+        hit(475, .06f, .35f, .55f, .05f);
+        break;
+    case Cue::Latch:
+        hit(110, .21f, .3f, .75f, -.013f);
+        hit(612, .07f, .17f, .37f);
+        break;
+    case Cue::Hiss:
+        hit(115, .12f, .93f, 1.4f, -.003f);
+        break;
     case Cue::Rack:
         hit(400, .11f, .78f, .13f, -.014f);
         break;

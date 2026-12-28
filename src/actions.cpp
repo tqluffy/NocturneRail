@@ -3,6 +3,10 @@
 #include <bit>
 namespace rail {
 void Game::action(int delta) {
+    if (page >= Page::Dispatch) {
+        serviceAction(delta);
+        return;
+    }
     if (page >= Page::Records) {
         eastAction();
         return;
@@ -336,6 +340,10 @@ void Game::action(int delta) {
         if (i == 4)
             open(Page::Records);
         if (i == 5)
+            open(Page::Dispatch);
+        if (i == 6)
+            open(Page::Reservoir);
+        if (i == 7)
             open(Page::Play);
         break;
     case Page::Pause:

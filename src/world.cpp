@@ -176,6 +176,8 @@ void coach(Canvas &c, int x, int car, const Game &g, float t) {
         }
         for (int i = 0; i < 6; i++)
             c.oval(x + 160 + 9 * i, 233, 6, 5, i % 2 ? 0xce5627 : 0xe4ae51);
+    } else if (car == Radio || car == Still) {
+        serviceCar(c, x, car, g, t);
     } else if (freight(car)) {
         for (int j = 0; j < 4; j++) {
             int u = x + 19 + j * 56;
@@ -247,7 +249,8 @@ void coach(Canvas &c, int x, int car, const Game &g, float t) {
         int u = x + w / 2;
         c.rect(u - 33, 153, 66, 14, Black);
         c.box(u - 32, 154, 64, 12, 0x82523c);
-        const char *codes[] = {"PWR", "FIX", "PAX", "CAB", "MED", "GAL", "SL1", "FR1", "FR2", "SL2"};
+        const char *codes[] = {"PWR", "FIX", "PAX", "CAB", "MED", "GAL",
+                               "SL1", "FR1", "FR2", "SL2", "RAD", "H2O"};
         auto n = std::string(g.r.count - g.carIndex(car) < 10 ? "0" : "") +
                  std::to_string(g.r.count - g.carIndex(car)) + " " + codes[car];
         c.micro(u, 158, n.c_str(), g.online(car) ? Gold : Dim, Align::Center);
@@ -441,8 +444,12 @@ void world(Canvas &c, const Game &g, float t) {
     if (!r.outside && (g.page == Page::Profile || g.page == Page::Testimony || g.page == Page::Audit ||
                        g.page == Page::Expel))
         focus = ir(r.staff[g.guest].x);
-    bool deck = !r.outside &&
-                (g.page == Page::Fleet || g.page == Page::CarControl || g.page == Page::Depot || cargoView);
+    if (!r.outside && g.page == Page::Dispatch && g.carIndex(Radio) >= 0)
+        focus = g.carX(Radio) + 125;
+    if (!r.outside && g.page == Page::Reservoir && g.carIndex(Still) >= 0)
+        focus = g.carX(Still) + 125;
+    bool deck = !r.outside && (g.page == Page::Fleet || g.page == Page::CarControl || g.page == Page::Depot ||
+                               g.page == Page::Dispatch || g.page == Page::Reservoir || cargoView);
     int cam =
         inspection ? g.carX(Coach) - 430 : clampi(focus - (live ? 320 : 465), deck ? -335 : 0, g.cameraMax());
     if (r.outside && r.kite > 0 && !g.branch && !inspection)

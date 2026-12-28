@@ -10,6 +10,8 @@ void render(Canvas &c, const Game &g, float t);
 void underground(Canvas &c, const Game &g, int cam, float t);
 void underwater(Canvas &c, int cam, float t);
 void kite(Canvas &c, const Game &g, int cam, float t);
+void servicePanel(Canvas &c, const Game &g, float t);
+void serviceCar(Canvas &c, int x, int car, const Game &g, float t);
 void sunrise(Canvas &c, const Game &g, float t);
 void eastScene(Canvas &c, const Game &g, int cam, float t);
 void eastOverlay(Canvas &c, const Game &g, int cam, float t);

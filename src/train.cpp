@@ -78,6 +78,9 @@ void Game::start() {
 void Game::embark(int id) {
     emergency = false;
     r.surge = r.cut = r.jumper = r.dispatchDelay = 0;
+    if (r.forecast == 1)
+        r.forecast = 2;
+    r.coolant = 0;
     r.dest = id;
     r.track = stops[id].km * 1000.f;
     r.meters = r.track;
@@ -209,7 +212,7 @@ void Game::travel(Input in) {
     float stopping = float(brakingMeters());
     if (r.autoDrive)
         r.throttle = (r.meters <= stopping + 42) ? 0 : 2;
-    if (r.autoDrive && danger() && fitted(4) && online(Cab))
+    if (r.autoDrive && danger() && ((fitted(4) && online(Cab)) || (r.forecast == 2 && online(Radio))))
         r.throttle = ice() ? 1 : 3;
     if (r.meters < 60 && r.autoDrive && r.speed < 12)
         r.throttle = 1;
@@ -234,6 +237,7 @@ void Game::travel(Input in) {
     r.heat = clampf(r.heat + (r.throttle == 3 ? (adjacent(Engine, Works) && online(Works) ? 6.f : 8.f) : -4.f) *
                                  Step,
                     0, 100);
+    cool();
     fireStep();
     circuits();
     r.power = clampf(r.power + balance() * Step, 0, 100);
@@ -314,6 +318,7 @@ void Game::arrive() {
     r.cut = r.jumper = 0;
     if (fitted(1) && online(Coach))
         r.food += 2;
+    replenish();
     settle();
     if ((!r.lights || !online(Coach)) && r.caseState == 1)
         r.integrity -= 12;
@@ -468,8 +473,9 @@ void Game::tick(Input in) {
                 open(Page::Play);
                 break;
             }
-        } else if (in.tap(Left | Right) && (page == Page::Setup || page == Page::Keys ||
-                                            page == Page::Options || page == Page::Journal))
+        } else if (in.tap(Left | Right) &&
+                   (page == Page::Setup || page == Page::Keys || page == Page::Options ||
+                    page == Page::Journal || page == Page::Dispatch))
             action(in.tap(Right) ? 1 : -1);
         else if (in.tap(Use | Jump) || (page == Page::Journal && in.tap(Log))) {
             sound(Cue::Click);

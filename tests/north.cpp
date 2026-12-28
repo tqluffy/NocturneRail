@@ -9,7 +9,7 @@ static void pass(bool ok, const char *message) {
         throw std::runtime_error(message);
 }
 static void pick(Game &g, int i) {
-    for (int k = 0; k < 14 && g.choice != i; k++)
+    for (int k = 0; k < 18 && g.choice != i; k++)
         g.tick({Down, Down});
     pass(g.choice == i, "menu selection");
     g.tick({Use, Use});
@@ -19,13 +19,13 @@ static void loadout() {
     auto &r = g.r;
     r.scrap = 90;
     r.crew = 62;
-    for (int n = 0; n < 6; n++) {
+    for (int n = 0; n < Cars - 4; n++) {
         g.openFleet();
         pick(g, r.count);
         pick(g, n);
         pass(r.count == 5 + n && g.carAt(r.p.x) == Cab, "add wagon and keep player on cab");
     }
-    pass(r.count == 10 && g.limit() == 2542, "formation length");
+    pass(r.count == 12 && g.limit() == 3052, "formation length");
     for (int i = 0; i < Cars; i++)
         pass(g.carAt(float(g.carX(i) + 125)) == i, "deck position");
     for (int id : {Bunk, BunkB}) {
@@ -62,7 +62,7 @@ static void loadout() {
     r.crew = 6;
     g.settle();
     pass(r.supply[FreightA] == 1 && r.food == 0, "only draw missing rations");
-    puts("ten-car deck, berth capacity and independent storage passed");
+    puts("twelve-car deck, berth capacity and independent storage passed");
 }
 static void faults() {
     for (int option = 0; option <= 2; option++) {

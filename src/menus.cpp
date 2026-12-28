@@ -2,6 +2,8 @@
 #include "story.hpp"
 namespace rail {
 std::vector<Str> Game::rows() const {
+    if (page >= Page::Dispatch)
+        return serviceRows();
     if (page >= Page::Records)
         return eastRows();
     if (page >= Page::Crane)
@@ -117,6 +119,8 @@ std::vector<Str> Game::rows() const {
                 tr(L"行囊和装备", L"Inventory"),
                 tr(L"列车编组与供电", L"Train & circuits"),
                 tr(L"战斗手册", L"Field handbook"),
+                tr(L"调度电台", L"Dispatch radio"),
+                tr(L"冷却水与供水", L"Water & cooling"),
                 back};
     case Page::Pause:
         return {tr(L"继续", L"Resume"), tr(L"保存行程", L"Save journey"), tr(L"设置", L"Settings"),

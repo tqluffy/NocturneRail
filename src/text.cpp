@@ -129,6 +129,8 @@ Str Game::objective() const {
            tr(L" 跳跃   ·   登上右侧高台扳动道岔", L" jump   /   Throw the points on the right platform");
 }
 Str Game::title() const {
+    if (page >= Page::Dispatch)
+        return serviceTitle();
     if (page >= Page::Records)
         return eastTitle();
     if (page >= Page::Crane)
@@ -217,6 +219,8 @@ Str Game::title() const {
     }
 }
 Str Game::body() const {
+    if (page >= Page::Dispatch)
+        return serviceBody();
     if (page >= Page::Records)
         return eastBody();
     if (page >= Page::Crane)

@@ -5,13 +5,13 @@ namespace rail {
 Layout layout(const Game &g) {
     int n = int(g.rows().size());
     if (g.page == Page::Fleet && n >= 10)
-        return {39, 110, 389, 16, n};
+        return {39, 109, 389, n > 12 ? 14 : 16, n};
     if (g.page == Page::Journal)
-        return {39, 182, 386, 21, n};
+        return {39, 174, 386, 17, n};
     if (g.page == Page::Title)
         return {43, 156, 153, 28, n};
     if (g.page == Page::Depot)
-        return {39, 144, 386, 23, n};
+        return {39, 133, 386, 19, n};
     if (g.page == Page::Profile)
         return {39, 143, 390, n > 8 ? 18 : 21, n};
     int spacing = n > 11 ? 19 : n > 8 ? 21 : n > 6 ? 24 : n > 4 ? 26 : 29;
@@ -189,7 +189,7 @@ static void notes(Canvas &c, const Game &g, float t, Layout l) {
         type(c, 47, 75 + j * 20, body.lines[j], moon, 14);
     if (p == Page::Fleet || p == Page::CarControl || p == Page::Depot) {
         auto &r = g.r;
-        int spacing = r.count > 7 ? 23 : 30;
+        int spacing = r.count > 10 ? 20 : r.count > 7 ? 23 : 30;
         int start = 500 - r.count * spacing / 2;
         haze(c, 500, 68, 100, 55, 46, 160);
         for (int i = 0; i < r.count; i++) {
@@ -218,13 +218,15 @@ static void notes(Canvas &c, const Game &g, float t, Layout l) {
             if (mark || id == r.fire)
                 node(c, x + 13, 52, true, t, id == r.fire ? Blood : warm);
         }
-        if (p == Page::Depot && g.choice < 6) {
+        if (p == Page::Depot && g.choice < Cars - Clinic) {
             const Text effects[] = {{L"靠近客车，加倍治疗", L"Double healing beside coach"},
                                     {L"靠近动力车，多做热餐", L"More meals beside power car"},
                                     {L"远离动力车，改善休息", L"Quieter away from engine"},
                                     {L"可接收编组场委托", L"Accept freight at the yard"},
                                     {L"独立存储第二批货物", L"Separate reserve storage"},
-                                    {L"可多安排两张床", L"Two additional berths"}};
+                                    {L"可多安排两张床", L"Two additional berths"},
+                                    {L"预报线路，接收求救", L"Forecasts and distress calls"},
+                                    {L"冷却发动机，补充饮水", L"Engine cooling and water"}};
             type(c, 48, 113, g.tr(effects[g.choice]), warm, 14);
         }
     }
@@ -232,6 +234,8 @@ static void notes(Canvas &c, const Game &g, float t, Layout l) {
         haze(c, 481, 98, 68, 72, 39, 147);
         type(c, 481, 89, g.carName(g.post(g.guest)), warm, 14, Align::Center);
     }
+    if (p == Page::Dispatch || p == Page::Reservoir)
+        servicePanel(c, g, t);
     if (p == Page::Pause && g.r.driving)
         type(c, 47, 169, g.label(Jump) + g.tr(L"   紧急制动", L"   Emergency brake"), warm, 12);
     if (p == Page::Pause) {
@@ -281,7 +285,7 @@ static void menu(Canvas &c, const Game &g, float t) {
         if (hot)
             c.glow(x + 29, y, 76, 0xf88328, 24, 19);
         Ink color = hot ? warm : (title ? 0xbdc9cd : 0xc3cfd4);
-        int font = title ? 16 : 14;
+        int font = title ? 16 : l.spacing < 16 ? 12 : 14;
         auto &row = rows[j];
         if (g.page == Page::Options || g.page == Page::Setup)
             options(c, g, j, y - 8, row, color);

@@ -95,7 +95,11 @@ enum class Page {
     Arsenal,
     Transmit,
     Manual,
-    Junction
+    Junction,
+    Dispatch,
+    Reservoir,
+    Message,
+    Caravan
 };
 enum class Cue {
     None,
@@ -118,7 +122,10 @@ enum class Cue {
     Parry,
     Chime,
     Throw,
-    Rack
+    Rack,
+    Sweep,
+    Latch,
+    Hiss
 };
 enum class Spot {
     None,
@@ -156,7 +163,14 @@ enum class Spot {
     DelayPanel,
     Link,
     Console,
-    EastGate
+    EastGate,
+    Fill,
+    Aerial,
+    SouthExit,
+    Ride,
+    Unhook,
+    Refuge,
+    Ticket
 };
 enum Mode { Story, Hard, Endless, Challenge };
 constexpr int Actions = 19, CrewLimit = 7, StationCount = 11, EndingCount = 7;
@@ -183,7 +197,7 @@ struct Enemy {
     float x = 0, home = 0;
     int hp = 0, stun = 0, wind = 0, kind = 0;
 };
-enum Car { Engine, Works, Coach, Cab, Clinic, Kitchen, Bunk, FreightA, FreightB, BunkB, Cars };
+enum Car { Engine, Works, Coach, Cab, Clinic, Kitchen, Bunk, FreightA, FreightB, BunkB, Radio, Still, Cars };
 constexpr bool sleeper(int id) {
     return id == Bunk || id == BunkB;
 }
@@ -212,10 +226,10 @@ struct Run {
         pulse = 0;
     float distance = 0;
     int count = 4;
-    int order[Cars] = {Engine, Works, Coach, Cab, -1, -1, -1, -1, -1, -1};
-    int condition[Cars] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
+    int order[Cars] = {Engine, Works, Coach, Cab, -1, -1, -1, -1, -1, -1, -1, -1};
+    int condition[Cars] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
     int offline = 0, fire = -1, blaze = 0, tripped = 0;
-    int hook[Cars] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
+    int hook[Cars] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
     int cargo[Cars]{}, supply[Cars]{};
     int contract = 0, scanned = 0, missing = 0, lost = 0, dead = 0, left = 0, rescuedId = 0, intruder = 0;
     int crane = 0, magnet = 0, dispatched = 0, receipt = 0, wing = 0, tunnelSeal = 0, interviewed = 0;
@@ -224,6 +238,10 @@ struct Run {
     int flares = 3, magazine = 6, ranged = 0, guns = 1;
     int sentryOff = 0, pass = 0, armory = 0, alert = 0, gate = 0, pendulum = 0, broadcast = 0, visitor = 0;
     int kite = 0;
+    int water = 2, autoFlush = 0, coolant = 0, distilled = 0;
+    int dial = 0, clues = 0, linked = 0, forecast = 0, signalGift = 0, rescued = 0;
+    int valves = 0, bands = 0, ticket = 0, sent = 0, paradeReward = 0;
+
     int parries = 0, flawless = 1, surge = 0, cut = 0, jumper = 0, dispatchDelay = 0;
 
     int tools = 0, finds = 0, wall = 0, pump = 0, mineSwitch = 0, survivor = 0;
@@ -246,6 +264,14 @@ struct Delay {
     int clock = 0, age = 0, cycle = 0, exposed = 0, lock = 0, target = 0, flash = 0;
 };
 struct Game {
+    int channel() const;
+    bool receiver() const;
+    Str serviceTitle() const;
+    Str serviceBody() const;
+    std::vector<Str> serviceRows() const;
+    void serviceAction(int delta);
+    void cool();
+    void replenish();
     Combat combat;
     Delay lab;
     int bindRows() const { return std::min(8, Actions - 8 * bank); }

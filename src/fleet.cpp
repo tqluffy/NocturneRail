@@ -5,7 +5,7 @@ namespace {
 constexpr Text names[] = {{L"动力车", L"Power car"}, {L"工务车", L"Workshop"},  {L"客车", L"Coach"},
                           {L"驾驶室", L"Cab"},       {L"医疗车", L"Infirmary"}, {L"厨房车", L"Galley"},
                           {L"卧铺甲", L"Sleeper A"}, {L"仓储甲", L"Freight A"}, {L"仓储乙", L"Freight B"},
-                          {L"卧铺乙", L"Sleeper B"}};
+                          {L"卧铺乙", L"Sleeper B"}, {L"通讯车", L"Radio car"}, {L"净水车", L"Distillery"}};
 constexpr Text purpose[] = {
     {L"与工务车相邻时三挡散热更快。", L"Beside the workshop, high gear runs cooler."},
     {L"供电时能修造。靠近动力车可帮助散热。", L"Needs power for crafting. Helps cool the power car next door."},
@@ -17,9 +17,14 @@ constexpr Text purpose[] = {
     {L"可分配两个床位，紧邻动力车恢复减半。", L"Assign two berths. Engine noise halves recovery."},
     {L"容纳 8 份物资，也能接受托运。", L"Eight cargo slots or one freight contract."},
     {L"容纳 8 份物资，也能接受托运。", L"Eight cargo slots or one freight contract."},
-    {L"可分配两个床位，紧邻动力车恢复减半。", L"Assign two berths. Engine noise halves recovery."}};
-constexpr int mass[] = {33, 22, 19, 26, 16, 14, 18, 12, 12, 18};
-constexpr int cost[] = {0, 0, 0, 0, 6, 5, 4, 3, 3, 4};
+    {L"可分配两个床位，紧邻动力车恢复减半。", L"Assign two berths. Engine noise halves recovery."},
+    {L"供电时可预读下一段危险，校准救援频段。",
+     L"Powered radio predicts hazards and calibrates rescue signals."},
+    {L"供电时每站供水 2，靠近动力车多供 1。", L"Produces 2 water at stops, 3 beside the power car."}};
+constexpr int mass[] = {33, 22, 19, 26, 16, 14, 18, 12, 12, 18, 13, 17};
+constexpr int cost[] = {0, 0, 0, 0, 6, 5, 4, 3, 3, 4, 4, 5};
+static_assert(std::size(names) == Cars && std::size(mass) == Cars && std::size(cost) == Cars &&
+              std::size(purpose) == Cars);
 } // namespace
 Str Game::carName(int id) const {
     return tr(names[id]);
@@ -162,6 +167,10 @@ std::vector<Str> Game::fleetRows() const {
             out.push_back(tr(L"管理仓储", L"Manage reserves"));
         if (sleeper(selected))
             out.push_back(tr(L"分配床位", L"Assign berths"));
+        if (selected == Radio)
+            out.push_back(tr(L"打开电台", L"Tune radio"));
+        if (selected == Still)
+            out.push_back(tr(L"管理冷却水", L"Manage coolant"));
     }
     out.push_back(tr(L"返回", L"Back"));
     return out;
@@ -206,7 +215,12 @@ void Game::fleetAction() {
     }
     if (page == Page::CarControl) {
         if (choice == 6) {
-            open(freight(selected) ? Page::Hold : Page::Berths);
+            if (selected == Radio)
+                open(Page::Dispatch);
+            else if (selected == Still)
+                open(Page::Reservoir);
+            else
+                open(freight(selected) ? Page::Hold : Page::Berths);
             return;
         }
         if (choice == (selected >= Clinic ? 5 : 4) && selected != Cab) {
