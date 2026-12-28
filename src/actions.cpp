@@ -73,16 +73,18 @@ void Game::action(int delta) {
         break;
     case Page::Title:
         if (!i)
-            open(Page::Slots, slot);
+            launch();
         if (i == 1)
+            open(Page::Slots, slot);
+        if (i == 2)
             open(Page::Archive);
-        if (i == 2) {
+        if (i == 3) {
             previous = page;
             open(Page::Options);
         }
-        if (i == 3)
-            open(Page::About);
         if (i == 4)
+            open(Page::About);
+        if (i == 5)
             quit = true;
         break;
     case Page::Slots:
@@ -109,8 +111,11 @@ void Game::action(int delta) {
             mode = (mode + 4 + d) % 4;
         if (i == 1)
             editSeed = (editSeed + 9998 + d) % 9999 + 1;
-        if (i == 2 && !delta)
+        if (i == 2 && !delta) {
             start();
+            if (mode == Story)
+                beginRoof();
+        }
         if (i == 3 && !delta)
             open(Page::Slots, slot);
         break;

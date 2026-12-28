@@ -442,6 +442,10 @@ static void yard(Canvas &c, int cam, const Game &g, float t) {
             beast(c, ir(m.x) - cam, Ground, m.kind, t, m.wind > 0);
 }
 void world(Canvas &c, const Game &g, float t) {
+    if (g.r.roof) {
+        roofScene(c, g, t);
+        return;
+    }
     auto &r = g.r;
     auto &p = r.p;
     bool live = g.page == Page::Play;
@@ -499,6 +503,14 @@ void world(Canvas &c, const Game &g, float t) {
             if (r.split && g.behind(id) != bool(r.rear))
                 continue;
             coach(c, g.carX(id) - cam, id, g, t);
+        }
+        if (g.calling()) {
+            int x = g.doorX() - cam;
+            c.glow(x, 222, 52, r.towChoice == 1 ? Amber : Ice, 152 + ir(55 * sin(t * 6)));
+            for (int k = 0; k < 3; k++) {
+                int size = (int(t * 35) + k * 9) % 28;
+                c.ring(x, 222, size, size, Gold, 210 - 7 * size);
+            }
         }
         if (r.split) {
             int x = g.junctionX() - cam;

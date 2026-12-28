@@ -22,7 +22,7 @@ try {
     if(!$w -or $owner -ne $p.Id){throw 'Window not found'}
     if(!$p.WaitForInputIdle(10000)){throw "Startup timed out"}
     Start-Sleep -Milliseconds 900
-    foreach ($key in @(13,13,40,40,13,13,77,13)){
+    foreach ($key in @(13,77,77,13)){
         [void][RailWindow]::PostMessage($w,256,$key,1)
         Start-Sleep -Milliseconds 45
         [void][RailWindow]::PostMessage($w,257,$key,1)

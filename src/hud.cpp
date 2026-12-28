@@ -96,9 +96,12 @@ static void driving(Canvas &c, const Game &g, float t) {
     else if (r.fuel <= 0)
         alert = g.tr(L"应急牵引 · 车况持续下降", L"Reserve drive / hull deteriorating");
     else if (g.danger()) {
-        alert = g.ice()
-                    ? g.label(Down) + g.tr(L"   破损道岔 · 降挡至 50 以下", L"   Broken points / slow below 50")
-                    : g.label(Up) + g.tr(L"   追影区 · 加速至 88 以上", L"   Echoes / speed above 88");
+        if (g.firstRun() && g.r.throttle == (g.ice() ? 1 : 3))
+            alert = g.tr(L"保持当前挡位，过线后自动接管", L"Hold gear. Auto resumes after crossing.");
+        else
+            alert = g.ice() ? g.label(Down) +
+                                  g.tr(L"   破损道岔 · 降挡至 50 以下", L"   Broken points / slow below 50")
+                            : g.label(Up) + g.tr(L"   追影区 · 加速至 88 以上", L"   Echoes / speed above 88");
         alert += L"   " + to_wstring(ir(r.meters - r.track * .64f)) + L" m";
     }
     if (r.heat > 54 && r.heat <= 74 && !r.tripped && g.online(Engine) && !(r.autoFlush && r.water))
@@ -222,14 +225,14 @@ void hud(Canvas &c, const Game &g, float t) {
         haze(c, 320, 21, 80, 40, 27, 136);
         type(c, 320, 13, fire, 0xff9374, 15, Align::Center);
     }
-    if (!g.r.outside && !g.r.driving && !g.r.station && g.nearby() == Spot::Cab)
+    if (!g.r.towChoice && !g.r.outside && !g.r.driving && !g.r.station && g.nearby() == Spot::Cab)
         goal = g.label(Left) + L" / " + g.label(Right) + g.tr(L"   沿车厢移动", L"   walk through the cars");
     int size = measure(goal.c_str(), 13) > 426 ? 12 : 13;
     int w = measure(goal.c_str(), size);
     haze(c, 23 + w / 2, 338, w / 2 + 10, 68, 27, 121);
     node(c, 20, 337, true, t);
     type(c, 33, 330, goal, moon, size);
-    if (g.guide > 0 && !g.danger()) {
+    if (g.guide > 0 && !g.danger() && !g.firstRun() && !(g.r.towChoice && g.r.step == 1 && g.r.outside)) {
         Str s = g.label(Log) + g.tr(L"  乘客与编组    ", L"  Crew & cars    ") + g.label(Back) +
                 g.tr(L"  暂停", L"  Pause");
         if (g.safeToSave() && g.credit() > 0)

@@ -102,9 +102,7 @@ static void nursery(bool scout) {
     g = Game{};
     auto &r = g.r;
     tap();
-    tap();
-    choose(2);
-    tap();
+    tap(Map);
     tap(Map);
     choose(0);
     runLeg(1);

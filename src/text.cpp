@@ -125,6 +125,8 @@ Str Game::prompt() const {
                : r.cleared || !r.station ? tr(L"选择东行线路", L"Set route")
                                          : tr(L"下车搜寻", L"Disembark");
         break;
+    case Spot::Glass:
+        return tr(L"查看敲响的窗", L"Check the knocking");
     case Spot::Door:
         text = tr(L"下车搜寻", L"Disembark");
         break;
@@ -169,6 +171,8 @@ Str Game::objective() const {
         return ridgeGoal();
     if (branch)
         return branchGoal();
+    if (r.towChoice && r.step < 2 && (!r.step || !r.driving))
+        return firstGoal();
     if (r.driving)
         return (r.autoDrive ? tr(L"自动驾驶", L"Auto") : tr(L"手动驾驶", L"Manual")) + Str(L"   ") + label(Up) +
                L"/" + label(Down) + tr(L" 换挡   ·   ", L" throttle    ") + name(r.dest) + L"   " +
@@ -346,8 +350,7 @@ Str Game::body() const {
         return tr(L"停车后自动记录。请选择一条独立行程。",
                   L"Automatic checkpoints at stops. Select a journey.");
     case Page::Confirm:
-        return tr(L"新行程在你接收电报后覆盖此档。",
-                  L"A new journey replaces this file once you accept the wire.");
+        return tr(L"签发新车票后，原行程将被覆盖。", L"Starting a new journey replaces this file.");
     case Page::Setup:
         return mode == Endless     ? tr(L"无限接续各地支线，直到列车熄火。",
                                         L"Keep travelling between branches for as long as you can.")
@@ -364,6 +367,9 @@ Str Game::body() const {
                   L"Eastbound line restored. Daylight at the terminus. Bring as many as you can. Never stop at "
                   L"a nameless station.");
     case Page::Route:
+        if (firstRun())
+            return tr(L"去雨庭接医生，或去钢厂找钳工。选好后自动发车。",
+                      L"Pick a medic or a fitter. The train starts automatically.");
         if (r.charter)
             return r.station == Hub ? tr(L"联络专车。可到枢纽联络台取消委托。",
                                          L"Rescue shuttle. Cancel at the hub desk if needed.")
@@ -388,6 +394,9 @@ Str Game::body() const {
                tr(L" km    选线后自动发车。手动调速可改变油耗与磨损。",
                   L" km   Choose a line to depart. Manual speed affects fuel and wear.");
     case Page::Arrival:
+        if (r.towChoice && r.step == 1)
+            return tr(L"下车向右找物资和乘客，再登上右侧高台扳动道岔。",
+                      L"Go right for supplies and a survivor. Throw the switch on the high platform.");
         if (r.station == Ridge)
             return rescueBody();
         if (r.station == Hub)

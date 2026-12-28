@@ -15,7 +15,7 @@ $checks=foreach($name in $manifest){
     $h.Hash.ToLowerInvariant()+'  '+$name
 }
 $checks | Set-Content -Encoding ascii "$dir/SHA256SUMS.txt"
-$zip=Join-Path $out 'NocturneRail-v0.1.7-win64.zip'
+$zip=Join-Path $out 'NocturneRail-v0.1.8-win64.zip'
 $members=($manifest+'SHA256SUMS.txt') | ForEach-Object {Join-Path $dir $_}
 Compress-Archive -LiteralPath $members -DestinationPath $zip -Force
 $test=Join-Path $root ('.tmp/verify-'+[guid]::NewGuid().ToString('N'))

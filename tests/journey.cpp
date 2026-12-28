@@ -410,9 +410,7 @@ static void journey(int branch, int end, int passengers = 1, bool extended = fal
     g = Game{};
     ticks = 0;
     tap();
-    tap();
-    choose(2);
-    tap();
+    tap(Map);
     check(g.page == Page::Play, "start");
     bool south = extended && end == 7;
     for (int leg = 0; leg < (south ? 10 : extended ? 8 : 4); leg++) {
@@ -610,8 +608,8 @@ static void resumeTape() {
         check(files.load(recovered), "resume read");
         auto &r = play.r;
         auto &b = recovered.r;
-        check(b.station == r.station && b.tools == r.tools && b.finds == r.finds && b.crew == r.crew &&
-                  b.count == r.count && b.gear == r.gear && b.missing == r.missing &&
+        check(b.roof == r.roof && b.station == r.station && b.tools == r.tools && b.finds == r.finds &&
+                  b.crew == r.crew && b.count == r.count && b.gear == r.gear && b.missing == r.missing &&
                   b.contract == r.contract && b.wing == r.wing && b.km == r.km && b.clues == r.clues &&
                   b.dial == r.dial && b.water == r.water && b.bands == r.bands && r.linked == b.linked,
               "stop data");
@@ -624,12 +622,12 @@ static void resumeTape() {
         check(play.page == recovered.page, "post-load page");
         play = recovered;
     }
-    check(saves == 20 && play.page == Page::Ending && play.r.ending == 7 && play.r.rescued && play.r.ticket &&
+    check(saves == 21 && play.page == Page::Ending && play.r.ending == 7 && play.r.rescued && play.r.ticket &&
               play.r.pendulum == 3 && play.r.tools == 7 && play.r.count == 9 && play.r.wing == 3 &&
               play.r.rescuedId != 0 && play.r.staff[1].helped,
           "resume finish");
-    printf("twenty real disk reloads / ending %d / tools %d / cars %d passed\n", play.r.ending, play.r.tools,
-           play.r.count);
+    printf("twenty-one real disk reloads / ending %d / tools %d / cars %d passed\n", play.r.ending,
+           play.r.tools, play.r.count);
 }
 int main() {
     try {

@@ -36,13 +36,22 @@ std::vector<Str> Game::rows() const {
         return {tr(L"继续探索", L"Continue exploring")};
     case Page::Sidings:
         return {branchName(1), branchName(2), branchName(3), back};
-    case Page::Title:
-        return {tr(L"开始行程", L"Play"), tr(L"终点档案", L"Archives"), tr(L"设置", L"Settings"),
-                tr(L"关于作者", L"About"), tr(L"退出", L"Quit")};
+    case Page::Title: {
+        int id = launchSlot();
+        Str direct = id < 0          ? tr(L"打开档案", L"Open files")
+                     : files[id] > 0 ? tr(L"继续行程  0", L"Continue  0") + to_wstring(id + 1)
+                                     : Str(tr(L"开始行程", L"Play"));
+        return {direct,
+                tr(L"选档与模式", L"Slots & mode"),
+                tr(L"终点档案", L"Archives"),
+                tr(L"设置", L"Settings"),
+                tr(L"关于作者", L"About"),
+                tr(L"退出", L"Quit")};
+    }
     case Page::Slots:
         for (int i = 0; i < 3; i++)
             rows.push_back(L"0" + to_wstring(i + 1) + L"     " +
-                           (files[i] <= 0 ? Str(files[i] < 0 ? tr(L"损坏 · 新建", L"Damaged / New")
+                           (files[i] <= 0 ? Str(files[i] < 0 ? tr(L"旧版或损坏 · 新建", L"Old or damaged / New")
                                                              : tr(L"新行程", L"New journey"))
                                           : tr(L"继续   ", L"Continue   ") + to_wstring(progress[i]) + L" km" +
                                                 (files[i] == 2 ? tr(L"   恢复备份", L"   Backup") : L"")));

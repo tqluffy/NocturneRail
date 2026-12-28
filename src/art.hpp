@@ -27,6 +27,7 @@ void sunrise(Canvas &c, const Game &g, float t);
 void eastScene(Canvas &c, const Game &g, int cam, float t);
 void eastOverlay(Canvas &c, const Game &g, int cam, float t);
 void northScene(Canvas &c, const Game &g, int cam, float t);
+void roofScene(Canvas &, const Game &, float);
 void world(Canvas &c, const Game &g, float t);
 void actor(Canvas &c, int x, int y, int face, float walk, int role, int pose, float t);
 void beast(Canvas &c, int x, int y, int kind, float t, bool alert);

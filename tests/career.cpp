@@ -1,9 +1,7 @@
 #include "steps.hpp"
 static void training() {
     tap();
-    tap();
-    choose(2);
-    tap();
+    tap(Map);
     auto &r = g.r;
     tap(Log);
     choose(7);

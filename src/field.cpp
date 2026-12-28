@@ -71,6 +71,8 @@ Spot Game::nearby() const {
             return Spot::Link;
         if (near(carX(Cab) + 100))
             return Spot::Cab;
+        if (calling() && near(doorX()))
+            return Spot::Glass;
         if (near(doorX()) && !r.driving && r.station)
             return Spot::Door;
         if (near(carX(Works) + 196))
@@ -181,6 +183,10 @@ void Game::explore() {
                340);
         return;
     }
+    if (r.step == 1 && r.towChoice) {
+        tipFrames = 0;
+        return;
+    }
     Str hints = label(Jump) + tr(L" 跳跃   ", L" jump   ") + label(Strike) + tr(L" 挥击   ", L" strike   ") +
                 label(Shot) + tr(L" 射击   ", L" shoot   ") + label(Dash) + tr(L" 闪避   ", L" dash   ") +
                 label(Heal) + tr(L" 治疗", L" heal");
@@ -273,6 +279,21 @@ void Game::interact() {
         else
             explore();
         break;
+    case Spot::Glass:
+        r.answer = 2;
+        if (r.towChoice == 1) {
+            r.kits++;
+            notify(tr(L"热票背面写着「第一站，去高台找我」。药箱 +1",
+                      L"Warm ticket: Find me on the first high platform. +1 kit."),
+                   500);
+        } else {
+            r.ammo += 4;
+            notify(tr(L"窗上浮出一行字「第一站，高台」。座下弹药 +4",
+                      L"On the glass: First stop, high platform. +4 rounds."),
+                   500);
+        }
+        sound(Cue::Whisper);
+        return;
     case Spot::Door:
         explore();
         break;

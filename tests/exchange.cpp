@@ -304,9 +304,7 @@ static void splitChecks() {
 int main() {
     try {
         tap();
-        tap();
-        choose(2);
-        tap();
+        tap(Map);
         travelTo(0, 1);
         choose(2);
         travelTo(0, 3);

@@ -77,6 +77,10 @@ bool valid(const fs::path &f, Run &r) {
             return false;
         mask |= 1 << id;
     }
+    if (r.roof < 0 || r.roof > 5 || r.releaseTicks < 0 || r.releaseTicks > 150 || r.answer < 0 ||
+        r.answer > 2 || r.wireHits < 0 || r.wireHits > 2 || r.towChoice < 0 || r.towChoice > 2 ||
+        (r.roof && (r.step || r.station || r.towChoice)))
+        return false;
     if (r.mist < 0 || r.mist > 1 || (r.seedBank && !r.mist) || r.reunion < 0 || r.reunion > 2 ||
         (r.reunion && (!r.pump || !r.lanternFruit)))
         return false;

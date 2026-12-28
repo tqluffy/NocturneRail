@@ -174,6 +174,8 @@ void Game::medal(int i) {
 }
 void Game::checkpoint() {
     r.hazard = 1;
+    if (firstRun() && !emergency && r.throttle)
+        r.autoDrive = 1;
     bool safe = ice() ? r.speed <= 50 : r.speed >= 88;
     if (safe) {
         medal(0);
@@ -316,6 +318,15 @@ void Game::travel(Input in) {
             sound(Cue::Warning);
         }
         return;
+    }
+    if (firstRun() && !r.answer && r.meters < .49f * r.track) {
+        r.answer = 1;
+        sound(Cue::DoorAnswer, -.75f);
+        notify(r.towChoice == 1 ? tr(L"程音   「哥，来客车。我把票留给你了。」",
+                                     L"Yin: Come to the coach. I left you a ticket.")
+                                : tr(L"车内没有乘客。是谁在敲客车的窗？",
+                                     L"The manifest is empty. Who is knocking in the coach?"),
+               350);
     }
     if (r.meters <= 0)
         arrive();
@@ -602,6 +613,10 @@ void Game::tick(Input in) {
     }
     if (in.tap(Back)) {
         open(Page::Pause);
+        return;
+    }
+    if (r.roof) {
+        roofStep(in);
         return;
     }
     if (!r.outside)

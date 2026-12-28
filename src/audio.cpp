@@ -121,7 +121,7 @@ void Audio::play(Cue cue, float pan) {
 }
 void Audio::synth(short *dest, const Game &g, bool active, int count) {
     const auto &r = g.r;
-    float speed = r.speed * .01f;
+    float speed = r.roof ? .96f : r.speed * .01f;
     float firePan = r.fire < 0 ? 0 : clampf((g.carX(r.fire) + 125 - r.p.x) / 420.f, -1, 1);
     float motorDistance = abs(g.carX(Engine) + 145 - r.p.x);
     float engineScale = 1.25f - .6f * clampf(motorDistance / 1100, 0, 1);
@@ -141,6 +141,8 @@ void Audio::synth(short *dest, const Game &g, bool active, int count) {
                    g.cfg.ambient * .1f;
         if (!r.outside)
             bg *= engineScale;
+        if (r.roof)
+            bg += (lp * .075f + wind * .44f) * g.cfg.ambient * .1f;
         ambientPhase += 1.f / 32000;
         if (ambientPhase >= 1) {
             ambientPhase -= 1;

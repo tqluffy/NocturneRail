@@ -19,7 +19,7 @@ Layout layout(const Game &g) {
     if (g.page == Page::Route && n == 4)
         return {39, 202, 404, 26, n};
     if (g.page == Page::Title)
-        return {43, 156, 153, 28, n};
+        return {43, 150, 170, 24, n};
     if (g.page == Page::Depot)
         return {39, 133, 386, 18, n};
     if (g.page == Page::Profile)
@@ -348,9 +348,10 @@ static void menu(Canvas &c, const Game &g, float t) {
 } // namespace ui
 void render(Canvas &c, const Game &g, float t) {
     ui::backdrop(c, g, t);
-    if (g.page == Page::Play)
-        ui::hud(c, g, t);
-    else
+    if (g.page == Page::Play) {
+        if (!g.r.roof)
+            ui::hud(c, g, t);
+    } else
         ui::menu(c, g, t);
     ui::message(c, g);
 }
