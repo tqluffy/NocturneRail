@@ -2,18 +2,24 @@
 
 太阳已经消失了。只要列车还在前进，人类就还有希望。但请记住，停车之后，重新清点乘客。
 
-Windows x64 单机像素生存游戏。v0.1.7 为可以从发车玩到结局的首条线路开发版。完整长篇仍在开发。
+Windows x64 单机像素生存游戏。v0.1.8 为可以从发车玩到结局的首条线路开发版。完整长篇仍在开发。
 
 [内测下载与版本记录](https://github.com/tqluffy/NocturneRail/releases) · 选择带 win64 字样的压缩包。
 
 ## 运行
 
-- 本地开发包位于 .output/NocturneRail/NocturneRail.exe。还可解压 .output/NocturneRail-v0.1.7-win64.zip。保留同目录 night.pcm。
+- 本地开发包位于 .output/NocturneRail/NocturneRail.exe。还可解压 .output/NocturneRail-v0.1.8-win64.zip。保留同目录 night.pcm。
 - [中文操作](docs/PLAY-zh-CN.txt) · [English](docs/PLAY-en.txt)
 - 本轮开发不做跨版本存档迁移，请新开行程。默认将游戏数据写入 %LOCALAPPDATA%\NocturneRail。启动参数 --portable 使用程序旁的 saves 目录。
 - 无需安装游戏引擎，没有遥测、广告、联网或外部链接跳转。关于作者页支持复制地址。
 - [开发进度](docs/进度.md) · [游戏更新](docs/更新.md) · [技术与存档](docs/技术.md) · [游戏设计](docs/设计.md) · [验证记录](docs/验证.md)
 - **以下内容有剧透** [世界与剧情](docs/世界与剧情-剧透.md) · [路线及结局攻略](docs/攻略-剧透.md)
+
+## 车顶来信
+
+- 新玩家选「开始行程」即可登上车顶。按住 D 向右跑，空格越过线圈，靠近黑索后按住 J。到两根拉杆旁用 E 做决定。M 可以跳过序章。
+- 有可用存档时首项显示可继续的档位。要新开、选档或更换难度，请用「选档与模式」。
+- 首程注意调速信号和客车的敲窗声。首站扳动高台道岔后，再按 E 可进入倒悬车厢。直接按 M 也能返车继续行程。
 
 ## 绯林旧苗圃与种植车
 

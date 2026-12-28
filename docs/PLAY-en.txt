@@ -1,4 +1,4 @@
-NOCTURNE RAIL    v0.1.7    Development build
+NOCTURNE RAIL    v0.1.8    Development build
 Created by 风风风风风子    support@zhtianqi.cn
 
 The sun has vanished.
@@ -6,6 +6,12 @@ As long as the train keeps moving, humanity has hope.
 After every stop, count the passengers again.
 
 Extract the archive. Keep night.pcm beside NocturneRail.exe and run the executable. The game runs offline. Use the first option in Settings to change language.
+
+v0.1.8    A Letter on the Roof
+
+  Start a fresh journey. Play goes straight to Story mode in an empty slot. With an existing journey the first option continues the indicated file. Slots & mode lets you choose a file and difficulty.
+  Run right with D, jump over the coil with Space and hold J near the two cables. Press E beside the teal or red lever to choose. M skips the rooftop prologue.
+  Match the first speed signal. If you hear knocking, walk left to check the coach window. At the first station, use the high switch twice to enter the inverted car. Space reverses gravity. Dodge red beams and use E at the copper switches. A hit sends you back without damage. M returns to the platform and keeps your switch progress.
 
 v0.1.7    Old Nursery
 
@@ -45,7 +51,7 @@ v0.1.3    Second Thirteen
   On a controller use LT to guard and RT for flares. Flick the right stick right to switch guns or left to reload. Tab opens the log with a field handbook.
 
 First departure
-  Choose Play, an empty file, a mode and a seed. Issue the ticket and accept the wire.
+  Choose Play or open Slots & mode for a custom journey.
   Press E in the cab or M aboard a stopped train to set a route. The train starts automatically. Watch the warning above the cars. Use S to slow to first gear over broken points or W to reach third gear ahead of a shadow. Return to second afterwards. Gear zero stops the train. Press W to start again or E at the cab controls to switch back to automatic braking.
   Walk right at each stop. E searches a crate, speaks to a survivor, reads a record or throws the points. Jump to the high walkways and hold S to drop through. After unlocking the points press M to board, or walk back to the green signal on the left.
   From left to right the train has a power car, workshop, coach and cab. Use E near equipment. Keep an eye on food, fuel and hull integrity. The driver and each passenger need one ration per stop. Reserve traction damages the hull when fuel runs out.
@@ -61,7 +67,7 @@ Controls
   Assist can halve damage or prevent combat damage. The game contains themes of loss, injury and darkness, with brief flashes.
 
 Files
-  Checkpoints are written on accepting the wire, arriving and boarding. Three journey files share achievements and endings.
+  Checkpoints are written during the rooftop prologue, on accepting the wire, arriving and boarding. Three journey files share achievements and endings.
   Saves are in %LOCALAPPDATA%\NocturneRail. Use NocturneRail.exe --portable for a saves folder next to the game. Files are separate. Back up progress before changing builds.
 
 v0.1.1    Night shift and sidings
