@@ -1,0 +1,52 @@
+#include "game.hpp"
+#include "story.hpp"
+namespace rail{
+std::vector<Str> Game::rows()const{
+    auto back=tr(L"返回",L"Back");
+    auto on=[this](int v){return Str(v?tr(L"开",L"On"):tr(L"关",L"Off"));};
+    std::vector<Str> rows;
+    switch(page){
+    case Page::Title:return {tr(L"开始行程",L"Play"),tr(L"终点档案",L"Archives"),tr(L"设置",L"Settings"),tr(L"关于作者",L"About"),tr(L"退出",L"Quit")};
+    case Page::Slots:
+        for(int i=0;i<3;i++)rows.push_back(L"0"+to_wstring(i+1)+L"     "+(files[i]<=0?Str(files[i]<0?tr(L"损坏 · 新建",L"Damaged / New"):tr(L"新行程",L"New journey")):
+            tr(L"继续   ",L"Continue   ")+to_wstring(progress[i])+L" km"+(files[i]==2?tr(L"   恢复备份",L"   Backup"):L"")));
+        rows.push_back(back);return rows;
+    case Page::Confirm:return {tr(L"继续游戏",L"Continue"),tr(L"新游戏",L"New game"),back};
+    case Page::Setup:return {Str(tr(L"模式     ",L"Mode     "))+(mode==Story?tr(L"故事",L"Story"):mode==Hard?tr(L"寒夜",L"Hard"):mode==Endless?tr(L"无尽",L"Endless"):tr(L"随机挑战",L"Seed challenge")),
+        tr(L"种子     ",L"Seed     ")+to_wstring(editSeed),tr(L"签发车票",L"Issue ticket"),back};
+    case Page::Intro:return {tr(L"收起电报，进入驾驶室",L"Pocket the wire and enter the cab")};
+    case Page::Route:
+        for(int i=0;i<(r.step<2||r.mode==Endless?2:1);i++){
+            int a=next(i);rows.push_back(name(a)+L"    "+to_wstring(stops[a].km)+L" km   /   "+tr(stops[a].brief));}
+        rows.push_back(back);return rows;
+    case Page::Arrival:
+        rows={tr(L"下车探索",L"Explore station"),tr(L"留在车内",L"Stay aboard")};
+        if(!finalStop())rows.push_back(tr(L"强行通过   /   车况 -5，信任 -1",L"Force passage   /   Hull -5, trust -1"));return rows;
+    case Page::Shop:return {tr(L"修复车体 +30     /   2 零件",L"Repair hull +30   /   2 parts"),tr(L"制作药箱     /   2 零件",L"Medical kit   /   2 parts"),tr(L"压制子弹 ×5     /   2 零件",L"Press five rounds   /   2 parts"),
+        tr(L"武器改装   /   4 零件      Lv.",L"Weapon mod   /   4 parts     Lv.")+to_wstring(r.weapon),tr(L"加装护甲   /   3 零件      Lv.",L"Armour   /   3 parts     Lv.")+to_wstring(r.armor),tr(L"物资交换",L"Barter"),back};
+    case Page::Trade:return {tr(L"4 粮   /   零件 × ",L"4 rations   /   parts x ")+to_wstring(r.station==3?1:2),tr(L"12 油   /   零件 × ",L"12 fuel   /   parts x ")+to_wstring(r.station==2?1:2),tr(L"交出 4 粮   /   得零件 × ",L"Give 4 rations   /   parts x ")+to_wstring(r.station==4?3:1),back};
+    case Page::Power:return {tr(L"照明    ",L"Lights    ")+on(r.lights),tr(L"暖气    ",L"Heat    ")+on(r.heater),tr(L"更换电池 +45   /   1 零件",L"Replace cell +45   /   1 part"),back};
+    case Page::Manifest:case Page::Note:case Page::Review:return {back};
+    case Page::Inquiry:return {tr(L"隔离 A",L"Isolate A"),tr(L"隔离 B",L"Isolate B"),tr(L"暂时信任两人",L"Let both stay")};
+    case Page::Recruit:return {tr(L"接纳",L"Welcome aboard"),tr(L"谢绝",L"Decline")};
+    case Page::Journal:return {tr(L"翻阅站点记录    <  > ",L"Browse records    <  >"),tr(L"核对乘客",L"Check manifest"),back};
+    case Page::Pause:return {tr(L"继续",L"Resume"),tr(L"保存行程",L"Save journey"),tr(L"设置",L"Settings"),tr(L"返回标题",L"Return to title")};
+    case Page::Options:return {tr(L"语言      简体中文   /   English",L"Language    English / 简体中文"),
+        tr(L"主音量     ",L"Master    ")+to_wstring(cfg.volume),tr(L"环境声     ",L"Ambience    ")+to_wstring(cfg.ambient),tr(L"音效     ",L"Effects    ")+to_wstring(cfg.effects),
+        tr(L"全屏     ",L"Fullscreen    ")+on(cfg.full),tr(L"垂直同步     ",L"VSync    ")+on(cfg.sync),tr(L"帧率上限     ",L"Frame limit    ")+to_wstring(cfg.fps),
+        tr(L"天气粒子     ",L"Weather    ")+to_wstring(cfg.snow),
+        Str(tr(L"辅助     ",L"Assist    "))+(cfg.assist==2?tr(L"战斗免伤",L"No combat damage"):cfg.assist?tr(L"伤害减半",L"Half damage"):tr(L"关",L"Off")),back};
+    case Page::About:return {L"support@zhtianqi.cn",L"https://zhtianqi.cn",L"https://github.com/tqluffy",back};
+    case Page::Loss:return {tr(L"读取停车记录",L"Load checkpoint"),tr(L"返回标题",L"Title")};
+    case Page::Terminal:return {tr(L"打开站门",L"Open the gate"),tr(L"调转车头",L"Keep running"),tr(L"接通母钟",L"Restart the clock"),tr(L"剪断旁路   /   需要双重见证",L"Cut bypass   /   Two witnesses required")};
+    case Page::Ending:return {tr(L"封存车票",L"File the ticket")};
+    case Page::Archive:for(int i=0;i<6;i++)rows.push_back(L"0"+to_wstring(i+1)+L"    "+((hist.endings&(1<<i))?tr(endings[i]):L"— — —"));rows.push_back(back);return rows;
+    case Page::Incident:
+        if(r.event==2)return {tr(L"更换保险丝   /   零件 -1",L"Replace fuse   /   1 part"),tr(L"切断照明   /   电量 -18",L"Kill lights   /   Cell -18")};
+        if(r.event==3)return {tr(L"盛满碗   /   2 粮换药与信任",L"Fill both bowls   /   2 food for kit and trust"),tr(L"走开   /   信任 -1",L"Walk away   /   Trust -1")};
+        if(r.event==4)return {tr(L"追上去   /   油 -6，零件 +3",L"Match speed   /   Fuel -6, parts +3"),tr(L"让它撞上来   /   车况 -9",L"Brace for impact   /   Hull -9")};
+        return {tr(L"接通广播   /   电量 -25，信任 +1",L"Talk back   /   Cell -25, trust +1"),tr(L"撞开门   /   车况 -7",L"Break down door   /   Hull -7")};
+    default:return {};
+    }
+}
+}

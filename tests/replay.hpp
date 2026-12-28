@@ -1,0 +1,57 @@
+#pragma once
+#include <fstream>
+#include <chrono>
+#include <map>
+#include <psapi.h>
+#include <set>
+#include <cstdio>
+using namespace rail;
+inline void capture(const Str& name,const Canvas& c){
+    std::ofstream out(std::filesystem::path(name+L".bmp"),std::ios::binary);
+    BITMAPFILEHEADER f{};f.bfType=0x4d42;f.bfOffBits=sizeof(f)+sizeof(BITMAPINFOHEADER);f.bfSize=f.bfOffBits+W*H*4;
+    BITMAPINFOHEADER b{};b.biSize=sizeof(b);b.biWidth=W;b.biHeight=-H;b.biPlanes=1;b.biBitCount=32;
+    out.write(reinterpret_cast<char*>(&f),sizeof(f));out.write(reinterpret_cast<char*>(&b),sizeof(b));out.write(reinterpret_cast<const char*>(c.pix.data()),W*H*4);
+}
+inline int replay(Display& display,Canvas& c){
+    std::ifstream tape("journey.txt");if(!tape)return 3;
+    std::ofstream report("perf.txt");
+    bool video=GetEnvironmentVariable(L"RAIL_VIDEO",nullptr,0)!=0;
+    std::ofstream film;if(video)film.open("demo.bgra",std::ios::binary);
+    Game test;Input keys;std::set<Str> seen;int ticks=0;
+    std::vector<double> times;
+    auto shot=[&](Str name){
+        if(!seen.insert(name).second)return;
+        for(int en:{0,1}){test.cfg.en=en;render(c,test,ticks*Step);capture(name+(en?L"-en":L""),c);}
+        test.cfg.en=0;
+    };
+    shot(L"title");auto prev=test.page;
+    auto videoFrame=[&](int n){if(video)for(int j=0;j<n;j++)film.write(reinterpret_cast<const char*>(c.pix.data()),W*H*4);};
+    render(c,test,0);videoFrame(42);
+    while(tape>>keys.held>>keys.press){
+        test.tick(keys);ticks++;
+        if(prev!=test.page){
+            shot(L"menu"+to_wstring(int(test.page)));
+            if(test.page!=Page::Play){render(c,test,ticks*Step);videoFrame(32);}
+            prev=test.page;
+        }
+        if(test.page==Page::Play){
+            if(!test.r.outside)shot(test.r.driving?L"drive":L"cab");
+            if(test.r.outside&&test.r.p.x>390)shot(L"field"+to_wstring(test.r.station));
+            if(test.activeBoss()&&test.r.p.x>560)shot(L"inspector");
+            if(test.r.driving&&test.r.speed>63&&test.r.p.x<820)shot(L"passenger");
+        }
+        if(ticks%(video?6:24))continue;
+        auto t=std::chrono::steady_clock::now();
+        render(c,test,ticks*Step);
+        display.present(c,false);
+        times.push_back(std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t).count());
+        videoFrame(1);
+        MSG m;while(PeekMessage(&m,nullptr,0,0,PM_REMOVE)){TranslateMessage(&m);DispatchMessage(&m);}
+    }
+    PROCESS_MEMORY_COUNTERS mem{};GetProcessMemoryInfo(GetCurrentProcess(),&mem,sizeof(mem));
+    std::sort(times.begin(),times.end());
+    double sum=0;for(double v:times)sum+=v;
+    if(times.empty())return 5;
+    report<<"gpu="<<display.gpu<<" frames="<<times.size()<<" ticks="<<ticks<<" mean_ms="<<sum/times.size()<<" p95_ms="<<times[times.size()*95/100]<<" peak_working_set="<<mem.PeakWorkingSetSize<<" ending="<<test.r.ending<<"\n";
+    return test.page==Page::Ending&&test.r.ending==5?0:4;
+}

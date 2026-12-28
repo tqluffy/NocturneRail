@@ -1,0 +1,149 @@
+#include "game.hpp"
+#include "story.hpp"
+#include <bit>
+namespace rail{
+int Game::crewCount()const{return std::popcount(unsigned(r.crew));}
+Str Game::name(int i)const{return tr(stops[i].name);}
+Str Game::person(int i)const{return tr(stops[i].passenger);}
+int Game::next(int row)const{
+    if(r.mode==Endless){
+        int a=1+int(mix(r.seed+r.step)%5);
+        if(a==r.station)a=a%5+1;
+        int b=a%5+1;if(b==r.station)b=b%5+1;
+        return row?b:a;
+    }
+    if(!r.step)return 1+row;
+    if(r.step==1)return 3+row;
+    return r.step==2?5:6;
+}
+void Game::start(){
+    r=Run{};r.mode=mode;r.seed=editSeed;
+    if(mode==Hard){r.scrap=2;r.food=4;r.fuel=36;r.kits=1;}
+    if(mode==Challenge){Dice d{r.seed};r.scrap=d.range(0,7);r.fuel=float(d.range(27,58));r.food=d.range(2,7);r.kits=d.range(0,2);r.ammo=d.range(2,9);}
+    if(hist.endings)r.ammo+=3;
+    open(Page::Intro);sound(Cue::Wire);tipFrames=0;
+}
+void Game::embark(int id){
+    r.dest=id;r.track=stops[id].km*1000.f;r.meters=r.track;r.driving=1;r.speed=0;r.throttle=2;r.handled=0;
+    r.event=(r.step==1&&r.crew&&r.caseState==0)?1:(r.step==0?0:2+int(mix(r.seed+31*r.step)%4));
+    r.relay=0;r.cleared=0;r.deal=0;
+    open(Page::Play);sound(Cue::Start);
+}
+void Game::injure(int n){
+    if(r.inv>0||r.dodge>0||cfg.assist==2)return;
+    r.hp=std::max(0,r.hp-std::max(1,(n+(r.mode==Hard?6:0)-r.armor*3)/(cfg.assist?2:1)));
+    r.inv=98;sound(Cue::Hurt);
+}
+void Game::travel(Input in){
+    if(in.tap(Up|Down)){
+        r.throttle=clampi(r.throttle+int(in.tap(Up))-int(in.tap(Down)),0,3);r.autoDrive=0;
+        sound(Cue::Click);
+    }
+    if(in.tap(Use)&&nearby()==Spot::Cab){r.autoDrive=!r.autoDrive;if(r.autoDrive)r.throttle=2;}
+    float load=1+.05f*crewCount();
+    float accel=25.f/load,brake=36.f/load;
+    // Time compression applies to line distance. Braking uses the same conversion.
+    float stopping=r.speed*r.speed/(2*brake)*9.f;
+    if(r.autoDrive)r.throttle=(r.meters<=stopping+42)?0:2;
+    if(r.meters<60&&r.autoDrive&&r.speed<12)r.throttle=1;
+    float target=r.throttle*38.f;
+    if(r.fuel<=0)target=std::min(target,24.f);
+    if(r.heat>=96)target=std::min(target,48.f);
+    if(r.speed<target)r.speed=std::min(target,r.speed+accel*Step);
+    else r.speed=std::max(target,r.speed-brake*Step);
+    float dx=r.speed*9.f*Step;
+    r.distance+=dx;r.meters-=dx;
+    if(r.meters<0)r.meters=0;
+    r.heat=clampf(r.heat+(r.throttle==3?8.f:-3.f)*Step,0,100);
+    r.power=clampf(r.power+Step*((r.speed>45?1.5f:0)+(r.crew&16?1:0)-r.lights*1.35f-r.heater*.9f),0,100);
+    if(r.power==0){r.lights=0;r.heater=0;notify(tr(L"保险丝跳闸 · 可在动力车重新供电",L"Breaker tripped. Restore circuits in the power car."));}
+    if(r.fuel<=0)r.integrity-=dx*.0014f;
+    r.fuel=std::max(0.f,r.fuel-dx*.001f*load*(.47f+r.speed*.004f+(r.throttle==3?.23f:0)));
+    r.integrity-=dx*(r.speed>85?.00085f:.00024f);
+    if(r.event&&!r.handled&&r.meters<r.track*.57f){
+        r.handled=1;
+        if(r.event==1){
+            r.echo=1+int(mix(r.seed+56)%2);r.caseState=1;open(Page::Inquiry);sound(Cue::Whisper);
+        }else{open(Page::Incident);sound(Cue::Warning);}
+        return;
+    }
+    if(r.meters<=0)arrive();
+}
+void Game::arrive(){
+    if(r.speed>43)r.integrity-=r.speed*.11f;
+    r.km+=stops[r.dest].km;r.station=r.dest;r.visited|=1<<r.station;r.step++;
+    r.speed=0;r.driving=0;r.looted=r.refused=r.read=r.signal=0;r.heat=0;
+    if(r.crew&2)r.hp=std::min(100,r.hp+14);
+    if(r.crew&4)r.integrity=std::min(100.f,r.integrity+8);
+    if(r.crew&8)r.food+=2;
+    if(r.crew&32)r.power=std::min(100.f,r.power+18);
+    if(!r.heater&&r.station==4)injure(20);
+    int need=1+crewCount()+(r.caseState==1);
+    r.food-=need;
+    if(r.food<0){r.hp=std::max(1,r.hp+r.food*7);r.food=0;--r.trust;}
+    if(!r.lights&&r.caseState==1)r.integrity-=12;
+    if(r.job&&r.station==5){r.job=0;r.scrap+=5;r.kits++;}
+    hist.km=std::max(r.km,hist.km);hist.best=std::max(hist.best,r.step);dirty=true;
+    r.p=Body{755,Ground};open(Page::Arrival);sound(Cue::Brake);
+    saveRequest=true;
+}
+void Game::board(){
+    r.outside=0;r.p=Body{755,Ground};r.inv=0;r.attack=r.dodge=0;
+    open(Page::Play);saveRequest=true; sound(Cue::Bell);
+    notify(tr(L"已登车 · M 选线   |   向左前往工坊",L"Aboard. M for routes or go left to the workshop."));
+}
+void Game::complete(){
+    r.relay=1;r.cleared=1;
+    r.fuel+=8;r.food+=2;r.scrap+=2;
+    sound(Cue::Bell);
+    notify(tr(L"道岔已解锁 · 油 +8  粮 +2  零件 +2   |   M 返回列车",L"Points unlocked. +8 fuel, +2 food, +2 parts. M to board."),480);
+}
+void Game::finish(int option){
+    int id=option==1?2:option==2?4:option==3?5:r.caseState==1?3:!r.crew?1:0;
+    r.ending=id;hist.endings|=1u<<id;dirty=true;open(Page::Ending);sound(Cue::Bell);
+}
+void Game::tick(Input in){
+    if(tipFrames>0)--tipFrames;
+    if(page!=Page::Play){
+        auto n=int(rows().size());
+        int d=int(in.tap(Down))-int(in.tap(Up));
+        if(d&&n){choice=(choice+n+d)%n;sound(Cue::Move);}
+        if(in.hover>=0&&in.hover<n&&choice!=in.hover){choice=in.hover;sound(Cue::Move);}
+        if(in.tap(Back)){
+            switch(page){
+            case Page::About:case Page::Archive:case Page::Slots:open(Page::Title);break;
+            case Page::Review:open(Page::Archive,review);break;
+            case Page::Confirm:case Page::Setup:open(Page::Slots,slot);break;
+            case Page::Options:open(previous);break;
+            case Page::Intro:case Page::Incident:case Page::Ending:case Page::Loss:case Page::Arrival:break;
+            case Page::Trade:open(Page::Shop);break;
+            case Page::Title:choice=n-1;break;
+            default:open(Page::Play);break;
+            }
+        }else if(in.tap(Left|Right)&&(page==Page::Setup||page==Page::Options||page==Page::Journal))action(in.tap(Right)?1:-1);
+        else if(in.tap(Use|Jump)||(page==Page::Journal&&in.tap(Log))){sound(Cue::Click);action();}
+        return;
+    }
+    if(in.tap(Back)){open(Page::Pause);return;}
+    if(in.tap(Log)){tab=r.station;open(Page::Journal);return;}
+    if(in.tap(Save)){
+        if(safeToSave()){saveRequest=true;notify(tr(L"已保存行程",L"Journey saved."));}
+        else notify(tr(L"请在停稳的列车上存档",L"Save aboard a stationary train."));
+    }
+    if(in.tap(Lamp))r.lamp=!r.lamp;
+    if(in.tap(Heal)&&r.kits&&r.hp<100){r.hp=std::min(100,r.hp+42);--r.kits;sound(Cue::Item);}
+    if(in.tap(Map)){
+        if(r.outside&&r.relay){board();return;}
+        if(!r.outside&&!r.driving){
+            if(!r.station||r.cleared){open(Page::Route);return;}
+            explore();return;
+        }
+    }
+    if(in.tap(Use)&&!(r.driving&&nearby()==Spot::Cab)){interact();if(page!=Page::Play)return;}
+    walk(in);
+    if(r.driving)travel(in);
+    if(r.outside)fight(in);
+    if(r.hp<=0||r.integrity<=0){saveRequest=false;open(Page::Loss);sound(Cue::Whisper);}
+}
+}
+

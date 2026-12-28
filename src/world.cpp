@@ -1,0 +1,184 @@
+#include "art.hpp"
+namespace rail{
+void track(Canvas& c,int cam,int y){
+    c.rect(0,y,W,38,Black);
+    c.h(0,y,W,0xb5aa89);c.h(0,y+3,W,0x7b625c);
+    for(int x=-cam%27;x<W;x+=27){
+        c.rect(x,y+5,18,7,0x4a3438);c.h(x,y+5,19,0x806050);c.rect(x+4,y+5,3,3,0x282333);
+        c.line(x,y+12,x+21,y+34,0x242032);
+    }
+}
+static void steel(Canvas& c,int x,int y,int w,int h){
+    c.rect(x,y,w,h,Black);c.rect(x+1,y+1,w-2,h-2,0x313345);
+    c.h(x,y,w,0x968174);c.h(x,y+2,w,0x514e55);
+    for(int u=x+5;u<x+w-6;u+=16){c.rect(u,y+5,3,3,Black);c.h(u,y+5,2,0x887666);}
+}
+static void lamp(Canvas& c,int x,int y,Ink col){
+    c.rect(x-8,y-2,16,5,Black);c.rect(x-6,y,12,3,Pearl);
+    for(int j=0;j<78;j++)c.wash(x-5-j/2,y+3+j,11+j,1,col,35-j/3);
+    c.glow(x,y,52,col,95);c.glow(x,y+39,63,col,58,90);
+}
+void fixture(Canvas& c,int x,int y,int type,float t){
+    if(type==0){
+        c.rect(x-21,y-23,42,23,Black);c.rect(x-20,y-21,40,18,0x935137);
+        for(int j:{-15,9}){c.rect(x+j,y-22,5,20,0x493543);c.h(x+j,y-21,5,Gold);}
+        c.h(x-20,y-16,40,Black);c.rect(x-4,y-18,8,7,Gold);c.light(x,y-18,Amber);
+    }else if(type==1){
+        c.rect(x-9,y-21,18,21,0x755a47);c.rect(x-7,y-23,13,19,Pearl);
+        for(int i=0;i<4;i++)c.h(x-5,y-19+i*3,9,0x614536);
+        c.glow(x,y-15,29,Gold,88);
+    }else{
+        c.rect(x-15,y-10,30,10,Black);c.line(x,y-7,x+9,y-35,Bone);c.line(x+1,y-7,x+10,y-35,Dim);
+        c.oval(x+10,y-36,5,4,Amber);c.light(x+10,y-36,Gold);
+    }
+    int j=ir(2*sin(t*4));c.line(x-4,y-49+j,x,y-45+j,Gold);c.line(x,y-45+j,x+4,y-49+j,Gold);
+}
+static void console(Canvas& c,int x,int y,int w,float t){
+    steel(c,x,y,w,37);c.rect(x+3,y+4,w-6,15,0x0a1520);
+    for(int j=x+11;j<=x+w-10;j+=18){
+        c.ring(j,y+12,6,6,0xbf9571);c.line(j,y+12,j+ir(4*sin(j+t*3)),y+7,Gold);
+        c.rect(j-6,y+23,11,8,0x182132);
+        c.light(j,y+27,(j%3)?Ice:Amber,97);
+    }
+}
+void coach(Canvas& c,int x,int car,const Game& g,float t){
+    int w=car==3?210:car==0?315:250;
+    if(x>W+25||x+w<0)return;
+    bool on=g.r.lights!=0;
+    c.rect(x-12,210,w+18,64,0x0a101a);
+    c.rect(x,153,w,135,Black);c.grad(x+4,166,w-8,106,0x141621,0x4a3332);
+    c.h(x,153,w,0xd3a076);steel(c,x+3,155,w-6,13);
+    for(int j=0;j<4;j++)c.h(x+4,169+j*3,w-8,j==1?0x775044:0x281e28);
+    for(int j=0;j<3;j++){
+        int u=x+16+j*(w-20)/3,v=(w-39)/3;
+        c.rect(u-3,183,v+6,48,Black);c.grad(u,186,v,40,0x142238,0x52667b);
+        c.line(u+3,216,u+26,186,0x817e85);c.line(u+6,216,u+29,186,0x817e85);
+        if(g.r.driving)for(int i=0;i<6;i++){
+            int a=(i*23+int(g.r.distance*.2f))%(v-8);
+            c.h(u+v-a-8,192+i*6,8,i==3?Gold:Dim);}
+        c.rect(u+v/2,186,3,40,Black);c.h(u,209,v,0x192534);c.h(u-3,229,v+6,0x917365);
+    }
+    if(car==0){
+        for(int j=0;j<3;j++){
+            int a=x+12+j*28;c.rect(a,195,22,76,0x233242);
+            c.oval(a+11,196,11,6,0x576575);c.rect(a,212,22,7,0x713d3a);
+            c.v(a+4,199,65,0x6a6a71);c.v(a+16,200,61,0x121d2a);
+        }
+        console(c,x+132,233,64,t);
+        for(int j=0;j<3;j++){c.curve(x+187,244,x+252,270,x+243+j*4,177,Black,255,3);}
+        steel(c,x+218,213,68,57);for(int j=0;j<10;j++)c.h(x+226,222+j*4,50,Black);
+    }else if(car==1){
+        for(int j=0;j<3;j++)fixture(c,x+37+j*43,272,0,t);
+        steel(c,x+139,240,94,10);c.rect(x+144,250,5,24,Black);c.rect(x+223,250,5,24,Black);
+        for(int j=0;j<4;j++)c.chain(x+151+j*15,169,x+151+j*15,200+j*6,3,Black,0x926744);
+        c.rect(x+181,228,27,12,0x254557);c.h(x+181,227,28,Gold);
+    }else if(car==2){
+        for(int j=0;j<3;j++){
+            int u=x+12+j*60;c.rect(u,237,12,36,0x301b22);c.rect(u+1,236,9,21,0x8c3b39);
+            c.rect(u+10,256,32,9,0x753437);c.h(u+9,256,33,0xb26143);c.rect(u+34,265,6,9,Black);
+        }
+        c.rect(x+185,179,46,94,0x281c28);c.box(x+188,182,40,90,0x94785e);
+        c.rect(x+193,191,30,35,0x28455b);c.h(x+213,239,10,Gold);
+    }else{
+        console(c,x+115,229,85,t);c.rect(x+48,232,9,38,0x683939);c.rect(x+52,255,27,8,0x693339);
+        c.rect(x+58,263,8,10,Black);c.ring(x+140,225,12,12,0x986542);
+        c.line(x+140,225,x+149,216,Gold);
+        c.poly({{x+w,189},{x+w+22,228},{x+w+22,279},{x+w,279}},0x351f2a);
+        c.light(x+w+20,242,Gold,413);
+    }
+    for(int u:{x+6,x+w-10}){c.rect(u-3,166,8,106,Black);c.v(u,173,92,0x75544a);}
+    for(int u:{x+49,x+w-43}){
+        c.rect(u-31,284,63,13,Black);
+        for(int i:{-16,16}){c.oval(u+i,297,13,13,Black);c.ring(u+i,297,10,10,0x534751);c.oval(u+i,297,4,4,0x594747);}
+        c.h(u-19,297,39,0x706057);
+    }
+    steel(c,x,274,w,14);c.rect(x+1,278,w-2,4,0x943a32);c.h(x,278,w,0xf19955);
+    if(on){lamp(c,x+65,173,Gold);lamp(c,x+w-55,173,Gold);}
+    else c.wash(x,162,w,111,0x010512,151);
+}
+static void yard(Canvas& c,int cam,const Game& g,float t){
+    auto& r=g.r;Dice d{uint32_t(r.station*766)};
+    for(int x=-cam%250;x<W+100;x+=250){
+        int h=r.station==5?64:121;
+        if(r.station==3){tree(c,x,Ground,224,0x201122,x);tree(c,x+63,Ground,153,0x341329,x+41);}
+        else{
+            steel(c,x,h,11,Ground-h);c.rect(x-14,h-8,40,9,Black);
+            c.curve(x,h,x+106,h+72,x+250,h,Black,255,2);
+            c.curve(x,h+9,x+109,h+70,x+250,h+9,Black);
+            for(int j=0;j<5;j++)c.h(x-5,h+12+j*18,21,Black);
+            if(r.station==2||r.station==5){
+                steel(c,x,h+22,250,12);
+                for(int j=0;j<7;j++)c.chain(x+31*j,h+34,x+31*j,h+d.range(46,96),3,Black,0x916555);
+            }
+        }
+        for(int j=0;j<50;j++){
+            int u=x+d.range(0,249);
+            c.line(u,274,u+d.range(-6,6),274-d.range(4,29),r.station==3?0x742638:0x152033);
+        }
+    }
+    track(c,cam,Ground);steel(c,-cam,Ground,1050,16);
+    for(int i=0;i<14;i++){
+        int x=i*80-cam;
+        for(int j=0;j<4;j++)c.line(x+7*j,284,x+7*j+4,279,0xe49a4c);
+        c.rect(x,290,14,35,Black);c.line(x,315,x+41,290,Black);
+    }
+    for(auto a:g.platforms()){
+        int x=a.x-cam;steel(c,x,a.y,a.w,12);c.h(x,a.y,a.w,r.station==4?Ice:Gold);
+        for(int u:{x+9,x+a.w-12}){c.rect(u,a.y+12,4,Ground-a.y-12,Black);c.v(u,a.y+15,Ground-a.y-15,0x765350);}
+        c.line(x+13,a.y+41,x+a.w-12,a.y+12,Black);
+        if(r.station==4)for(int j=0;j<13;j++)c.v(x+d.range(0,a.w),a.y+12,d.range(2,17),0x82b9cb);
+    }
+    if(r.station==2){c.rect(445-cam,270,50,6,Amber);c.glow(470-cam,266,66,Blood,170);}
+    signal(c,68-cam,Ground,false);c.micro(68-cam,181,"07",Pearl,Align::Center);
+    if(!r.looted)fixture(c,g.cacheX()-cam,Ground,0,t);
+    if(!g.finalStop()){
+        if(!r.read)fixture(c,g.noteX()-cam,g.height(g.noteX()),1,t);
+        if(!r.relay)fixture(c,824-cam,g.height(824),2,t);
+        signal(c,887-cam,g.height(824),!r.relay);
+        if(!(r.crew&(1<<r.station))&&!r.refused){
+            actor(c,623-cam,Ground,-1,0,r.station,0,t);
+            c.micro(623-cam,215,"...",Gold,Align::Center,1,2);
+        }
+    }else{
+        signal(c,470-cam,Ground,true);signal(c,816-cam,Ground,true);
+        if(g.activeBoss()){
+            inspector(c,643-cam,g,t);
+            if(!r.expose)fixture(c,g.bossLamp()-cam,Ground,2,t);
+        }else fixture(c,930-cam,Ground,2,t);
+    }
+    for(auto m:r.mobs)if(m.hp>0)beast(c,ir(m.x)-cam,Ground,m.kind,t,m.wind>0);
+}
+void world(Canvas& c,const Game& g,float t){
+    auto& r=g.r;auto& p=r.p;
+    int cam=clampi(ir(p.x)-320,0,410);
+    float scroll=cam+r.distance*.13f;
+    int zone=r.driving?r.dest:r.station;
+    landscape(c,t,scroll,zone,false);
+    if(r.outside)yard(c,cam,g,t);
+    else{
+        track(c,cam+int(r.distance),309);
+        for(int i=0;i<4;i++)coach(c,(i?320+(i-1)*255:0)-cam,i,g,t);
+        int n=0;
+        for(int j=1;j<=5;j++)if(r.crew&(1<<j)){
+            float a=sin(t*.83f+j);
+            actor(c,605+n*43-cam+ir(10*a),Ground,cos(t*.83f+j)>0?1:-1,a,j,0,t);n++;
+        }
+        if(r.caseState==1)actor(c,730-cam,Ground,-1,0,(r.crew&2)?1:2,0,t);
+        if(r.driving){
+            int u=670-int(r.distance*.31f)%810;
+            c.rect(u,19,8,307,Black);c.rect(u-23,63,52,6,Black);c.light(u,56,Blood);
+            c.glow(603,242,99,Gold,62);
+        }
+    }
+    int x=ir(p.x)-cam,y=ir(p.y);
+    c.glow(x,y-24,58,Gold,39);
+    if(r.lamp)for(int i=0;i<130;i++){
+        int a=i/4;
+        c.wash(x+p.face*(i+12),y-20-a,1,2*a+1,0xffd188,(130-i)/3);
+    }
+    if(!r.inv||(r.inv/7)%2==0)actor(c,x,y,p.face,abs(p.vy)>2?.9f:abs(p.vx)>6?sin(t*19):0,0,r.attack>25?1:r.dodge?2:0,t);
+    if(r.gun>14){c.line(x,y-21,x+318*p.face,y-22,Gold);c.glow(x+19*p.face,y-21,35,Amber,172);}
+    if(r.inv>82)c.wash(0,0,W,H,Blood,29);
+    weather(c,t,g.cfg.snow*(r.outside?113:32),r.speed,zone);
+}
+}

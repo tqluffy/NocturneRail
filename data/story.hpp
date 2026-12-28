@@ -1,0 +1,40 @@
+#pragma once
+#include "game.hpp"
+namespace rail {
+struct Station{ Text name,passenger,work,line,record,brief;int km;};
+constexpr Station stops[]={
+{{L"灰港",L"Ash Quay"},{L"",L""},{L"",L""},{L"",L""},
+{L"我在退休那天收到一份电报。署名是程音，我死去十年的妹妹。",L"On my last shift a wire came from Yin, my sister. We buried her ten years ago."},
+{L"末班始发",L"Last departure"},0},
+{{L"雨庭旧城",L"Rain Court"},{L"林葵",L"Lin Kui"},{L"医生",L"Medic"},
+{L"我连值了四个夜班。带我到零号台，我可以替你包扎。",L"Four nights on duty. Take me to Dispatch and I'll tend your wounds."},
+{L"病历背面｜死人也会回来取药。别问他睡了多久，把热敏车票放进他的掌心。冷的手，压不出票孔。",L"Clinic note / The dead come back for their medicine. Never mind sleep. Put a thermal ticket in their palm. Cold hands leave no punch."},
+{L"暴雨 · 药箱与医生",L"Rain / medicine and a medic"},12},
+{{L"炉口钢厂",L"Kiln Works"},{L"孟秋",L"Meng Qiu"},{L"钳工",L"Fitter"},
+{L"那炉火是我熄的。它照出的工人比花名册多一个。让我去修你的车。",L"I put the furnace out. It lit one more worker than we had on payroll. Let me fix your engine."},
+{L"工牌试验｜炉温七百度，复制品仍然没有热印。同一张票，冲孔机只认得活人的体温。",L"Furnace test / Even at 700 degrees the copy left no thermal mark. The punch only responds to a living body."},
+{L"热浪 · 零件与钳工",L"Heat / parts and a fitter"},15},
+{{L"绯林哨所",L"Bloodwood"},{L"方禾",L"Fang He"},{L"护林员",L"Ranger"},
+{L"树根里全是纸。你听，是车票在响。我带了干粮，算我一份。",L"Paper in the roots. Hear that? Tickets rustling. I can forage for us."},
+{L"巡线图｜每两秒，树影就被印一次。向前跑，重影会断开。站着不动的人，最后粘成了检票机。",L"Patrol map / Every two seconds the forest prints its shadow. Run and the copies break apart. Those who stayed fused into the Inspector."},
+{L"孢子 · 口粮与护林员",L"Spores / food and a ranger"},17},
+{{L"冻湖中继",L"Frost Relay"},{L"秦砾",L"Qin Li"},{L"电工",L"Electrician"},
+{L"湖面反着太阳，天上却没有。接上我的线，你的蓄电池还能多撑一程。",L"The lake reflects a sun that isn't there. Give me a wire and I'll keep the cells alive."},
+{L"声呐记录｜冰下传来两次相同的午钟。第二次响时，行驶的列车没有留下底片。闭塞器只会复制静止的东西。",L"Sonar / The same noon bell twice under the ice. The train left no negative on the second pass. The block system can only copy what stays still."},
+{L"严寒 · 电池与电工",L"Frost / cells and an electrician"},13},
+{{L"零号调度",L"Dispatch Zero"},{L"祝眠",L"Zhu Mian"},{L"报务员",L"Operator"},
+{L"程音的求救只发了一秒。我听了十年。带上我，我来替她收尾。",L"Yin called for one second. I've listened for ten years. Take me. I'll sign off for her."},
+{L"事故单 07｜司机程砚扳动旁路，程音留在那一秒。十年后，昼相所重启全网，地表的光全被送往那一个正午。签名是我的。",L"Report 07 / I threw the bypass. Yin was trapped in one second. Ten years later the Institute restarted the grid. All sunlight now feeds that one noon. My signature is still wet."},
+{L"回声 · 母钟与旧档",L"Echo / master clock and files"},10},
+{{L"白昼终端",L"Daybreak"},{L"",L""},{L"",L""},{L"",L""},
+{L"程音｜哥，我叫你带人来，是因为每个活人都有不同的脉搏。两个人就能证明，下一秒真的来了。",L"Yin / I asked you to bring people because no two hearts beat alike. Two witnesses can prove another second has passed."},
+{L"日光出口 · 检票机",L"Solar outlet / Inspector"},19}};
+constexpr Text endings[]={{L"黎明",L"First Light"},{L"空车",L"Empty Car"},{L"永动",L"Perpetual Motion"},{L"归巢",L"Homecoming"},{L"末班车",L"Last Train"},{L"最后的司机",L"The Last Driver"}};
+constexpr Text epilogues[]={
+{L"舱门打开。暖意只够覆盖一个月台。有人把一盆泥放在光里，说要种一棵梨树。你把退休证折成了花盆的托盘。",L"Warmth reaches just one platform. Someone sets a pot of soil in the light and promises pears. You fold your retirement papers under it to catch the water."},
+{L"你的影子先下了车。你逐一掀开座套，直到确认阳光只需要照暖一把椅子。",L"Your shadow gets off first. You lift every seat cover before you accept it. The sun has just one chair to warm."},
+{L"你把车头调向永夜。此后，沿线的人每隔七天就能在铁轨上摸到温度。",L"You turn back into the night. Every seven days the people along the line can feel warmth in the rails."},
+{L"门开了。冷票的主人钻进人群。次日全城恢复供暖，没人再能在玻璃上呵出一口白气。",L"The cold ticket slips into the crowd. Heating returns the next day. No one can fog a window with their breath."},
+{L"你接通母钟。灰港又下起雪。今天是你退休的日子，桌上有一封电报。你忽然记得，信封是你亲手封的。",L"The clock starts. Snow falls at Ash Quay. Your last shift. A wire on the desk. This time you remember sealing it yourself."},
+{L"你按下两张温热的票，剪断旁路。程音终于说完那一秒的最后一个字。各地迎来不同的清晨。你留在零号台，给第一班普通列车放行。",L"Two warm tickets. You cut the bypass. Yin finishes her word at last. Morning reaches each town in its own time. You stay at Zero to clear the first ordinary train."}};
+}
