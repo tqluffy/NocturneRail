@@ -321,6 +321,11 @@ int main() {
         projects();
         meal();
         ice();
+        g = Game{};
+        g.open(Page::About);
+        choose(2);
+        check(g.copy && g.rows().at(g.choice) == L"https://github.com/tqluffy/NocturneRail",
+              "About copies the project URL");
         puts("driver careers, parcels and delivery checkpoints passed");
         return 0;
     } catch (...) {

@@ -49,4 +49,4 @@ pwsh -NoProfile -File scripts/package.ps1
 ## 游戏资源
 
 - 画面由 src/scene.cpp、world.cpp、sprites.cpp、hud.cpp 和 ui.cpp 实时绘制。图标由 scripts/icon.ps1 写出。交互音效和列车声见 src/audio.cpp。assets/night.pcm 是 Sound 生成的原创器乐段，经淡入淡出后转为 32 kHz 双声道有符号 16 位小端。源码仓库包含游戏运行所需资源。
-- 作者 风风风风风子 · support@zhtianqi.cn · https://zhtianqi.cn · https://github.com/tqluffy
+- 作者 风风风风风子 · support@zhtianqi.cn · https://zhtianqi.cn · https://github.com/tqluffy/NocturneRail

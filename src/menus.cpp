@@ -159,7 +159,8 @@ std::vector<Str> Game::rows() const {
                 tr(L"音乐     ", L"Music    ") + to_wstring(cfg.music),
                 back};
     case Page::About:
-        return {L"support@zhtianqi.cn", L"https://zhtianqi.cn", L"https://github.com/tqluffy", back};
+        return {L"support@zhtianqi.cn", L"https://zhtianqi.cn", L"https://github.com/tqluffy/NocturneRail",
+                back};
     case Page::Loss:
         return {tr(L"读取停车记录", L"Load checkpoint"), tr(L"返回标题", L"Title")};
     case Page::Terminal:
