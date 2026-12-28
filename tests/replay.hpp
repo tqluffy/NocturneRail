@@ -55,6 +55,9 @@ inline int replay(Display &display, Canvas &c) {
     shot(L"options");
     test.open(Page::Keys);
     shot(L"keys");
+    test.bank = 2;
+    shot(L"keys3");
+    test.bank = 0;
     test.open(Page::About);
     shot(L"about");
     test.open(Page::Archive);
@@ -96,6 +99,28 @@ inline int replay(Display &display, Canvas &c) {
                 shot(L"depot");
             if (test.page == Page::Testimony)
                 shot(L"talk");
+            if (test.page == Page::CarControl && test.selected == FreightA)
+                shot(L"freight");
+            if (test.page == Page::Junction)
+                shot(L"junction");
+            if (test.page == Page::Recruit && test.east())
+                shot(test.r.station == Fort ? L"wen" : L"su");
+            if (test.page == Page::Transmit)
+                shot(L"broadcast");
+            if (test.page == Page::Route && test.r.station == 5)
+                shot(L"east-fork");
+            if (test.page == Page::Crane)
+                shot(L"crane");
+            if (test.page == Page::Coupler)
+                shot(L"coupler");
+            if (test.page == Page::Berths)
+                shot(L"beds");
+            if (test.page == Page::Knock)
+                shot(L"knock");
+            if (test.page == Page::Hold)
+                shot(L"locker");
+            if (test.page == Page::Route && test.r.station == 3)
+                shot(L"fork");
             shot(L"menu" + to_wstring(int(test.page)));
             if (test.page != Page::Play) {
                 render(c, test, ticks * Step);
@@ -103,6 +128,14 @@ inline int replay(Display &display, Canvas &c) {
             }
             prev = test.page;
         }
+        if (test.page == Page::Returnee && (test.r.receipt & 3) == 3)
+            shot(L"doors");
+        if (test.page == Page::Audit && test.r.interviewed)
+            shot(L"audit");
+        if (test.page == Page::Crane && test.r.magnet)
+            shot(L"lift");
+        if (test.page == Page::Berths && test.r.staff[1].bed >= 0)
+            shot(L"assigned");
         if (test.page == Page::Play) {
             if (!test.r.outside && !test.r.driving && test.r.station == 0) {
                 Game preview = test;
@@ -114,6 +147,36 @@ inline int replay(Display &display, Canvas &c) {
                 capture(L"pause", c);
             }
             auto &r = test.r;
+            if (r.cut && abs(r.p.x - test.faultX()) < 168)
+                shot(L"bus");
+            if (r.outside && r.station == 7 && r.p.x >= 317)
+                shot(L"yard");
+            if (r.outside && r.station == 8) {
+                if (test.attackTime >= 173 && r.wing == 0)
+                    shot(L"moth");
+                if (test.lure && test.lockTime < 40)
+                    shot(L"divebomb");
+                if (test.stunned)
+                    shot(L"grounded");
+            }
+            if (r.outside && r.station == Fort) {
+                if (test.combat.flareTime > 427 && test.combat.flareTime < 445)
+                    shot(L"flare");
+                if (r.p.x >= 415 && r.p.x < 457 && r.p.y == 174)
+                    shot(L"fort");
+            }
+            if (r.outside && r.station == Institute) {
+                if (test.lab.age > Delay::Lag && !r.gate && r.p.x > 360)
+                    shot(L"delay");
+                if (r.pendulum == 0 && r.gate && test.lab.cycle == 160)
+                    shot(L"keeper");
+                if (r.pendulum == 1 && test.lab.exposed > 0)
+                    shot(L"heart");
+                if (r.pendulum == 2 && test.lab.lock > 0)
+                    shot(L"strike");
+            }
+            if (r.kite && r.outside && !test.branch && r.p.x > 403 && r.station == 3)
+                shot(L"kite");
             if (r.fire >= 0)
                 shot(L"fire");
             if (!r.outside && r.count > 4 && abs(r.p.x - test.carX(Clinic) - 125) < 8)
@@ -159,6 +222,22 @@ inline int replay(Display &display, Canvas &c) {
             DispatchMessage(&m);
         }
     }
+    if (test.page == Page::Ending) {
+        Game end = test;
+        test.tick({Use, Use});
+        shot(L"fates");
+        if (video) {
+            render(c, test, ticks * Step);
+            videoFrame(30);
+        }
+        test.tick({Use, Use});
+        shot(L"personal");
+        if (video) {
+            render(c, test, ticks * Step);
+            videoFrame(42);
+        }
+        test = end;
+    }
     PROCESS_MEMORY_COUNTERS mem{};
     GetProcessMemoryInfo(GetCurrentProcess(), &mem, sizeof(mem));
     std::sort(times.begin(), times.end());
@@ -170,5 +249,5 @@ inline int replay(Display &display, Canvas &c) {
     report << "gpu=" << display.gpu << " frames=" << times.size() << " ticks=" << ticks
            << " mean_ms=" << sum / times.size() << " p95_ms=" << times[times.size() * 95 / 100]
            << " peak_working_set=" << mem.PeakWorkingSetSize << " ending=" << test.r.ending << "\n";
-    return test.page == Page::Ending && test.r.ending == 5 ? 0 : 4;
+    return test.page == Page::Ending && test.r.ending == 6 ? 0 : 4;
 }

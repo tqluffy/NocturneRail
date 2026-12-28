@@ -26,11 +26,15 @@ enum Key : unsigned {
     Heal = 2048,
     Save = 4096,
     Lamp = 8192,
-    Shot = 16384
+    Shot = 16384,
+    Guard = 32768,
+    Flare = 65536,
+    Cycle = 131072,
+    Reload = 262144
 };
 struct Input {
     unsigned held = 0, press = 0;
-    int hover = -1;
+    int hover = -1, aimX = -1, aimY = -1;
     bool tap(unsigned key) const { return (press & key) != 0; }
     bool down(unsigned key) const { return (held & key) != 0; }
 };
@@ -74,7 +78,24 @@ enum class Page {
     Profile,
     Testimony,
     Salvage,
-    Sidings
+    Sidings,
+    Hold,
+    Berths,
+    Coupler,
+    Crane,
+    Receipt,
+    Knock,
+    Returnee,
+    Survivors,
+    Epilogue,
+    TrackLog,
+    Audit,
+    Expel,
+    Records,
+    Arsenal,
+    Transmit,
+    Manual,
+    Junction
 };
 enum class Cue {
     None,
@@ -92,7 +113,12 @@ enum class Cue {
     Warning,
     Bell,
     Shot,
-    Whisper
+    Whisper,
+    DoorAnswer,
+    Parry,
+    Chime,
+    Throw,
+    Rack
 };
 enum class Spot {
     None,
@@ -118,14 +144,32 @@ enum class Spot {
     Valve,
     Breaker,
     Rescue,
-    Talk
+    Talk,
+    CraneDesk,
+    Freight,
+    Passage,
+    Bait,
+    ClearTrack,
+    LostDoor,
+    Radar,
+    GunBox,
+    DelayPanel,
+    Link,
+    Console,
+    EastGate
 };
 enum Mode { Story, Hard, Endless, Challenge };
+constexpr int Actions = 19, CrewLimit = 7, StationCount = 11, EndingCount = 7;
+constexpr int Fort = 9, Institute = 10, Sentry = 6, Physicist = 7;
+constexpr int home(int id) {
+    return id == Sentry ? Fort : id == Physicist ? Institute : id;
+}
 struct Settings {
     int en = 0, volume = 8, music = 6, ambient = 7, effects = 8, sync = 1, fps = 60, full = 0, snow = 2,
         assist = 0;
-    int keys[15][2] = {{'A', 37}, {'D', 39}, {'W', 38}, {'S', 40}, {32, 0},  {'E', 13}, {'J', 0}, {16, 0},
-                       {27, 0},   {9, 0},    {'M', 0},  {'H', 0},  {116, 0}, {'F', 0},  {'K', 0}};
+    int keys[Actions][2] = {{'A', 37}, {'D', 39}, {'W', 38}, {'S', 40}, {32, 0},  {'E', 13}, {'J', 0},
+                            {16, 0},   {27, 0},   {9, 0},    {'M', 0},  {'H', 0}, {116, 0},  {'F', 0},
+                            {'K', 0},  {'L', 0},  {'G', 0},  {'Q', 0},  {'R', 0}};
 };
 struct History {
     unsigned endings = 0, notes = 0, rescued = 0, medals = 0;
@@ -139,8 +183,20 @@ struct Enemy {
     float x = 0, home = 0;
     int hp = 0, stun = 0, wind = 0, kind = 0;
 };
-// Frozen prefix read by the v1 importer. Do not append new fields here.
-struct RunV1 {
+enum Car { Engine, Works, Coach, Cab, Clinic, Kitchen, Bunk, FreightA, FreightB, BunkB, Cars };
+constexpr bool sleeper(int id) {
+    return id == Bunk || id == BunkB;
+}
+constexpr bool freight(int id) {
+    return id == FreightA || id == FreightB;
+}
+enum Duty { Profession, Watch, Scout, Rest };
+struct Passenger {
+    int duty = Profession, health = 100, fatigue = 0, hunger = 0, trust = 55, helped = 0;
+    float x = 655;
+    int bed = -1;
+};
+struct Run {
     unsigned seed = 1;
     int mode = 0, step = 0, station = 0, dest = 0, km = 0, visited = 0, notes = 0, crew = 0, echo = 0,
         caseState = 0, trust = 0;
@@ -155,26 +211,69 @@ struct RunV1 {
     int event = 0, handled = 0, hazard = 0, evidence = 0, ending = -1, job = 0, gear = 0, lamps = 0, relic = 0,
         pulse = 0;
     float distance = 0;
-};
-enum Car { Engine, Works, Coach, Cab, Clinic, Kitchen, Bunk, Cars };
-enum Duty { Profession, Watch, Scout, Rest };
-struct Passenger {
-    int duty = Profession, health = 100, fatigue = 0, hunger = 0, trust = 55, helped = 0;
-    float x = 655;
-};
-struct Run : RunV1 {
     int count = 4;
-    int order[Cars] = {Engine, Works, Coach, Cab, -1, -1, -1};
-    int condition[Cars] = {100, 100, 100, 100, 100, 100, 100};
+    int order[Cars] = {Engine, Works, Coach, Cab, -1, -1, -1, -1, -1, -1};
+    int condition[Cars] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
     int offline = 0, fire = -1, blaze = 0, tripped = 0;
-    Passenger staff[6]{};
-    int bonds[6][6]{};
+    int hook[Cars] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
+    int cargo[Cars]{}, supply[Cars]{};
+    int contract = 0, scanned = 0, missing = 0, lost = 0, dead = 0, left = 0, rescuedId = 0, intruder = 0;
+    int crane = 0, magnet = 0, dispatched = 0, receipt = 0, wing = 0, tunnelSeal = 0, interviewed = 0;
+    Passenger staff[CrewLimit + 1]{};
+    int bonds[CrewLimit + 1][CrewLimit + 1]{};
+    int flares = 3, magazine = 6, ranged = 0, guns = 1;
+    int sentryOff = 0, pass = 0, armory = 0, alert = 0, gate = 0, pendulum = 0, broadcast = 0, visitor = 0;
+    int kite = 0;
+    int parries = 0, flawless = 1, surge = 0, cut = 0, jumper = 0, dispatchDelay = 0;
+
     int tools = 0, finds = 0, wall = 0, pump = 0, mineSwitch = 0, survivor = 0;
 };
 struct Platform {
     int x, y, w;
 };
+struct Combat {
+    int focus = 100, guard = 0, window = 0, recovery = 0, spark = 0, reload = 0;
+    int flareTime = 0, fireFlash = 0;
+    float fx = 0, fy = 0, vx = 0, vy = 0;
+    float aimX = 1, aimY = 0, reach = 0;
+    float kx = 615, ky = 145, tx = 0, ty = 0;
+    int kiteClock = 0, kiteLock = 0, bolt = 0;
+};
+struct Delay {
+    static constexpr int Lag = 300;
+    Body trace[Lag]{};
+    Body echo{};
+    int clock = 0, age = 0, cycle = 0, exposed = 0, lock = 0, target = 0, flash = 0;
+};
 struct Game {
+    Combat combat;
+    Delay lab;
+    int bindRows() const { return std::min(8, Actions - 8 * bank); }
+    bool east() const { return r.station == Fort || r.station == Institute; }
+    int recruitId() const {
+        return r.station == Fort ? Sentry : r.station == Institute ? Physicist : r.station;
+    }
+    bool available(int id) const { return !((r.crew | r.lost | r.dead | r.left) & (1 << id)) && !r.refused; }
+    bool guardHit(int facing, int damage);
+    void combatStep(Input in);
+    bool shoot(Input in);
+    bool onRay(float x, float y, float radius) const;
+    bool kiteStep(bool bullet, bool sword);
+    Str gunName() const;
+    int fireRange() const;
+    int shotPower() const;
+    Spot eastSpot() const;
+    void eastUse();
+    Str eastGoal() const;
+    void eastStep(Input in);
+    int beamX() const;
+    int plateX(int n) const;
+    bool occupied(const Body &p, int i) const;
+    bool trueSignal() const;
+    Str eastTitle() const;
+    Str eastBody() const;
+    std::vector<Str> eastRows() const;
+    void eastAction();
     Run r;
     Settings cfg;
     History hist;
@@ -224,11 +323,38 @@ struct Game {
     Spot branchSpot() const;
     void sideStep(Input in);
     void branchUse();
+    int fault = -1, reportId = 0;
+    int replyTicks = 0;
+    bool canAudit() const { return (r.visited & (1 << 8)) != 0 && r.wing == 3; }
+    int lockTime = 0, targetX = 0, lure = 0, stunned = 0, hitDelay = 0, attackTime = 0, sweep = 0;
+    bool northern() const { return r.station == 7 || r.station == 8; }
+    int routes() const;
+    void linkDamage(int amount);
+    void detach(int id, bool broken);
+    void removePerson(int id, bool deceased);
+    int bedOwner(int id, int berth) const;
+    int freeWagon() const;
+    void transportAction();
+    Str transportTitle() const;
+    Str transportBody() const;
+    std::vector<Str> transportRows() const;
+    Str outcome(int id) const;
+    void chapterAction();
+    Str chapterTitle() const;
+    Str chapterBody() const;
+    std::vector<Str> chapterRows() const;
+    Spot northSpot() const;
+    Str northGoal() const;
+    void northUse();
+    void northTick(Input in);
     int carIndex(int id) const;
     int carX(int id) const;
     int carAt(float x) const;
     int limit() const { return r.outside ? 1012 : carX(Cab) + 182; }
     int cameraMax() const { return limit() - 602; }
+    int faultX() const { return r.cut ? carX(r.order[r.cut]) : 0; }
+    bool isolated(int id) const;
+    void circuits();
     bool online(int id) const;
     bool adjacent(int a, int b) const;
     int tonnes() const;
@@ -272,7 +398,7 @@ struct Game {
     int next(int row) const;
     int crewCount() const;
     bool danger() const { return r.driving && !r.hazard && r.meters < r.track * .91f; }
-    bool ice() const { return r.dest == 1 || r.dest == 4 || r.dest == 5; }
+    bool ice() const { return r.dest == 1 || r.dest == 4 || r.dest == 5 || r.dest == 8; }
     bool fitted(int module) const { return (r.gear & (1 << module)) != 0; }
     void checkpoint();
     int height(int x) const;

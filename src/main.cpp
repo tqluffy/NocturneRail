@@ -70,6 +70,14 @@ unsigned controller() {
     for (int j = 0; j < 16; j++)
         if (p.wButtons & (1 << j))
             v |= map[j];
+    if (p.bLeftTrigger > 90)
+        v |= Guard;
+    if (p.bRightTrigger > 90)
+        v |= Flare;
+    if (p.sThumbRX > 21000)
+        v |= Cycle;
+    if (p.sThumbRX < -21000)
+        v |= Reload;
     if (p.sThumbLX > 16000)
         v |= Right;
     if (p.sThumbLX < -16000)
@@ -133,7 +141,7 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM k, LPARAM l) {
         return 0;
     case WM_KEYUP: {
         unsigned released = game.key(int(k));
-        for (int i = 0; i < 15; i++)
+        for (int i = 0; i < Actions; i++)
             for (int j = 0; j < 2; j++)
                 if (game.cfg.keys[i][j] == int(k))
                     released |= 1u << i;
@@ -254,7 +262,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR args, int show) {
                 if ((p & ~prior) & Back || in.press & Back)
                     game.bind(VK_ESCAPE);
             } else
-                game.tick({in.held | p, in.press | (p & ~prior), in.hover});
+                game.tick({in.held | p, in.press | (p & ~prior), in.hover, mouse ? mx : -1, mouse ? my : -1});
             prior = p;
             in.press = 0;
             in.hover = -1;
@@ -272,7 +280,14 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR args, int show) {
         if (until <= .00045) {
             lastRender = now;
             render(frame, game, t);
-            if (mouse) {
+            if (mouse && game.page == Page::Play && game.r.outside && !game.branch && !game.clean) {
+                frame.ring(mx, my, 6, 6, Gold);
+                frame.h(mx - 10, my, 6, Pearl);
+                frame.h(mx + 5, my, 6, Pearl);
+                frame.v(mx, my - 10, 6, Pearl);
+                frame.v(mx, my + 5, 6, Pearl);
+                frame.dot(mx, my, Amber);
+            } else if (mouse && !(game.clean && game.page == Page::Play)) {
                 frame.poly({{mx, my}, {mx + 5, my + 14}, {mx + 7, my + 7}, {mx + 14, my + 5}}, Black);
                 frame.line(mx, my, mx + 5, my + 13, Gold);
                 frame.line(mx, my, mx + 13, my + 5, Pearl);

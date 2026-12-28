@@ -2,16 +2,20 @@
 
 太阳已经消失了。只要列车还在前进，人类就还有希望。但请记住，停车之后，重新清点乘客。
 
-Windows x64 单机像素生存游戏。v0.1.1 为可以从发车玩到结局的首条线路开发版。完整长篇仍在开发。
+Windows x64 单机像素生存游戏。v0.1.3 为可以从发车玩到结局的首条线路开发版。完整长篇仍在开发。
 
 ## 运行
 
-- 本地开发包位于 .output/NocturneRail/NocturneRail.exe。还可解压 .output/NocturneRail-v0.1.1-win64.zip。保留同目录 night.pcm。
+- 本地开发包位于 .output/NocturneRail/NocturneRail.exe。还可解压 .output/NocturneRail-v0.1.3-win64.zip。保留同目录 night.pcm。
 - [中文操作](docs/PLAY-zh-CN.txt) · [English](docs/PLAY-en.txt)
-- 默认将游戏数据写入 %LOCALAPPDATA%\NocturneRail。启动参数 --portable 使用程序旁的 saves 目录。
+- 本轮开发不做跨版本存档迁移，请新开行程。默认将游戏数据写入 %LOCALAPPDATA%\NocturneRail。启动参数 --portable 使用程序旁的 saves 目录。
 - 无需安装游戏引擎，没有遥测、广告、联网或外部链接跳转。关于作者页支持复制地址。
-- [开发进度](docs/进度.md) · [值夜与支线](docs/更新.md) · [技术与存档](docs/技术.md) · [游戏设计](docs/设计.md) · [验证记录](docs/验证.md)
+- [开发进度](docs/进度.md) · [东线更新](docs/更新.md) · [技术与存档](docs/技术.md) · [游戏设计](docs/设计.md) · [验证记录](docs/验证.md)
 - **以下内容有剧透** [世界与剧情](docs/世界与剧情-剧透.md) · [路线及结局攻略](docs/攻略-剧透.md)
+
+## 东线入口
+
+在故事模式到达零号调度台后，选择灰隼驻地，再选择昼相所地下层。北线可选。驻地之前留出两份零件，或安排秦砾做本职。终端仍有直达路线。按 Tab 打开战斗手册。
 
 ## 从源码构建
 
@@ -28,6 +32,6 @@ pwsh -NoProfile -File scripts/package.ps1
 
 ## 预览与资源
 
-- 在 Release 构建及测试成功后运行 pwsh -File scripts/demo.ps1。需要 FFmpeg，预留约 6 GB 临时空间。回放生成器读取按键轨迹，每 6 个逻辑步采集一帧。菜单刻意停留便于阅读。视频包含结局剧透。
+- 在 Release 构建及测试成功后运行 pwsh -File scripts/demo.ps1。需要 FFmpeg，预留约 12 GB 临时空间。回放生成器读取按键轨迹，每 6 个逻辑步采集一帧。菜单刻意停留便于阅读。视频包含结局剧透。
 - 画面由 src/scene.cpp、world.cpp、sprites.cpp、hud.cpp 和 ui.cpp 实时绘制。图标由 scripts/icon.ps1 写出。交互音效和列车声见 src/audio.cpp。assets/night.pcm 是 Sound 生成的原创器乐段，经淡入淡出后转为 32 kHz 双声道有符号 16 位小端。源码仓库包含游戏运行所需资源。
 - 作者 风风风风风子 · support@zhtianqi.cn · https://zhtianqi.cn · https://github.com/tqluffy

@@ -4,7 +4,8 @@ namespace rail {
 namespace {
 constexpr Text names[] = {{L"动力车", L"Power car"}, {L"工务车", L"Workshop"},  {L"客车", L"Coach"},
                           {L"驾驶室", L"Cab"},       {L"医疗车", L"Infirmary"}, {L"厨房车", L"Galley"},
-                          {L"卧铺车", L"Sleeper"}};
+                          {L"卧铺甲", L"Sleeper A"}, {L"仓储甲", L"Freight A"}, {L"仓储乙", L"Freight B"},
+                          {L"卧铺乙", L"Sleeper B"}};
 constexpr Text purpose[] = {
     {L"与工务车相邻时三挡散热更快。", L"Beside the workshop, high gear runs cooler."},
     {L"供电时能修造。靠近动力车可帮助散热。", L"Needs power for crafting. Helps cool the power car next door."},
@@ -13,10 +14,12 @@ constexpr Text purpose[] = {
     {L"每站恢复司机与乘客生命。紧邻客车效果加倍。",
      L"Heals everyone at stops. Double effect beside the coach."},
     {L"每站供应两份热餐。与动力车相邻可多供一份。", L"Two meals per stop, plus one beside the power car."},
-    {L"每站为全员减疲劳。紧邻动力车会被噪声干扰。",
-     L"Reduces fatigue each stop. Engine noise next door halves recovery."}};
-constexpr int mass[] = {33, 22, 19, 26, 16, 14, 18};
-constexpr int cost[] = {0, 0, 0, 0, 6, 5, 4};
+    {L"可分配两个床位，紧邻动力车恢复减半。", L"Assign two berths. Engine noise halves recovery."},
+    {L"容纳 8 份物资，也能接受托运。", L"Eight cargo slots or one freight contract."},
+    {L"容纳 8 份物资，也能接受托运。", L"Eight cargo slots or one freight contract."},
+    {L"可分配两个床位，紧邻动力车恢复减半。", L"Assign two berths. Engine noise halves recovery."}};
+constexpr int mass[] = {33, 22, 19, 26, 16, 14, 18, 12, 12, 18};
+constexpr int cost[] = {0, 0, 0, 0, 6, 5, 4, 3, 3, 4};
 } // namespace
 Str Game::carName(int id) const {
     return tr(names[id]);
@@ -49,17 +52,44 @@ bool Game::adjacent(int a, int b) const {
     int i = carIndex(a), j = carIndex(b);
     return i >= 0 && j >= 0 && abs(i - j) == 1;
 }
+bool Game::isolated(int id) const {
+    return r.cut && ((carIndex(id) < r.cut) != (carIndex(Engine) < r.cut));
+}
+void Game::circuits() {
+    if (r.dest != Fort || !r.driving)
+        return;
+    if (!r.surge && r.meters < r.track * .83f) {
+        r.surge = 1;
+        r.cut = r.count / 2;
+        r.dispatchDelay = 0;
+        sound(Cue::Warning);
+        notify(tr(L"电缆断开 · 找闪火接头，或让在岗电工抢修",
+                  L"Bus severed. Find the sparks or send an electrician."),
+               410);
+    }
+    if (r.cut && working(4) && abs(r.staff[4].x - faultX()) < 14) {
+        if (++r.dispatchDelay >= 170) {
+            r.cut = 0;
+            r.staff[4].fatigue = std::min(100, r.staff[4].fatigue + 20);
+            r.trust++;
+            sound(Cue::Chime);
+            notify(tr(L"秦砾接通电缆 · 信任 +1", L"Qin restored the bus. Trust +1."));
+        }
+    }
+}
 bool Game::online(int id) const {
-    return carIndex(id) >= 0 && !(r.offline & (1 << id)) && r.fire != id && r.condition[id] > 0 && r.power > 0;
+    return carIndex(id) >= 0 && !isolated(id) && !(r.offline & (1 << id)) && r.fire != id &&
+           r.condition[id] > 0 && r.power > 0;
 }
 int Game::tonnes() const {
     int n = 5 * crewCount() + 2 * std::popcount(unsigned(r.gear));
     for (int i = 0; i < r.count; i++)
-        n += mass[r.order[i]];
+        n += mass[r.order[i]] + r.supply[r.order[i]] + r.cargo[r.order[i]] +
+             (r.contract > 0 && r.contract == r.order[i] ? 9 : 0);
     return n;
 }
 float Game::balance() const {
-    float rate = (r.speed > 45 ? 1.5f : 0) + (working(4) ? 1.f : 0);
+    float rate = (working(Physicist) ? .65f : 0) + (r.speed > 45 ? 1.5f : 0) + (working(4) ? 1.f : 0);
     if (!(r.offline & 1) && r.condition[Engine] > 0 && r.fire != Engine) {
         if (fitted(0))
             rate += .95f;
@@ -75,7 +105,7 @@ float Game::balance() const {
             rate -= .335f;
         if (id >= Clinic)
             rate -= .22f;
-        if (r.heater && (id == Coach || id == Bunk))
+        if (r.heater && (id == Coach || sleeper(id)))
             rate -= id == Coach ? .9f : .25f;
     }
     return rate;
@@ -95,7 +125,8 @@ Str Game::fleetBody() const {
                tr(L"零件 ", L"Parts ") + to_wstring(r.scrap);
     }
     return to_wstring(mass[selected]) + L" t   " + tr(L"车况 ", L"Condition ") +
-           to_wstring(r.condition[selected]) + L"%    " + tr(purpose[selected]);
+           to_wstring(r.condition[selected]) + L"%   " + tr(L"车钩 ", L"Hook ") + to_wstring(r.hook[selected]) +
+           L"%    " + tr(purpose[selected]);
 }
 std::vector<Str> Game::fleetRows() const {
     std::vector<Str> out;
@@ -105,6 +136,10 @@ std::vector<Str> Game::fleetRows() const {
             Str state = r.fire == id ? tr(L"起火", L"FIRE")
                         : online(id) ? tr(L"运转", L"Live")
                                      : tr(L"停机", L"Offline");
+            if (isolated(id))
+                state = tr(L"断路", L"Cut");
+            if (r.hook[id] <= 40 && r.fire != id)
+                state = tr(L"钩裂", L"Cracked");
             out.push_back(to_wstring(r.count - i) + L"    " + carName(id) + L"      " +
                           to_wstring(r.condition[id]) + L"%     " + state);
         }
@@ -121,6 +156,12 @@ std::vector<Str> Game::fleetRows() const {
                tr(L"向车尾移动一节", L"Shift towards rear"), tr(L"向车头移动一节", L"Shift towards cab")};
         if (selected >= Clinic)
             out.push_back(tr(L"拆卸    /    回收 2 零件", L"Salvage car   /   2 parts"));
+        if (selected != Cab)
+            out.push_back(tr(L"加固车钩   /   1 零件", L"Reinforce coupling   /   1 part"));
+        if (freight(selected))
+            out.push_back(tr(L"管理仓储", L"Manage reserves"));
+        if (sleeper(selected))
+            out.push_back(tr(L"分配床位", L"Assign berths"));
     }
     out.push_back(tr(L"返回", L"Back"));
     return out;
@@ -163,6 +204,22 @@ void Game::fleetAction() {
         sound(Cue::Item);
         return;
     }
+    if (page == Page::CarControl) {
+        if (choice == 6) {
+            open(freight(selected) ? Page::Hold : Page::Berths);
+            return;
+        }
+        if (choice == (selected >= Clinic ? 5 : 4) && selected != Cab) {
+            if (!r.scrap || r.hook[selected] == 100) {
+                notify(tr(L"车钩完好或缺少零件", L"Coupling intact or no parts."));
+                return;
+            }
+            --r.scrap;
+            r.hook[selected] = 100;
+            sound(Cue::Item);
+            return;
+        }
+    }
     if (r.driving || r.fire >= 0) {
         notify(tr(L"停稳并灭火后才能编组", L"Stop and clear fires before shunting."));
         return;
@@ -180,21 +237,19 @@ void Game::fleetAction() {
             r.order[i] = r.order[i - 1];
         r.order[0] = id;
         r.count++;
-        r.condition[id] = 100;
+        r.condition[id] = r.hook[id] = 100;
         r.offline &= ~(1 << id);
         selected = id;
     } else {
         int pos = carIndex(selected);
         if (choice == 4 && selected >= Clinic) {
-            if (current == selected) {
-                current = Coach;
-                offset = 101;
+            if (r.contract == selected) {
+                notify(tr(L"托运未交付，不能拆车", L"Deliver freight before uncoupling."));
+                return;
             }
-            for (int i = pos; i + 1 < r.count; i++)
-                r.order[i] = r.order[i + 1];
-            r.order[--r.count] = -1;
-            r.scrap += 2;
-            selected = current;
+            detach(selected, false);
+            openFleet();
+            return;
         } else {
             int dst = pos + (choice == 2 ? -1 : 1);
             if (selected == Cab || dst < 0 || dst >= r.count - 1) {
@@ -206,7 +261,7 @@ void Game::fleetAction() {
     }
     r.p.x = clampf(carX(current) + offset, 36, float(limit()));
     r.p.vx = 0;
-    for (int i = 1; i <= 5; i++)
+    for (int i = 1; i <= CrewLimit; i++)
         if (aboard(i))
             r.staff[i].x = float(carX(Coach) + 24 + i * 27);
     open(Page::Fleet, carIndex(selected));
@@ -244,7 +299,7 @@ void Game::fireStep() {
     if (r.blaze % 120 == 0) {
         r.condition[id] = std::max(0, r.condition[id] - 6);
         r.integrity -= 1.25f;
-        for (int i = 1; i <= 5; i++)
+        for (int i = 1; i <= CrewLimit; i++)
             if (aboard(i) && carAt(r.staff[i].x) == id)
                 r.staff[i].health = std::max(0, r.staff[i].health - 4);
     }

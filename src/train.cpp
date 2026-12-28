@@ -9,10 +9,14 @@ Str Game::name(int i) const {
     return tr(stops[i].name);
 }
 Str Game::person(int i) const {
-    return tr(stops[i].passenger);
+    return tr(stops[home(i)].passenger);
 }
 int Game::next(int row) const {
     if (r.mode == Endless) {
+        if (r.station == Fort && !row)
+            return Institute;
+        if (r.step % 4 == 3 && row && r.station != Fort)
+            return Fort;
         int a = 1 + int(mix(r.seed + r.step) % 5);
         if (a == r.station)
             a = a % 5 + 1;
@@ -25,13 +29,29 @@ int Game::next(int row) const {
         return 1 + row;
     if (r.step == 1)
         return 3 + row;
-    return r.step == 2 ? 5 : 6;
+    if (r.station == 3 || r.station == 4)
+        return row ? 7 : 5;
+    if (r.station == 7)
+        return row ? 5 : 8;
+    if (r.station == 8)
+        return 5;
+    if (r.station == 5 && row)
+        return Fort;
+    if (r.station == Fort && !row)
+        return Institute;
+    return 6;
 }
 void Game::start() {
     r = Run{};
+    lab = {};
+    combat = {};
     guide = 1080;
     clean = false;
     branch = 0;
+    fault = -1;
+    replyTicks = 0;
+    stunned = lure = hitDelay = attackTime = lockTime = targetX = 0;
+    swim = climb = 0;
     r.mode = mode;
     r.seed = editSeed;
     if (mode == Hard) {
@@ -50,12 +70,14 @@ void Game::start() {
     }
     if (hist.endings)
         r.ammo += 3;
+    r.magazine = std::min(6, r.ammo);
     open(Page::Intro);
     sound(Cue::Wire);
     tipFrames = 0;
 }
 void Game::embark(int id) {
     emergency = false;
+    r.surge = r.cut = r.jumper = r.dispatchDelay = 0;
     r.dest = id;
     r.track = stops[id].km * 1000.f;
     r.meters = r.track;
@@ -66,8 +88,26 @@ void Game::embark(int id) {
     r.event = (r.step == 1 && r.crew && r.caseState == 0)
                   ? 1
                   : (r.step == 0 ? 0 : 2 + int(mix(r.seed + 31 * r.step) % 4));
+    // The fort's power surge is this leg's incident. Keep the aisle playable during repairs.
+    if (id == Fort)
+        r.event = 0;
+    if (id == 8)
+        r.event = crewCount() ? 7 : 0;
     if (r.step == 2 && crewCount() >= 2)
         r.event = 6;
+    if (r.station == 7 && id != 8 && r.contract > 0) {
+        r.contract = -1;
+        r.trust -= 2;
+    }
+    if (r.station == 8 && r.missing) {
+        r.staff[r.missing].bed = -1;
+        r.missing = 0;
+        r.trust--;
+    }
+    if (r.station == 8 && r.contract > 0) {
+        r.contract = -1;
+        r.trust -= 2;
+    }
     r.relay = 0;
     r.cleared = 0;
     r.lamps = int(mix(r.seed + r.step) % 7);
@@ -78,6 +118,13 @@ void Game::embark(int id) {
 void Game::injure(int n) {
     if (r.inv > 0 || r.dodge > 0 || cfg.assist == 2)
         return;
+    if (activeBoss() && r.tunnelSeal) {
+        r.tunnelSeal = 0;
+        r.inv = 98;
+        sound(Cue::Bell);
+        notify(tr(L"翼膜替你挡住了检票机的攻击", L"The wing membrane absorbed the Inspector's blow."));
+        return;
+    }
     r.hp = std::max(0, r.hp - std::max(1, (n + (r.mode == Hard ? 6 : 0) - r.armor * 3) / (cfg.assist ? 2 : 1)));
     if (!r.hp && r.relic == 2) {
         r.hp = 50;
@@ -105,6 +152,9 @@ void Game::checkpoint() {
         r.integrity -= fitted(3) ? 2 : 8;
         int tail = r.order[0];
         r.condition[tail] = std::max(0, r.condition[tail] - 15);
+        linkDamage(r.dest == 8 ? 90 : 30);
+        if (page == Page::Coupler)
+            return;
         sound(Cue::Hurt);
         notify(tr(L"压坏道岔 · 车体受损", L"Points buckled. Hull damaged."));
     } else {
@@ -133,6 +183,9 @@ void Game::travel(Input in) {
         emergency = true;
         r.throttle = r.autoDrive = 0;
         r.condition[Cab] = std::max(0, r.condition[Cab] - std::max(1, ir(r.speed * .085f)));
+        linkDamage(44);
+        if (page == Page::Coupler)
+            return;
         sound(Cue::Brake);
         notify(tr(L"紧急制动 · 车轮受损，停车后加挡重启",
                   L"Emergency brake. Wheels worn. Throttle up after stopping."));
@@ -176,10 +229,13 @@ void Game::travel(Input in) {
         r.meters = 0;
     if (!r.hazard && r.meters < r.track * .64f)
         checkpoint();
+    if (page == Page::Coupler)
+        return;
     r.heat = clampf(r.heat + (r.throttle == 3 ? (adjacent(Engine, Works) && online(Works) ? 6.f : 8.f) : -4.f) *
                                  Step,
                     0, 100);
     fireStep();
+    circuits();
     r.power = clampf(r.power + balance() * Step, 0, 100);
     if (r.power == 0 && (r.lights || r.heater)) {
         r.lights = 0;
@@ -188,14 +244,23 @@ void Game::travel(Input in) {
     }
     if (r.fuel <= 0)
         r.integrity -= dx * .0014f;
-    r.fuel = std::max(0.f, r.fuel - dx * .001f * load * (fitted(2) && online(Engine) ? .78f : 1.f) *
+    r.fuel = std::max(0.f, r.fuel - dx * .001f * load * (r.jumper ? 1.25f : 1.f) *
+                                        (fitted(2) && online(Engine) ? .78f : 1.f) *
                                         (.47f + r.speed * .004f + (r.throttle == 3 ? .23f : 0)));
     r.integrity -= dx * (r.speed > 85 ? .00085f : .00024f);
     if (r.event && !r.handled && r.meters < r.track * .57f) {
         r.handled = 1;
         if (r.event == 6 && crewCount() < 2)
             r.event = 5;
-        if (r.event == 1) {
+        if (r.event == 7 && crewCount()) {
+            r.missing = member(crewCount() - 1);
+            r.lost |= 1 << r.missing;
+            r.crew &= ~(1 << r.missing);
+            if (r.missing <= 2 && r.caseState == 1)
+                r.caseState = 3;
+            open(Page::Knock);
+            sound(Cue::Whisper);
+        } else if (r.event == 1) {
             r.echo = 1 + int(mix(r.seed + 56) % 2);
             r.caseState = 1;
             open(Page::Inquiry, 3);
@@ -217,6 +282,20 @@ void Game::arrive() {
     emergency = false;
     r.km += stops[r.dest].km;
     r.station = r.dest;
+    if (r.station == Fort) {
+        r.sentryOff = r.pass = r.alert = r.armory = 0;
+    }
+    if (r.station == Institute) {
+        r.gate = r.pendulum = r.broadcast = 0;
+    }
+    if (east())
+        lab = {};
+    if (r.station == 7) {
+        constexpr int starts[] = {213, 231, 312, 321};
+        r.crane = starts[mix(r.seed) % 4];
+    }
+    if (r.station == 8)
+        attackTime = lure = stunned = lockTime = hitDelay = targetX = 0;
     r.visited |= 1 << r.station;
     r.step++;
     r.speed = 0;
@@ -230,12 +309,15 @@ void Game::arrive() {
         r.blaze = 0;
     }
     r.tripped = 0;
+    if (r.cut)
+        r.integrity -= 6;
+    r.cut = r.jumper = 0;
     if (fitted(1) && online(Coach))
         r.food += 2;
     settle();
     if ((!r.lights || !online(Coach)) && r.caseState == 1)
         r.integrity -= 12;
-    if (r.job && r.station == 5) {
+    if (r.job && (r.crew & 6) && r.station == 5) {
         medal(2);
         r.job = 0;
         r.scrap += 5;
@@ -250,6 +332,8 @@ void Game::arrive() {
     saveRequest = true;
 }
 void Game::board() {
+    combat = {};
+    lab = {};
     r.outside = 0;
     r.p = Body{float(doorX()), Ground};
     r.inv = 0;
@@ -274,7 +358,11 @@ void Game::complete() {
 }
 void Game::finish(int option) {
     int id = option == 1 ? 2 : option == 2 ? 4 : option == 3 ? 5 : r.caseState == 1 ? 3 : !r.crew ? 1 : 0;
-    if (id == 5)
+    if (r.intruder && (option == 0 || option == 3))
+        id = 3;
+    if (option == 4 && trueSignal())
+        id = 6;
+    if (id == 5 || id == 6)
         medal(5);
     r.ending = id;
     hist.endings |= 1u << id;
@@ -283,6 +371,8 @@ void Game::finish(int option) {
     sound(Cue::Bell);
 }
 void Game::tick(Input in) {
+    if (replyTicks > 0)
+        --replyTicks;
     if (tipFrames > 0)
         --tipFrames;
     if (page != Page::Play) {
@@ -312,6 +402,28 @@ void Game::tick(Input in) {
             case Page::Setup:
                 open(Page::Slots, slot);
                 break;
+            case Page::Knock:
+            case Page::Coupler:
+                break;
+            case Page::Survivors:
+                open(Page::Ending);
+                break;
+            case Page::Epilogue:
+                open(Page::Survivors);
+                break;
+            case Page::Expel:
+                open(Page::Audit);
+                break;
+            case Page::Audit:
+                open(Page::Profile);
+                break;
+            case Page::Berths:
+            case Page::Hold:
+                open(Page::CarControl);
+                break;
+            case Page::Arsenal:
+                open(Page::Shop, 8);
+                break;
             case Page::Depot:
             case Page::CarControl:
                 openFleet();
@@ -329,7 +441,7 @@ void Game::tick(Input in) {
                 open(Page::Journal, 2);
                 break;
             case Page::Medals:
-                open(Page::Archive, 6);
+                open(Page::Archive, EndingCount);
                 break;
             case Page::Options:
                 open(previous);
@@ -425,14 +537,22 @@ void Game::tick(Input in) {
             open(Page::Loss);
         return;
     }
+    if (r.outside)
+        combatStep(in);
     Input walking = in;
     if (r.driving)
         walking.press &= ~Jump;
     walk(walking);
     if (r.driving)
         travel(in);
-    if (r.outside)
-        fight(in);
+    if (r.outside) {
+        if (east())
+            eastStep(in);
+        else if (northern())
+            northTick(in);
+        else
+            fight(in);
+    }
     if (r.hp <= 0 || r.integrity <= 0) {
         saveRequest = false;
         open(Page::Loss);

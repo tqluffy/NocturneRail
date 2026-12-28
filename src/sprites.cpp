@@ -1,7 +1,7 @@
 #include "art.hpp"
 namespace rail {
 void actor(Canvas &c, int x, int y, int f, float walk, int role, int pose, float t) {
-    const Ink coats[] = {0xc25b2d, 0xb2c3bc, 0x39758a, 0x8b9355, 0x7380a6, 0xa2545a};
+    const Ink coats[] = {0xc25b2d, 0xb2c3bc, 0x39758a, 0x8b9355, 0x7380a6, 0xa2545a, 0x78897b, 0x8097b7};
     Ink coat = coats[role], edge = 0x080f1d, skin = role ? 0xd29a74 : 0xf2b27b;
     auto b = [&](int a, int u, int w, int h, Ink color) {
         c.rect(x + (f > 0 ? a : 1 - a - w), y + u, w, h, color);

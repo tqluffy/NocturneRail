@@ -16,7 +16,7 @@ class Audio {
     HWAVEOUT dev = nullptr;
     Dice rand{407};
     float lp = 0, phase = 0, wheel = 0, clack = 0, wind = 0;
-    int cursor = 0;
+    int cursor = 0, knock = -1, realSide = 0;
     std::vector<short> theme;
     size_t at = 0;
     float musicLevel = 0, ambientPhase = 0, thump = 0;

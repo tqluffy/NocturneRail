@@ -45,6 +45,22 @@ static void instruments(Canvas &c, const Game &g, float t) {
         auto arms = Str(g.tr(L"弹药 ", L"Ammo ")) + (r.relic == 3 ? L"∞" : to_wstring(r.ammo)) +
                     g.tr(L"    药箱 ", L"    Kits ") + to_wstring(r.kits);
         type(c, 17, 40, arms, mist, 12);
+        if (!g.branch) {
+            auto &v = g.combat;
+            auto s = g.gunName() + L"  " +
+                     (r.relic == 3 ? Str(L"∞") : to_wstring(std::min(r.magazine, r.ammo))) + L"/6   " +
+                     g.label(Flare) + L" ×" + to_wstring(r.flares);
+            if (v.reload)
+                s += g.tr(L"   装填中", L"   Reloading");
+            else if (r.relic != 3 && r.magazine < (r.ranged == 1 ? 2 : 1) && r.ammo > r.magazine)
+                s += L"   " + g.label(Reload) + g.tr(L" 装填", L" reload");
+            haze(c, 69, 65, 74, 44, 25, 117);
+            type(c, 17, 57, s, v.reload ? Gold : moon, 12);
+            if (v.reload || v.focus < 100 || v.guard) {
+                c.h(17, 74, 108, 0x273846);
+                c.h(17, 74, v.reload ? 108 - v.reload * 108 / 85 : v.focus * 108 / 100, v.reload ? Gold : Ice);
+            }
+        }
     }
 }
 static void driving(Canvas &c, const Game &g, float t) {
@@ -132,10 +148,33 @@ void hud(Canvas &c, const Game &g, float t) {
     }
     if (g.r.driving)
         driving(c, g, t);
+    if (g.r.outside && g.r.station == Institute && g.r.gate && g.r.pendulum < 3) {
+        haze(c, 320, 25, 60, 50, 43, 199);
+        type(c, 320, 10, g.tr(L"守秒者", L"The Keeper"), Pearl, 15, Align::Center);
+        for (int j = 0; j < 3; ++j)
+            node(c, 292 + j * 28, 38, j >= g.r.pendulum, t, Ice);
+        if (g.lab.exposed)
+            c.h(275, 48, std::min(90, g.lab.exposed / 4), Gold);
+    }
     if (g.activeBoss())
         encounter(c, g, t);
+    if (g.r.outside && g.r.station == 8 && g.r.wing < 3) {
+        haze(c, 320, 25, 46, 47, 41, 180);
+        type(c, 320, 10, g.tr(L"逐光蛾", L"Glasswing"), Pearl, 15, Align::Center);
+        for (int i = 0; i < 3; i++)
+            node(c, 292 + i * 28, 38, i >= g.r.wing, t, Blood);
+        if (g.stunned)
+            c.h(278, 48, g.stunned * 84 / 370, Ice);
+    }
     interact(c, g, t);
     Str goal = g.objective();
+    if (g.r.cut && g.r.fire < 0) {
+        Str link =
+            g.tr(L"中段断电  ", L"Bus fault  ") +
+            (abs(g.faultX() - g.r.p.x) < 33 ? g.label(Use) : Str(g.faultX() < g.r.p.x ? L"<<<" : L">>>"));
+        haze(c, 320, 20, 88, 40, 26, 166);
+        type(c, 320, 12, link, warm, 14, Align::Center);
+    }
     if (g.r.fire >= 0 && !g.r.outside) {
         int id = g.r.fire;
         Str fire = g.tr(L"起火  ", L"FIRE  ") + g.carName(id);

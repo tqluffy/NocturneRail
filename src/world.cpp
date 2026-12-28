@@ -176,7 +176,28 @@ void coach(Canvas &c, int x, int car, const Game &g, float t) {
         }
         for (int i = 0; i < 6; i++)
             c.oval(x + 160 + 9 * i, 233, 6, 5, i % 2 ? 0xce5627 : 0xe4ae51);
-    } else if (car == Bunk) {
+    } else if (freight(car)) {
+        for (int j = 0; j < 4; j++) {
+            int u = x + 19 + j * 56;
+            c.chain(u + 18, 170, u + 18, 205, 3, Black, 0x967654);
+            for (int row = 0; row < 2; row++) {
+                int h = 246 - row * 30;
+                if (g.r.contract != car && row * 4 + j >= g.r.supply[car] + g.r.cargo[car]) {
+                    c.h(u, h + 25, 46, 0x816556);
+                    c.v(u, h - 4, 30, 0x765d52);
+                    continue;
+                }
+                c.rect(u, h, 46, 26, 0x251725);
+                c.rect(u + 2, h + 2, 42, 21, g.r.contract == car ? 0x476878 : 0x936042);
+                c.line(u + 3, h + 2, u + 41, h + 22, Gold);
+                c.line(u + 3, h + 22, u + 41, h + 2, 0x402a31);
+                for (int a : {6, 35})
+                    c.rect(u + a, h + 1, 4, 24, 0x382e37);
+                if (g.r.contract == car)
+                    c.light(u + 23, h + 13, Ice);
+            }
+        }
+    } else if (sleeper(car)) {
         for (int u : {x + 24, x + 142}) {
             c.rect(u, 189, 4, 85, Black);
             c.rect(u + 81, 189, 4, 85, Black);
@@ -187,6 +208,9 @@ void coach(Canvas &c, int x, int car, const Game &g, float t) {
                 c.rect(u + 41, h - 9, 35, 12, 0x93423e);
                 c.h(u + 41, h - 5, 35, Gold);
             }
+            int resident = g.bedOwner(car, u == x + 24 ? 0 : 1);
+            if (resident)
+                c.text(u + 38, 185, g.person(resident).c_str(), Gold, 12, Align::Center);
             for (int j = 0; j < 7; j++)
                 c.h(u + 69, 220 + j * 8, 14, 0x86604c);
         }
@@ -223,8 +247,9 @@ void coach(Canvas &c, int x, int car, const Game &g, float t) {
         int u = x + w / 2;
         c.rect(u - 33, 153, 66, 14, Black);
         c.box(u - 32, 154, 64, 12, 0x82523c);
-        const char *codes[] = {"PWR", "FIX", "PAX", "CAB", "MED", "GAL", "SLP"};
-        auto n = std::string("0") + std::to_string(g.r.count - g.carIndex(car)) + " " + codes[car];
+        const char *codes[] = {"PWR", "FIX", "PAX", "CAB", "MED", "GAL", "SL1", "FR1", "FR2", "SL2"};
+        auto n = std::string(g.r.count - g.carIndex(car) < 10 ? "0" : "") +
+                 std::to_string(g.r.count - g.carIndex(car)) + " " + codes[car];
         c.micro(u, 158, n.c_str(), g.online(car) ? Gold : Dim, Align::Center);
     }
     c.curve(x + 2, 165, x + w / 2, 209, x + w - 3, 167, Black, 231, 2);
@@ -246,6 +271,8 @@ void coach(Canvas &c, int x, int car, const Game &g, float t) {
     steel(c, x, 274, w, 14);
     c.rect(x + 1, 278, w - 2, 4, 0x943a32);
     c.h(x, 278, w, 0xf19955);
+    if (g.r.hook[car] <= 40)
+        c.light(x + w - 6, 268, Blood, 280);
     if (car == 0 && g.fitted(0)) {
         c.light(x + 247, 238, Ice, 296);
         c.glow(x + 247, 238, 48, Ice, 92);
@@ -376,7 +403,7 @@ static void yard(Canvas &c, int cam, const Game &g, float t) {
         if (!r.relay)
             fixture(c, 824 - cam, g.height(824), 2, t);
         signal(c, 887 - cam, g.height(824), !r.relay);
-        if (!(r.crew & (1 << r.station)) && !r.refused) {
+        if (!((r.crew | r.dead | r.left | r.lost) & (1 << r.station)) && !r.refused) {
             if (g.page == Page::Recruit) {
                 c.glow(523, 249, 80, Gold, 77);
                 actor(c, 523, Ground, -1, 0, r.station, 0, t);
@@ -406,21 +433,32 @@ void world(Canvas &c, const Game &g, float t) {
     bool live = g.page == Page::Play;
     bool inspection = g.page == Page::Inquiry || g.page == Page::Evidence;
     int focus = ir(p.x);
-    if (!r.outside && (g.page == Page::CarControl || g.page == Page::Fleet)) {
+    bool cargoView = g.page == Page::Hold || g.page == Page::Berths || g.page == Page::Coupler;
+    if (!r.outside && (g.page == Page::CarControl || g.page == Page::Fleet || cargoView)) {
         int id = g.page == Page::Fleet && g.choice < r.count ? r.order[g.choice] : g.selected;
-        focus = g.carX(id) + 125;
+        focus = g.carX(g.page == Page::Coupler ? g.fault : id) + 125;
     }
-    if (!r.outside && (g.page == Page::Profile || g.page == Page::Testimony))
+    if (!r.outside && (g.page == Page::Profile || g.page == Page::Testimony || g.page == Page::Audit ||
+                       g.page == Page::Expel))
         focus = ir(r.staff[g.guest].x);
-    bool deck = !r.outside && (g.page == Page::Fleet || g.page == Page::CarControl || g.page == Page::Depot);
+    bool deck = !r.outside &&
+                (g.page == Page::Fleet || g.page == Page::CarControl || g.page == Page::Depot || cargoView);
     int cam =
         inspection ? g.carX(Coach) - 430 : clampi(focus - (live ? 320 : 465), deck ? -335 : 0, g.cameraMax());
+    if (r.outside && r.kite > 0 && !g.branch && !inspection)
+        kite(c, g, cam, t);
+    if (g.page == Page::Returnee)
+        cam = 308;
     float scroll = cam + r.distance * .13f;
     int zone = r.driving ? r.dest : r.station;
     if (!g.branch || inspection)
         landscape(c, t, scroll, zone, false);
     if (g.branch && !inspection)
         underground(c, g, cam, t);
+    else if (r.outside && g.east() && !inspection)
+        eastScene(c, g, cam, t);
+    else if (r.outside && g.northern() && !inspection)
+        northScene(c, g, cam, t);
     else if (r.outside && !inspection)
         yard(c, cam, g, t);
     else {
@@ -429,11 +467,25 @@ void world(Canvas &c, const Game &g, float t) {
             int id = r.order[i];
             coach(c, g.carX(id) - cam, id, g, t);
         }
-        for (int j = 1; j <= 5; j++)
+        if (r.cut) {
+            int u = g.faultX() - cam;
+            c.curve(u - 37, 181, u, 190, u - 7, 224, Black, 255, 3);
+            c.curve(u + 36, 181, u + 3, 190, u + 5, 223, Black, 255, 3);
+            c.light(u, 225, Amber, 280);
+            c.glow(u, 217, 49, Blood, 107);
+            for (int j = 0; j < 17; j++) {
+                int a = int(53 * t + 13 * j) % 44;
+                c.line(u + ir(sin(j * 4.f) * a * .54f), 223 + a, u + ir(sin(j * 4.f) * (a + 4) * .54f), 226 + a,
+                       Gold, 219 - a * 4);
+            }
+        }
+        for (int j = 1; j <= CrewLimit; j++)
             if (!inspection && g.aboard(j)) {
                 auto &staff = r.staff[j];
                 int x = ir(staff.x) - cam;
                 int dx = g.carX(g.post(j)) + 36 + 24 * j - ir(staff.x);
+                if (r.cut && j == 4 && g.working(4))
+                    dx = g.faultX() - ir(staff.x);
                 actor(c, x, Ground, dx > 0 ? 1 : -1, abs(dx) > 2 ? sin(t * 14) : 0, j,
                       staff.duty == Rest ? 2 : 0, t);
                 if (abs(dx) < 3 && staff.duty == Rest)
@@ -451,6 +503,10 @@ void world(Canvas &c, const Game &g, float t) {
             c.glow(603, 242, 99, Gold, 62);
         }
     }
+    if (r.outside && r.kite > 0 && !g.branch && !inspection)
+        kite(c, g, cam, t);
+    if (g.page == Page::Returnee)
+        return;
     if (inspection) {
         weather(c, t, g.cfg.snow * 32, r.speed, zone);
         return;
@@ -493,9 +549,12 @@ void world(Canvas &c, const Game &g, float t) {
               : r.dodge       ? 2
                               : 0,
               t);
-    if (live && r.gun > 14) {
-        c.line(x, y - 21, x + 318 * p.face, y - 22, Gold);
-        c.glow(x + 19 * p.face, y - 21, 35, Amber, 172);
+    if (r.outside && !g.branch)
+        eastOverlay(c, g, cam, t);
+    if (live && g.combat.fireFlash > 0) {
+        c.line(x, y - 21, x + ir(g.combat.reach * g.combat.aimX), y - 21 + ir(g.combat.reach * g.combat.aimY),
+               r.ranged == 2 ? Ice : Gold);
+        c.glow(x + ir(19 * g.combat.aimX), y - 21 + ir(19 * g.combat.aimY), 35, Amber, 172);
     }
     if (live && r.inv > 82)
         c.wash(0, 0, W, H, Blood, 29);

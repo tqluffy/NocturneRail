@@ -1,5 +1,6 @@
 #pragma once
 #include "base.hpp"
+#include <string_view>
 #include <array>
 #include <algorithm>
 #include <initializer_list>
@@ -77,11 +78,11 @@ struct Canvas {
     void speck(int x, int y, int w, int h, int amount, Dice &rng);
     void grad(int x, int y, int w, int h, Ink a, Ink b);
     void light(int x, int y, Ink col, int energy = 220);
-    void text(int x, int y, const wchar_t *str, Ink color, int size = 12, Align side = Align::Left,
+    void text(int x, int y, std::wstring_view str, Ink color, int size = 12, Align side = Align::Left,
               int space = 0, int opacity = 255);
     void micro(int x, int y, const char *str, Ink color, Align side = Align::Left, int track = 1, int zoom = 1);
 };
-int measure(const wchar_t *str, int size = 12, int space = 0);
+int measure(std::wstring_view str, int size = 12, int space = 0);
 // One paragraph, wrapped to the measured advances of the active font.
 struct WrappedText {
     wchar_t lines[8][128]{};

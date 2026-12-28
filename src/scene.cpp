@@ -1,4 +1,5 @@
 #include "scene.hpp"
+#include "game.hpp"
 namespace rail {
 void tree(Canvas &c, int x, int y, int height, Ink color, int seed) {
     Dice d{uint32_t(seed)};
@@ -44,7 +45,9 @@ constexpr Sky skies[] = {
     {0x090f21, 0x314463, 0xf98f67, 0x18233a, 0xffdfaa}, {0x070e1c, 0x23415e, 0x79c4bc, 0x152539, 0xb7ffda},
     {0x1a101a, 0x633141, 0xff7746, 0x301927, 0xffb44e}, {0x1c0f24, 0x723348, 0xeb7970, 0x34172a, 0xffada0},
     {0x0a1636, 0x38577c, 0x9ad4fa, 0x192741, 0xe2ffff}, {0x110e25, 0x423566, 0xc38aa6, 0x241833, 0xffcfad},
-    {0x090f21, 0x314463, 0xf98f67, 0x18233a, 0xffdfaa}};
+    {0x090f21, 0x314463, 0xf98f67, 0x18233a, 0xffdfaa}, {0x0d1428, 0x555979, 0xf9c482, 0x272438, 0xffe0a1},
+    {0x061425, 0x174152, 0x87c7bd, 0x101a33, 0x95ffed}, {0x0b1421, 0x3b5157, 0xd1b97d, 0x1e2932, 0xffd689},
+    {0x0c0e23, 0x3a275d, 0x75b6c7, 0x181935, 0xe596a0}, {0x14395e, 0xc27867, 0xffdb8b, 0x302a38, 0xffebbf}};
 static float noise(int x, int k, int seed) {
     int a = (x + 100000) / k;
     float p = (x + 100000) % k / float(k);
@@ -72,7 +75,9 @@ void landscape(Canvas &c, float t, float scroll, int biome, bool title) {
                d.range(7, 60));
     }
     c.oval(sun, sy, R + 1, R + 1, s.light);
-    c.oval(sun - 1, sy - 1, R, R, s.night);
+    c.oval(sun - 1, sy - 1, R, R, biome == StationCount ? 0xfffbe1 : s.night);
+    if (biome == StationCount)
+        c.glow(sun, sy, 196, 0xffa862, 127);
     c.glow(sun, sy + R, 72, s.horizon, 125, 50);
     c.light(sun + R * 4 / 5, sy + R * 3 / 5, s.light);
     for (int i = 0; i < 135; i++) {
@@ -235,6 +240,6 @@ void cover(Canvas &c, float t, bool en, bool lettering) {
         c.text(43, 60, L"无灯线", Pearl, 57, Align::Left, 4);
         c.micro(51, 126, "NOCTURNE RAIL", Gold, Align::Left, 2);
     }
-    c.micro(49, 330, "V0.1.1", Dim);
+    c.micro(49, 330, "V0.1.3", Dim);
 }
 } // namespace rail

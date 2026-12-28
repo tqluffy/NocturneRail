@@ -15,7 +15,11 @@ static const Text names[] = {{L"向左", L"Left"},
                              {L"治疗", L"Heal"},
                              {L"保存", L"Save"},
                              {L"手电", L"Torch"},
-                             {L"射击", L"Shoot"}};
+                             {L"射击", L"Shoot"},
+                             {L"格挡", L"Guard"},
+                             {L"诱光弹", L"Throw flare"},
+                             {L"换枪", L"Switch gun"},
+                             {L"装填", L"Reload"}};
 static Str keyName(int k) {
     if (!k)
         return L"-";
@@ -54,16 +58,17 @@ unsigned Game::key(int vk) const {
             return map[vk - VK_LEFT];
         }
     }
-    for (int i = 0; i < 15; i++)
+    for (int i = 0; i < Actions; i++)
         for (int j = 0; j < 2; j++)
             if (cfg.keys[i][j] == vk)
                 return 1u << i;
     return 0;
 }
 Str Game::label(unsigned k) const {
-    static const wchar_t *padKeys[] = {L"<",     L">",  L"Up",   L"Down", L"A", L"B",  L"X", L"Y",
-                                       L"Start", L"LB", L"View", L"R3",   L"-", L"L3", L"RB"};
-    for (int i = 0; i < 15; i++)
+    static const wchar_t *padKeys[] = {L"<",  L">",     L"Up", L"Down",     L"A",      L"B", L"X",
+                                       L"Y",  L"Start", L"LB", L"View",     L"R3",     L"-", L"L3",
+                                       L"RB", L"LT",    L"RT", L"RS Right", L"RS Left"};
+    for (int i = 0; i < Actions; i++)
         if (k == (1u << i))
             return pad ? padKeys[i] : keyName(cfg.keys[i][0]);
     return {};
@@ -84,7 +89,7 @@ void Game::bind(int vk) {
         notify(tr(L"系统保留键", L"Reserved key"));
         return;
     }
-    for (int i = 0; i < 15; i++)
+    for (int i = 0; i < Actions; i++)
         for (int j = 0; j < 2; j++) {
             if (cfg.keys[i][j] == vk && (i != id || j != column)) {
                 notify(Str(tr(L"按键已用于 ", L"Already bound to ")) + tr(names[i]));
@@ -101,7 +106,7 @@ Str Game::bindingName(int i, int j) const {
 }
 std::vector<Str> Game::bindings() const {
     std::vector<Str> out;
-    for (int i = 8 * bank; i < std::min(15, 8 * bank + 8); i++) {
+    for (int i = 8 * bank; i < std::min(Actions, 8 * bank + 8); i++) {
         Str s = tr(names[i]);
         for (int j = 0; j < 2; j++) {
             bool active = choice == i % 8 && column == j;
@@ -112,7 +117,7 @@ std::vector<Str> Game::bindings() const {
         }
         out.push_back(s);
     }
-    out.push_back(bank ? tr(L"上一页", L"Previous page") : tr(L"下一页", L"Next page"));
+    out.push_back(tr(L"翻页   ", L"Page   ") + to_wstring(bank + 1) + L"/3");
     out.push_back(tr(L"恢复默认", L"Restore defaults"));
     out.push_back(tr(L"返回", L"Back"));
     return out;

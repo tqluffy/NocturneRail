@@ -73,10 +73,51 @@ constexpr Station stops[] = {
       L"Yin / I asked you to bring people because no two hearts beat alike. Two witnesses can prove another "
       L"second has passed."},
      {L"日光出口 · 检票机", L"Solar outlet / Inspector"},
-     19}};
-constexpr Text endings[] = {{L"黎明", L"First Light"},      {L"空车", L"Empty Car"},
-                            {L"永动", L"Perpetual Motion"}, {L"归巢", L"Homecoming"},
-                            {L"末班车", L"Last Train"},     {L"最后的司机", L"The Last Driver"}};
+     19},
+    {{L"北桦编组场", L"Birch Yard"},
+     {L"", L""},
+     {L"", L""},
+     {L"", L""},
+     {L"调车单背面写着：隧道里有东西偷学敲门声。每个人都约好了，敲三声，只答两声。",
+      L"On a shunter's slip. Something in the tunnel copies knocks. We agreed on three knocks, two in reply."},
+     {L"北线 · 吊机与托运", L"North / crane and freight"},
+     9},
+    {{L"回声隧道", L"Echo Tunnel"},
+     {L"", L""},
+     {L"", L""},
+     {L"", L""},
+     {L"逐光蛾的翼膜里封着无数站牌，最近的一张写着你的名字。它把亮着的车窗当作太阳，追了整整十年。拾取翼膜，可"
+      L"挡一次终端攻击。",
+      L"A thousand signs in the moth's wing. The newest bears your name. It followed our lit windows for ten "
+      L"years. Its membrane will block one hit at the terminus."},
+     {L"减速过桥 · 逐光蛾", L"Slow bridge / moth"},
+     13},
+    {{L"灰隼驻地", L"Kestrel Fort"},
+     {L"温鹭", L"Wen Lu"},
+     {L"哨兵", L"Sentry"},
+     {L"我守的是一座空营。撤退那晚，我把点名册藏在哨塔上。带我去地下找最后一个没应声的人。",
+      L"I guard an empty post. I hid the roll above the yard. Take me below to find the last name that never "
+      L"answered."},
+     {L"岗哨名册｜最后一行写着苏芒。她把自己的影子留在实验室替她值班。两秒半后，影子会沿原路再走一遍。",
+      L"Watch roll / Su Mang left a shadow in the lab to cover her shift. It walks her exact path two and a "
+      L"half seconds late."},
+     {L"军械库 · 搜索灯", L"Armoury / searchlight"},
+     11},
+    {{L"昼相所地下层", L"Noon Vault"},
+     {L"苏芒", L"Su Mang"},
+     {L"计时员", L"Timekeeper"},
+     {L"我做过最残忍的事，是把程音的一秒剪成了无穷多份。你肯让我把它们还给她吗？",
+      L"I cut one second of Yin's life into infinite copies. Will you let me give them back?"},
+     {L"第十三秒｜试验中曾有十二次假日出。第十三次，七号车里两个人的脉搏把光送回了各地。先广播原始记录，再请哨"
+      L"兵与计时员共同作证。",
+      L"Second thirteen / Twelve false dawns. On the thirteenth, two pulses aboard No. 7 gave light back to "
+      L"the towns. Broadcast the uncut log. Ask the sentry and timekeeper to testify."},
+     {L"延时残影 · 守秒者", L"Time echoes / Keeper"},
+     12}};
+constexpr Text endings[] = {{L"黎明", L"First Light"},        {L"空车", L"Empty Car"},
+                            {L"永动", L"Perpetual Motion"},   {L"归巢", L"Homecoming"},
+                            {L"末班车", L"Last Train"},       {L"最后的司机", L"The Last Driver"},
+                            {L"第十三秒", L"Second Thirteen"}};
 constexpr Text epilogues[] = {
     {L"舱门打开。暖意只够覆盖一个月台。有人把一盆泥放在光里，说要种一棵梨树。你把退休证折成了花盆的托盘。",
      L"Warmth reaches just one platform. Someone sets a pot of soil in the light and promises pears. You fold "
@@ -95,5 +136,11 @@ constexpr Text epilogues[] = {
     {L"你按下两张温热的票，剪断旁路。程音终于说完那一秒的最后一个字。各地迎来不同的清晨。你留在零号台，给第一班"
      L"普通列车放行。",
      L"Two warm tickets. You cut the bypass. Yin finishes her word at last. Morning reaches each town in its "
-     L"own time. You stay at Zero to clear the first ordinary train."}};
+     L"own time. You stay at Zero to clear the first ordinary train."},
+    {L"温鹭念到最后一个名字。苏芒答了声「到」。第十三秒，所有站钟都错开了一点。电报机走出一张空白纸。你等了很久"
+     L"，直到阳光从背后照透它。",
+     L"Wen reads the last name. Su answers, 'Here.' On the thirteenth second, every clock drifts apart. The "
+     L"wire prints a blank page. You wait until sunlight shines through it from behind."}};
+static_assert(std::size(stops) == StationCount && std::size(endings) == EndingCount &&
+              std::size(epilogues) == EndingCount);
 } // namespace rail

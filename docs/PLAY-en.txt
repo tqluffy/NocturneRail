@@ -1,4 +1,4 @@
-NOCTURNE RAIL    v0.1.1    Development build
+NOCTURNE RAIL    v0.1.3    Development build
 Created by 风风风风风子    support@zhtianqi.cn
 
 The sun has vanished.
@@ -6,6 +6,14 @@ As long as the train keeps moving, humanity has hope.
 After every stop, count the passengers again.
 
 Extract the archive. Keep night.pcm beside NocturneRail.exe and run the executable. The game runs offline. Use the first option in Settings to change language.
+
+v0.1.3    Second Thirteen
+
+  Start a new journey. At Dispatch Zero, set a course for Kestrel Fort, then Noon Vault. The northern detour is optional.
+  On the fort line, a blown link isolates the side of the train opposite the power car. Follow the sparks and press E to replace the line or use a fuel-intensive bypass. Qin can repair it on specialist duty.
+  Turn off the torch with F and hold S to move slowly, or use G to throw a flare. Look for a high switch. Below ground, the cyan plate responds to where you were 2.5 seconds ago. Gold responds to you now.
+  L guards in front. Time it just before a hit to counter. Q switches guns, R reloads, K shoots. Right-click to aim or hold W and fire at a flying kite. Ammo includes loaded rounds. The scattergun uses two at once. Visit the armoury bench in the workshop.
+  On a controller use LT to guard and RT for flares. Flick the right stick right to switch guns or left to reload. Tab opens the log with a field handbook.
 
 First departure
   Choose Play, an empty file, a mode and a seed. Issue the ticket and accept the wire.
@@ -33,4 +41,11 @@ v0.1.1    Night shift and sidings
   Press Space in motion to brake hard. Throttle up after stopping. Hard braking and fast arrivals wear the wheels. Downshift before prolonged high gear starts a fire. Press E inside the burning car or cut its circuit from the log. Repair and reconnect isolated cars.
   Tab → Check manifest, then Interview passengers if a duplicate remains. You can also speak with E near a passenger. Assign specialist work, fire watch, field escort or rest. Serve meals, treat injuries and talk about personal favours. Return to the conversation to complete a favour. F5 aboard a stopped train saves assignments.
   After throwing the points keep going right to the blue maintenance entrance. W climbs ladders and ropes, left or right lets go. J breaks timbers. W surfaces for air and S dives. M retreats to the platform, then M boards and saves. Dispatch Zero provides a return route to earlier sidings.
-  Version 0.1.0 checkpoints load directly. Saving upgrades the journey file. Keep a separate copy if you plan to use the older build again.
+v0.1.2    Lost on the North Line
+
+  Start a new journey in this development build. Autosave, manual saves and backup recovery work within this build.
+  In Story mode, after Bloodwood or Frost Relay, choose Birch Yard on the map. Bring extra fuel and food. The direct route to Dispatch Zero is still available.
+  Tab → Train & circuits → Attach a car. Each freight van holds eight units. Reserved food covers shortages automatically. Withdraw parts by hand. Assign two berths per sleeper. The train can now carry up to ten cars.
+  Rough points, fast crossings and emergency braking damage the rear coupling. Reinforce it in Formation. If the chain catches a broken coupling, fit a spare, lash the car or evacuate and abandon an optional rear car. Abandoning sealed cargo breaks the contract.
+  Sort cars with the crane at Birch Yard. An empty van can accept filaments at the east dock. Read the tunnel log near the entrance. Watch the copper traps, red columns and wing joint. Use your torch, jump, dodge and strike.
+  Count heads. The doors give stereo and written clues. Recheck identities from the passenger file after returning. Read individual fates after the main ending.

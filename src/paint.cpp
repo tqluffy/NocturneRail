@@ -346,12 +346,12 @@ int span(char ch) {
     return ch == '.' || ch == ':' || ch == ' ' ? 3 : 5;
 }
 } // namespace
-int measure(const wchar_t *str, int size, int space) {
-    if (!*str)
+int measure(std::wstring_view str, int size, int space) {
+    if (str.empty())
         return 0;
     int sum = 0;
-    for (; *str; str++)
-        sum += fonts().glyph(*str, size).advance + space;
+    for (auto ch : str)
+        sum += fonts().glyph(ch, size).advance + space;
     return sum - space;
 }
 void WrappedText::append(const wchar_t *text, int size, int width) {
@@ -389,11 +389,12 @@ void WrappedText::append(const wchar_t *text, int size, int width) {
         text += n;
     }
 }
-void Canvas::text(int x, int y, const wchar_t *str, Ink color, int size, Align side, int space, int opacity) {
+void Canvas::text(int x, int y, std::wstring_view str, Ink color, int size, Align side, int space,
+                  int opacity) {
     if (side != Align::Left)
         x -= measure(str, size, space) / (side == Align::Right ? 1 : 2);
-    for (; *str; str++) {
-        auto &font = fonts().glyph(*str, size);
+    for (auto ch : str) {
+        auto &font = fonts().glyph(ch, size);
         for (int j = 0; j < font.height; j++)
             for (int i = 0; i < font.width; i++) {
                 int a = font.mask[j * font.width + i];

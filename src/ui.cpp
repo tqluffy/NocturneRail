@@ -4,10 +4,16 @@
 namespace rail {
 Layout layout(const Game &g) {
     int n = int(g.rows().size());
+    if (g.page == Page::Fleet && n >= 10)
+        return {39, 110, 389, 16, n};
+    if (g.page == Page::Journal)
+        return {39, 182, 386, 21, n};
     if (g.page == Page::Title)
         return {43, 156, 153, 28, n};
+    if (g.page == Page::Depot)
+        return {39, 144, 386, 23, n};
     if (g.page == Page::Profile)
-        return {39, 143, 390, 21, n};
+        return {39, 143, 390, n > 8 ? 18 : 21, n};
     int spacing = n > 11 ? 19 : n > 8 ? 21 : n > 6 ? 24 : n > 4 ? 26 : 29;
     int bottom = n > 8 ? 310 : n > 4 ? 309 : n == 1 ? 288 : 302;
     int width = g.page == Page::Options || g.page == Page::Keys ? 309 : 390;
@@ -34,15 +40,18 @@ static bool exterior(const Game &g) {
 }
 static void backdrop(Canvas &c, const Game &g, float t) {
     auto p = g.page;
-    if (exterior(g))
+    if ((p == Page::Ending || p == Page::Review || p == Page::Survivors || p == Page::Epilogue) &&
+        ((p == Page::Review ? g.review : g.r.ending) == 6)) {
+        sunrise(c, g, t);
+    } else if (exterior(g))
         cover(c, t, g.cfg.en != 0, p == Page::Title);
-    else if (p == Page::About || p == Page::Ending) {
+    else if (p == Page::About || p == Page::Ending || p == Page::Survivors || p == Page::Epilogue) {
         landscape(c, t, 0, p == Page::About ? 1 : 6, true);
         for (int i = 0; i < 7; i++)
             tree(c, 4 + i * 12, 360, 170 + i * 19, 0x0c1222, i);
         signal(c, 570, 260, p == Page::About);
         track(c, 0, 260);
-        actor(c, 496, 260, -1, 0, 0, 0, t);
+        actor(c, 496, 260, -1, 0, p == Page::Epilogue ? g.reportId : 0, 0, t);
         weather(c, t, g.cfg.snow * 67, 9, 1);
     } else
         world(c, g, t);
@@ -59,6 +68,22 @@ static void backdrop(Canvas &c, const Game &g, float t) {
         c.glow(0, 130, 300, 0xb23221, 33, 243);
     else
         c.glow(33, 45, 250, 0x315880, 35, 204);
+    if (p == Page::Returnee && g.r.missing) {
+        for (int j = 0; j < 2; j++) {
+            int x = 477 + j * 34;
+            actor(c, x, Ground, j ? -1 : 1, 0, g.r.missing, 0, t);
+            int delay = 255 - g.replyTicks - (j ? 188 : 90);
+            if (g.replyTicks > 0 && delay >= 0 && delay < 59 && delay % 20 < 8)
+                c.glow(x, 216, 29, Gold, 116);
+        }
+    }
+    if (p == Page::Coupler) {
+        for (int j = 0; j < 15; j++) {
+            float u = fmodf(t * 2 + j * .31f, 1.f);
+            c.line(595 - ir(u * j), 285 + ir(32 * u), 596 - ir(u * j), 289 + ir(32 * u), Gold,
+                   ir(199 * (1 - u)));
+        }
+    }
     if (p == Page::Inquiry || p == Page::Evidence) {
         // Both copies stand under the same compartment lamp.
         int a = (g.r.crew & 2) ? 1 : 2;
@@ -109,11 +134,13 @@ static void record(Canvas &c, const Game &g, float t) {
                           {L"一路同行   /   完成护送", L"Alongside   /   Complete escort"},
                           {L"三盏灯   /   解开联锁", L"Three lights   /   Solve the interlock"},
                           {L"剪票钳   /   击败检票机", L"Clippers   /   Defeat the Inspector"},
-                          {L"交班   /   剪断旁路", L"Relief shift   /   Cut the bypass"}};
-    for (int j = 0; j < 6; j++) {
+                          {L"交班   /   剪断旁路", L"Relief shift   /   Cut the bypass"},
+                          {L"盲点   /   无伤通过哨塔", L"Blind spot   /   Clear tower unharmed"},
+                          {L"同一秒   /   击败守秒者", L"One second   /   Defeat the Keeper"}};
+    for (int j = 0; j < 8; j++) {
         bool got = g.hist.medals & (1 << j);
-        node(c, 55, 112 + j * 23, got, t);
-        type(c, 72, 104 + j * 23, g.tr(goals[j]), got ? warm : mist, 14);
+        node(c, 55, 107 + j * 19, got, t);
+        type(c, 72, 99 + j * 19, g.tr(goals[j]), got ? warm : mist, 14);
     }
 }
 static void inventory(Canvas &c, const Game &g) {
@@ -162,13 +189,24 @@ static void notes(Canvas &c, const Game &g, float t, Layout l) {
         type(c, 47, 75 + j * 20, body.lines[j], moon, 14);
     if (p == Page::Fleet || p == Page::CarControl || p == Page::Depot) {
         auto &r = g.r;
-        int start = 500 - r.count * 16;
+        int spacing = r.count > 7 ? 23 : 30;
+        int start = 500 - r.count * spacing / 2;
         haze(c, 500, 68, 100, 55, 46, 160);
         for (int i = 0; i < r.count; i++) {
-            int id = r.order[i], x = start + 32 * i;
+            int id = r.order[i], x = start + spacing * i;
             bool lit = g.online(id);
             bool mark = p == Page::Fleet ? g.choice == i : p == Page::CarControl && id == g.selected;
-            c.line(x, 78, x + 31, 78, mist, 142);
+            if (r.count > 7) {
+                c.h(x, 69, spacing, 0x5c626c);
+                c.rect(x, 58, 20, 10, dusk);
+                c.h(x, 58, 20, mark ? Gold : mist);
+                for (int j = 2; j < 19; j += 5)
+                    c.rect(x + j, 61, 3, 4, lit ? Gold : 0x374256);
+                if (mark || id == r.fire)
+                    node(c, x + 10, 49, true, t, id == r.fire ? Blood : warm);
+                continue;
+            }
+            c.line(x, 78, x + 29, 78, mist, 142);
             c.rect(x, 62, 28, 12, dusk);
             c.h(x + 1, 61, 26, mark ? Gold : mist);
             for (int j = 3; j < 24; j += 6)
@@ -180,11 +218,14 @@ static void notes(Canvas &c, const Game &g, float t, Layout l) {
             if (mark || id == r.fire)
                 node(c, x + 13, 52, true, t, id == r.fire ? Blood : warm);
         }
-        if (p == Page::Depot && g.choice < 3) {
+        if (p == Page::Depot && g.choice < 6) {
             const Text effects[] = {{L"靠近客车，加倍治疗", L"Double healing beside coach"},
                                     {L"靠近动力车，多做热餐", L"More meals beside power car"},
-                                    {L"远离动力车，改善休息", L"Quieter away from engine"}};
-            type(c, 48, 133, g.tr(effects[g.choice]), warm, 14);
+                                    {L"远离动力车，改善休息", L"Quieter away from engine"},
+                                    {L"可接收编组场委托", L"Accept freight at the yard"},
+                                    {L"独立存储第二批货物", L"Separate reserve storage"},
+                                    {L"可多安排两张床", L"Two additional berths"}};
+            type(c, 48, 113, g.tr(effects[g.choice]), warm, 14);
         }
     }
     if (p == Page::Profile) {
@@ -244,7 +285,7 @@ static void menu(Canvas &c, const Game &g, float t) {
         auto &row = rows[j];
         if (g.page == Page::Options || g.page == Page::Setup)
             options(c, g, j, y - 8, row, color);
-        else if (g.page == Page::Keys && j < 8 - g.bank) {
+        else if (g.page == Page::Keys && j < g.bindRows()) {
             size_t end = row.find(L"    ");
             type(c, 68, y - 8, row.substr(0, end), color, 14);
             for (int k = 0; k < 2; k++) {
@@ -255,7 +296,7 @@ static void menu(Canvas &c, const Game &g, float t) {
                     c.line(200 + 86 * k, y + 9, 226 + 86 * k, y + 9, warm, 178);
             }
         } else {
-            while (font > 11 && measure(row.c_str(), font) > l.w - 30)
+            while (font > 11 && measure(row, font) > l.w - 30)
                 --font;
             type(c, x + 18, y - font / 2 - 1, row, color, font, Align::Left, 255, title ? 1 : 0);
         }
@@ -268,7 +309,7 @@ static void menu(Canvas &c, const Game &g, float t) {
                 : (g.pad ? g.tr(L"方向键选择    B 确定    Start 返回", L"D-pad    B accept    Start back")
                          : g.tr(L"方向键选择    回车确定    Esc 返回", L"Arrows    Enter accept    Esc back"));
         if (g.page == Page::Arrival || g.page == Page::Ending || g.page == Page::Incident ||
-            g.page == Page::Loss)
+            g.page == Page::Loss || g.page == Page::Coupler || g.page == Page::Knock)
             hint = g.pad ? g.tr(L"方向键选择    B 确定", L"D-pad    B accept")
                          : g.tr(L"方向键选择    回车确定", L"Arrows    Enter accept");
         type(c, 47, title ? 305 : 324, hint, mist, 12, Align::Left, 192);

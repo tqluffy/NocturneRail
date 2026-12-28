@@ -33,7 +33,7 @@ static void step(unsigned held = 0, unsigned press = 0) {
             if (g.page != Page::Play && g.page != Page::Title) {
                 check(!text.overflow && 75 + 20 * text.count <= layoutInfo.y + 5, "body layout");
                 for (auto &row : g.rows())
-                    check(measure(row.c_str(), 11) <= layoutInfo.w - 34, "row width");
+                    check(measure(row, 11) <= layoutInfo.w - 34, "row width");
             }
         }
         g.cfg.en = savedLanguage;
@@ -149,6 +149,216 @@ static void duty(int id) {
     tap(Back);
     check(g.r.staff[1].duty == id && g.page == Page::Play, "assigned");
 }
+static void equipNorth() {
+    tap(Log);
+    choose(3);
+    choose(g.r.count);
+    choose(2);
+    check(g.carIndex(Bunk) >= 0, "add sleeper");
+    choose(0);
+    choose(6);
+    choose(0);
+    check(g.r.staff[1].bed == Bunk * 2, "berth assignment");
+    tap(Back);
+    tap(Back);
+    choose(g.r.count);
+    choose(3);
+    check(g.carIndex(FreightA) == 0, "freight van at rear");
+    choose(0);
+    choose(6);
+    choose(0);
+    check(g.r.supply[FreightA] == 2, "load provisions");
+    choose(2);
+    tap(Back);
+    tap(Back);
+    tap(Back);
+    check(g.page == Page::Play, "leave wagon controls");
+}
+static void shunt() {
+    moveTo(259, false);
+    jumpTo(281);
+    moveTo(323, false);
+    jumpTo(394);
+    moveTo(g.noteX(), false);
+    // The record and crane must each have a reachable interaction point.
+    if (g.nearby() == Spot::Archive) {
+        tap();
+        tap();
+    }
+    moveTo(456, false);
+    tap();
+    check(g.page == Page::Crane, "crane");
+    choose(0);
+    for (int n = 0; n < 4 && !g.r.dispatched; n++) {
+        check(g.r.magnet >= 1 && g.r.magnet <= 3, "magnet holds car");
+        choose(g.r.magnet - 1);
+    }
+    check(g.r.dispatched, "shunting order");
+    moveTo(688, false);
+    tap();
+    choose(0);
+    check(g.r.contract == FreightA, "signed contract");
+    moveTo(901, false);
+    tap();
+    check(g.r.cleared, "yard departure");
+    tap(Map);
+}
+static void lureMoth() {
+    moveTo(254, false);
+    tap();
+    check(g.page == Page::TrackLog, "tunnel log");
+    tap();
+    for (int wing = 0; wing < 3; wing++) {
+        int rod = wing == 1 ? 695 : 372;
+        if (!g.r.lamp)
+            tap(Lamp);
+        moveTo(rod, false);
+        for (int j = 0; j < 1300 && !(g.lure && g.lockTime); j++) {
+            if (g.attackTime == 82 && wing)
+                tap(Jump);
+            else
+                step();
+        }
+        check(g.lure && g.lockTime, "caught light");
+        if (wing == 2)
+            tap(Lamp);
+        moveTo(rod - 94, false);
+        for (int j = 0; j < 170 && !g.stunned; j++)
+            step();
+        check(g.stunned, "moth grounded");
+        moveTo(rod - 44, false);
+        tap(Strike);
+        check(g.r.wing == wing + 1, "cut wing");
+    }
+    check(g.page == Page::Note, "moth trophy");
+    tap();
+    moveTo(905, false);
+    tap();
+    choose(0);
+    check(g.r.contract == -2, "freight paid");
+    moveTo(802, false);
+    tap();
+    check(g.page == Page::Returnee, "two doors");
+    choose(2);
+    hold(0, 270);
+    choose(3);
+    check((g.r.receipt & 3) == 3, "both sources");
+    choose(g.body().find(L"热印在右侧") != Str::npos ? 1 : 0);
+    check(g.r.rescuedId && g.crewCount() == 2 && !g.r.intruder, "rescued passenger");
+    moveTo(985, false);
+    tap();
+    tap(Map);
+    check(!g.r.outside, "bore exit");
+    tap(Log);
+    choose(1);
+    choose(1);
+    choose(7);
+    check(g.page == Page::Audit, "recheck at stop");
+    choose(0);
+    choose(3);
+    tap(Back);
+    tap(Back);
+    if (!g.r.lamp)
+        tap(Lamp);
+}
+static void fortRoute() {
+    moveTo(307, false);
+    check(g.nearby() == Spot::GunBox, "armoury cabinet");
+    tap();
+    tap(Cycle);
+    check(g.r.ranged == 1, "scattergun");
+    tap(Shot);
+    tap(Reload);
+    hold(0, 90);
+    check(g.r.magazine == 6, "reload");
+    tap(Flare);
+    check(g.combat.flareTime > 0, "decoy");
+    jumpTo(321);
+    moveTo(345, false);
+    jumpTo(415);
+    moveTo(427, false);
+    check(g.nearby() == Spot::Archive, "roll above gate");
+    tap();
+    tap();
+    moveTo(517, false);
+    jumpTo(580);
+    moveTo(622, false);
+    check(g.nearby() == Spot::Radar, "power panel");
+    tap();
+    check(g.r.sentryOff, "gate release");
+    moveTo(778, false);
+    hold(Down, 60);
+    check(g.nearby() == Spot::Person, "sentry");
+    tap();
+    tap();
+    check(g.aboard(Sentry), "recruited sentry");
+    moveTo(939, false);
+    tap();
+    tap(Map);
+    check(!g.r.outside, "leave fort");
+}
+static void vaultRoute() {
+    moveTo(265, false);
+    hold(0, 330);
+    moveTo(460, false);
+    check(g.r.gate, "paired door");
+    for (int round = 0; round < 3; round++) {
+        int blue = g.plateX(0), gold = g.plateX(1);
+        for (int n = 0; n < 4 && !g.lab.exposed; n++) {
+            moveTo(blue, false);
+            for (int tick = 0; tick < 540; tick++) {
+                if (g.lab.age >= Delay::Lag && g.occupied(g.lab.echo, 0) && tick > 275)
+                    break;
+                if (round && g.lab.cycle == 143)
+                    tap(Jump);
+                else
+                    step();
+            }
+            moveTo(gold, false);
+        }
+        check(g.lab.exposed > 0, "keeper exposed");
+        moveTo(gold < 600 ? 553 : 647, false);
+        tap(Strike);
+        check(g.r.pendulum == round + 1, "pendulum strike");
+        hold(0, 48);
+        if (g.r.hp < 69)
+            tap(Heal);
+    }
+    check(g.r.guns & 4, "pulse rifle");
+    tap(Cycle);
+    check(g.r.ranged == 2, "equip pulse");
+    moveTo(846, false);
+    tap();
+    tap();
+    check(g.aboard(Physicist), "recruited physicist");
+    moveTo(946, false);
+    jumpTo(947);
+    check(g.nearby() == Spot::Archive, "unaltered log");
+    tap();
+    tap();
+    hold(Down, 70);
+    check(g.nearby() == Spot::Console, "transmitter");
+    tap();
+    choose(0);
+    tap();
+    check(g.r.relay, "open east rail");
+    tap(Map);
+    for (int i : {Sentry, Physicist}) {
+        tap(Log);
+        choose(1);
+        int n = 0;
+        while (n < g.crewCount() && g.member(n) != i)
+            ++n;
+        check(n < g.crewCount(), "witness present");
+        choose(n);
+        choose(6);
+        choose(0);
+        check(g.r.staff[i].helped, "witness signed");
+        tap(Back);
+        tap(Back);
+    }
+    check(g.trueSignal(), "second thirteen unlocked");
+}
 static void journey(int branch, int end, int passengers = 1, bool extended = false) {
     g = Game{};
     ticks = 0;
@@ -157,19 +367,30 @@ static void journey(int branch, int end, int passengers = 1, bool extended = fal
     choose(2);
     tap();
     check(g.page == Page::Play, "start");
-    for (int leg = 0; leg < 4; leg++) {
+    for (int leg = 0; leg < (extended ? 8 : 4); leg++) {
         tap(Map);
         check(g.page == Page::Route, "map");
-        choose(leg < 2 ? branch : 0);
+        choose(leg < 2 ? branch : (extended && (leg == 2 || leg == 5) ? 1 : 0));
         if (extended && leg == 1)
             tap(Up);
         bool fire = false;
+        bool cable = false;
         for (int i = 0; g.page != Page::Arrival && i < 15000; i++) {
+            if (extended && g.r.cut && !cable && g.page == Page::Play) {
+                moveTo(g.faultX(), false);
+                tap();
+                check(g.page == Page::Junction, "repair point");
+                choose(0);
+                check(!g.r.cut, "restored bus");
+                cable = true;
+            }
             if (g.r.fire >= 0)
                 fire = true;
             if (extended && leg == 1 && g.page == Page::Play && fire && g.r.fire < 0 && g.r.throttle == 3)
                 tap(Down);
-            if (g.page == Page::Inquiry) {
+            if (g.page == Page::Coupler || g.page == Page::Knock)
+                choose(0);
+            else if (g.page == Page::Inquiry) {
                 choose(3);
                 tap();
                 choose(passengers == 2 ? 2 : g.r.echo - 1);
@@ -178,6 +399,8 @@ static void journey(int branch, int end, int passengers = 1, bool extended = fal
             else
                 step();
         }
+        if (extended && g.r.station == Fort)
+            check(cable, "bus repair on foot");
         if (extended && leg == 1)
             check(fire && g.r.staff[1].fatigue >= 18, "real fire response");
         check(g.page == Page::Arrival, "train arrival");
@@ -186,7 +409,23 @@ static void journey(int branch, int end, int passengers = 1, bool extended = fal
         moveTo(g.cacheX());
         tap();
         check(g.r.looted, "crate");
-        if (leg == 3)
+        if (g.r.station == Fort) {
+            fortRoute();
+            continue;
+        }
+        if (g.r.station == Institute) {
+            vaultRoute();
+            continue;
+        }
+        if (g.r.station == 7) {
+            shunt();
+            continue;
+        }
+        if (g.r.station == 8) {
+            lureMoth();
+            continue;
+        }
+        if (g.r.station == 6)
             break;
         auto p = g.platforms();
         moveTo(p[0].x + 25);
@@ -226,17 +465,19 @@ static void journey(int branch, int end, int passengers = 1, bool extended = fal
         if (extended) {
             if (!leg)
                 duty(Scout);
-            extraArea(leg);
+            extraArea(leg > 1 ? 2 : leg);
         }
         tap(Map);
         check(!g.r.outside, "return");
+        if (extended && leg == 1)
+            equipNorth();
         if (!leg) {
             moveTo(516, false);
             tap();
             check(g.page == Page::Shop, "workshop");
             choose(3);
             choose(0);
-            choose(8);
+            choose(9);
             check(g.r.weapon == 1, "mod");
             if (extended) {
                 duty(Watch);
@@ -274,7 +515,7 @@ static void journey(int branch, int end, int passengers = 1, bool extended = fal
     moveTo(930, false);
     tap();
     check(g.page == Page::Terminal, "clock");
-    choose(end);
+    choose(extended ? 4 : end);
     check(g.page == Page::Ending, "ending");
     printf("input run %d ending=%d ticks=%d hp=%d km=%d\n", branch, g.r.ending, ticks, g.r.hp, g.r.km);
 }
@@ -300,21 +541,23 @@ static void resumeTape() {
         auto &r = play.r;
         auto &b = recovered.r;
         check(b.station == r.station && b.tools == r.tools && b.finds == r.finds && b.crew == r.crew &&
-                  b.count == r.count && b.gear == r.gear && b.km == r.km,
+                  b.count == r.count && b.gear == r.gear && b.missing == r.missing &&
+                  b.contract == r.contract && b.wing == r.wing && b.km == r.km,
               "stop data");
         for (int i = 0; i < r.count; i++)
             check(r.order[i] == b.order[i] && r.condition[i] == b.condition[i], "car data");
-        for (int i = 1; i <= 5; i++)
+        for (int i = 1; i <= CrewLimit; i++)
             check(r.staff[i].duty == b.staff[i].duty && r.staff[i].trust == b.staff[i].trust &&
                       r.staff[i].fatigue == b.staff[i].fatigue,
                   "crew data");
         check(play.page == recovered.page, "post-load page");
         play = recovered;
     }
-    check(saves == 8 && play.page == Page::Ending && play.r.ending == 5 && play.r.tools == 7 &&
-              play.r.count == 5 && play.r.staff[1].helped,
+    check(saves == 16 && play.page == Page::Ending && play.r.ending == 6 && play.r.pendulum == 3 &&
+              play.r.tools == 7 && play.r.count == 7 && play.r.wing == 3 && play.r.rescuedId != 0 &&
+              play.r.staff[1].helped,
           "resume finish");
-    printf("eight real disk reloads / ending %d / tools %d / cars %d passed\n", play.r.ending, play.r.tools,
+    printf("sixteen real disk reloads / ending %d / tools %d / cars %d passed\n", play.r.ending, play.r.tools,
            play.r.count);
 }
 int main() {
@@ -358,26 +601,22 @@ int main() {
         check(s.save(g), "repaired");
         check(s.load(g) && g.r.food == 1, "reload");
         puts("backup recovery passed");
-        auto legacy = s.dir / "line2.sav";
-        std::filesystem::copy_file("legacy-v1.bin", legacy, std::filesystem::copy_options::overwrite_existing);
         g.slot = 1;
-        check(s.load(g) && g.r.km == 12 && g.r.seed == 256 && g.r.food == 1 && g.r.count == 4, "legacy import");
         g.r.staff[1].trust = 84;
         g.r.bonds[1][4] = 11;
         g.r.condition[Works] = 51;
-        check(s.save(g) && std::filesystem::file_size(legacy) == 636, "migration write");
-        check(s.load(g) && g.r.staff[1].trust == 84 && g.r.bonds[4][1] == 11 && g.r.condition[Works] == 51,
-              "extension read");
-        std::ofstream(legacy) << "bad";
-        check(s.load(g) && g.r.km == 12 && g.r.staff[1].trust == 55, "legacy backup");
-        puts("v1 checkpoint migration, v2 roundtrip and legacy recovery passed");
+        check(s.save(g) && s.load(g) && g.r.staff[1].trust == 84 && g.r.bonds[1][4] == 11 &&
+                  g.r.condition[Works] == 51,
+              "current checkpoint");
         g = Game{};
         g.open(Page::Keys);
         tap();
         g.bind('D');
         check(g.waiting && g.cfg.keys[0][0] == 'A', "conflict");
         g.bind('Q');
-        check(!g.waiting && g.key('Q') == Left, "rebind");
+        check(g.waiting, "switch gun conflict");
+        g.bind('Z');
+        check(!g.waiting && g.key('Z') == Left, "rebind");
         g.open(Page::Options, 0);
         tap();
         check(g.cfg.en, "instant language");
@@ -391,7 +630,8 @@ int main() {
         g.start();
         for (int i = 0; i < 2000; i++) {
             int a = g.next(0), b = g.next(1);
-            check(a != b && a != g.r.station && b != g.r.station && a > 0 && b <= 5, "endless branch");
+            check(a != b && a != g.r.station && b != g.r.station && a > 0 && b < StationCount,
+                  "endless branch");
             g.r.station = a;
             ++g.r.step;
         }

@@ -18,7 +18,7 @@ inline void haze(Canvas &c, int x, int y, int span, int radius, int height, int 
 }
 inline void type(Canvas &c, int x, int y, const Str &s, Ink ink, int size = 13, Align align = Align::Left,
                  int alpha = 255, int track = 0) {
-    const auto *p = s.c_str();
+    std::wstring_view p = s;
     if (align != Align::Left)
         x -= measure(p, size, track) / (align == Align::Center ? 2 : 1);
     c.text(x + 1, y + 1, p, Black, size, Align::Left, track, alpha * 4 / 5);

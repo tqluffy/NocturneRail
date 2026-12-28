@@ -2,6 +2,12 @@
 #include "story.hpp"
 namespace rail {
 std::vector<Str> Game::rows() const {
+    if (page >= Page::Records)
+        return eastRows();
+    if (page >= Page::Crane)
+        return chapterRows();
+    if (page >= Page::Hold && page <= Page::Coupler)
+        return transportRows();
     if (page >= Page::Fleet && page <= Page::Depot)
         return fleetRows();
     if (page == Page::Profile || page == Page::Testimony || page == Page::Manifest)
@@ -37,7 +43,7 @@ std::vector<Str> Game::rows() const {
     case Page::Intro:
         return {tr(L"收起电报，进入驾驶室", L"Pocket the wire and enter the cab")};
     case Page::Route:
-        for (int i = 0; i < (r.step < 2 || r.mode == Endless ? 2 : 1); i++) {
+        for (int i = 0; i < routes(); i++) {
             int a = next(i);
             rows.push_back(name(a) + L"    " + to_wstring(stops[a].km) + L" km   /   " + tr(stops[a].brief));
         }
@@ -45,7 +51,7 @@ std::vector<Str> Game::rows() const {
         return rows;
     case Page::Arrival:
         rows = {tr(L"下车探索", L"Explore station"), tr(L"留在车内", L"Stay aboard")};
-        if (!finalStop())
+        if (!finalStop() && !northern() && !east())
             rows.push_back(tr(L"强行通过   /   车况 -5，信任 -1", L"Force passage   /   Hull -5, trust -1"));
         return rows;
     case Page::Shop:
@@ -59,6 +65,7 @@ std::vector<Str> Game::rows() const {
                 tr(L"改造车厢", L"Retrofit cars"),
                 r.tools & 1 ? tr(L"攀爬绳   /   已装备", L"Climbing rope equipped")
                             : tr(L"编制攀爬绳   /   3 零件", L"Make rope   /   3 parts"),
+                tr(L"军械与诱光弹", L"Guns and flares"),
                 back};
     case Page::Retrofit: {
         const Text items[] = {{L"动力车   辅助发电机   /   4", L"Power   Auxiliary generator   /   4"},
@@ -105,8 +112,12 @@ std::vector<Str> Game::rows() const {
     case Page::Bag:
         return {back};
     case Page::Journal:
-        return {tr(L"翻阅站点记录    <  > ", L"Browse records    <  >"), tr(L"核对乘客", L"Check manifest"),
-                tr(L"行囊和装备", L"Inventory"), tr(L"列车编组与供电", L"Train & circuits"), back};
+        return {tr(L"翻阅站点记录    <  > ", L"Browse records    <  >"),
+                tr(L"核对乘客", L"Check manifest"),
+                tr(L"行囊和装备", L"Inventory"),
+                tr(L"列车编组与供电", L"Train & circuits"),
+                tr(L"战斗手册", L"Field handbook"),
+                back};
     case Page::Pause:
         return {tr(L"继续", L"Resume"), tr(L"保存行程", L"Save journey"), tr(L"设置", L"Settings"),
                 tr(L"返回标题", L"Return to title")};
@@ -132,13 +143,18 @@ std::vector<Str> Game::rows() const {
     case Page::Loss:
         return {tr(L"读取停车记录", L"Load checkpoint"), tr(L"返回标题", L"Title")};
     case Page::Terminal:
-        return {tr(L"打开站门", L"Open the gate"), tr(L"调转车头", L"Keep running"),
+        rows = {tr(L"打开站门", L"Open the gate"), tr(L"调转车头", L"Keep running"),
                 tr(L"接通母钟", L"Restart the clock"),
                 tr(L"剪断旁路   /   需要双重见证", L"Cut bypass   /   Two witnesses required")};
+        if (r.broadcast == 1)
+            rows.push_back(tr(L"发送第十三秒    /    双人见证", L"Transmit second thirteen   /   Witnesses"));
+        return rows;
     case Page::Ending:
+        if (r.crew | r.left | r.dead | r.lost)
+            return {tr(L"查看乘客去向", L"Passenger fates"), tr(L"封存车票", L"File the ticket")};
         return {tr(L"封存车票", L"File the ticket")};
     case Page::Archive:
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < EndingCount; i++)
             rows.push_back(L"0" + to_wstring(i + 1) + L"    " +
                            ((hist.endings & (1 << i)) ? tr(endings[i]) : L"— — —"));
         rows.push_back(tr(L"成就", L"Achievements"));

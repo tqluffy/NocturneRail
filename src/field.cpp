@@ -2,6 +2,14 @@
 namespace rail {
 std::array<Platform, 4> Game::platforms() const {
     switch (r.station) {
+    case Fort:
+        return {{{252, 225, 110}, {397, 174, 132}, {557, 124, 128}, {733, 225, 97}}};
+    case Institute:
+        return {{{275, 214, 80}, {442, 204, 82}, {735, 203, 92}, {891, 213, 106}}};
+    case 7:
+        return {{{232, 227, 108}, {379, 174, 135}, {620, 230, 86}, {776, 211, 91}}};
+    case 8:
+        return {{{70, 201, 63}, {117, 126, 55}, {865, 153, 48}, {938, 202, 56}}};
     case 1:
         return {{{236, 231, 96}, {361, 186, 119}, {524, 228, 89}, {770, 221, 125}}};
     case 2:
@@ -17,6 +25,12 @@ std::array<Platform, 4> Game::platforms() const {
     }
 }
 int Game::noteX() const {
+    if (r.station == Fort)
+        return 427;
+    if (r.station == Institute)
+        return 947;
+    if (r.station == 7)
+        return 395;
     auto p = platforms()[r.station == 3 || r.station == 5 ? 2 : 1];
     return p.x + p.w / 2;
 }
@@ -33,6 +47,8 @@ Spot Game::nearby() const {
     if (!r.outside) {
         if (r.fire >= 0 && carAt(r.p.x) == r.fire)
             return Spot::Smoke;
+        if (r.cut && near(faultX()))
+            return Spot::Link;
         if (near(carX(Cab) + 100))
             return Spot::Cab;
         if (near(doorX()) && !r.driving && r.station)
@@ -53,6 +69,10 @@ Spot Game::nearby() const {
             return Spot::Return;
         if (!r.looted && near(cacheX()))
             return Spot::Cache;
+        if (east())
+            return eastSpot();
+        if (northern())
+            return northSpot();
         if (activeBoss()) {
             if (!r.expose && near(bossLamp()))
                 return bossLamp() == 470 ? Spot::West : Spot::East;
@@ -64,7 +84,7 @@ Spot Game::nearby() const {
                 return Spot::Tunnel;
             if (!r.read && near(noteX(), height(noteX())))
                 return Spot::Archive;
-            if (!(r.crew & (1 << r.station)) && !r.refused && near(623))
+            if (!((r.crew | r.dead | r.left | r.lost) & (1 << r.station)) && !r.refused && near(623))
                 return Spot::Person;
             if (!r.relay && near(824, height(824)))
                 return Spot::Key;
@@ -73,6 +93,8 @@ Spot Game::nearby() const {
     return Spot::None;
 }
 void Game::explore() {
+    combat = {};
+    lab = {};
     r.p = Body{72, Ground};
     r.outside = 1;
     r.inv = 72;
@@ -81,9 +103,10 @@ void Game::explore() {
     sound(Cue::StepOn);
     if (!r.signal) {
         r.signal = 1;
+        r.kite = (r.station == 3 || r.station == 4 || r.station == 5) ? (r.mode == Hard ? 6 : 4) : 0;
         for (auto &m : r.mobs)
             m = Enemy{};
-        if (!finalStop()) {
+        if (!finalStop() && !northern() && !east()) {
             Dice d{mix(r.seed + r.step)};
             for (int i = 0; i < (r.mode == Hard || r.station == 5 ? 3 : 2); i++) {
                 auto &m = r.mobs[i];
@@ -92,6 +115,21 @@ void Game::explore() {
                 m.kind = (i + r.station + int(d.get() % 2)) % 3;
             }
         }
+    }
+    if (east()) {
+        notify(r.station == Fort ? label(Flare) + tr(L" 投诱光弹   ·   ", L" flare   /   ") + label(Guard) +
+                                       tr(L" 格挡   ·   高台可切断哨塔", L" guard   /   Cut power on top")
+                                 : Str(tr(L"站稳左垫，等青色残影出现，再走向右垫",
+                                          L"Wait on the left plate for your echo, then move right.")),
+               435);
+        return;
+    }
+    if (northern()) {
+        notify(r.station == 7
+                   ? tr(L"高处有暗号，记住敲门约定", L"Read the knock code above the tracks.")
+                   : tr(L"入口维修簿记录了三次诱捕方法", L"The log by the entrance explains all three dives."),
+               340);
+        return;
     }
     Str hints = label(Jump) + tr(L" 跳跃   ", L" jump   ") + label(Strike) + tr(L" 挥击   ", L" strike   ") +
                 label(Shot) + tr(L" 射击   ", L" shoot   ") + label(Dash) + tr(L" 闪避   ", L" dash   ") +
@@ -107,6 +145,22 @@ void Game::interact() {
         return;
     }
     switch (nearby()) {
+    case Spot::Radar:
+    case Spot::GunBox:
+    case Spot::DelayPanel:
+    case Spot::Link:
+    case Spot::Console:
+    case Spot::EastGate:
+        eastUse();
+        break;
+    case Spot::CraneDesk:
+    case Spot::Freight:
+    case Spot::Passage:
+    case Spot::ClearTrack:
+    case Spot::Bait:
+    case Spot::LostDoor:
+        northUse();
+        break;
     case Spot::Tunnel:
         if (r.station == 5)
             open(Page::Sidings);
@@ -147,6 +201,11 @@ void Game::interact() {
         break;
     case Spot::Cache:
         r.looted = 1;
+        r.flares += 1;
+        if (east()) {
+            r.food += 5;
+            r.fuel += 9;
+        }
         r.scrap += r.station == 2 ? 5 : 2;
         r.kits += r.station == 1 ? 2 : 1;
         r.food += r.station == 3 ? 3 : 1;
@@ -213,7 +272,7 @@ void Game::walk(Input in) {
         r.coyote = 0;
         sound(Cue::Leap);
     }
-    float target = move * (in.down(Down) && r.outside ? 68.f : 162.f);
+    float target = move * (combat.guard && r.outside ? 84.f : in.down(Down) && r.outside ? 68.f : 162.f);
     p.vx += clampf(target - p.vx, -(r.station == 4 && r.outside ? 5.f : 23.f),
                    r.station == 4 && r.outside ? 5.f : 23.f);
     if (r.dodge)
@@ -239,34 +298,32 @@ void Game::walk(Input in) {
 }
 void Game::fight(Input in) {
     auto &p = r.p;
-    bool sword = (in.down(Strike) || in.tap(Strike)) && !r.attack;
-    bool bullet = in.tap(Shot) && (r.ammo || r.relic == 3) && !r.gun;
+    bool sword = (in.down(Strike) || in.tap(Strike)) && !r.attack && !combat.guard;
+    bool bullet = shoot(in);
     if (sword) {
         r.attack = 43;
         sound(Cue::Swing);
     }
-    if (bullet) {
-        if (r.relic != 3)
-            --r.ammo;
-        r.gun = 23;
-        sound(Cue::Shot);
-    }
+    if (kiteStep(bullet, sword) && r.ranged != 2)
+        bullet = false;
     auto hits = [&](float x) {
         float dx = (x - p.x) * p.face;
-        return (sword && dx >= -22 && dx < 67) || (bullet && dx >= -7 && dx < 320);
+        return (sword && dx >= -22 && dx < 67 && p.y > 219) || (bullet && onRay(x, Ground - 21, 23));
     };
     for (auto &m : r.mobs) {
         if (m.hp <= 0)
             continue;
         float dx = p.x - m.x;
         int dir = dx > 0 ? 1 : -1;
-        if (hits(m.x) && p.y > 219) {
+        if (hits(m.x)) {
             if (m.kind == 2 && m.wind == 0 && !bullet && m.stun == 0) {
                 m.wind = 29;
                 sound(Cue::Warning);
                 continue;
             }
-            m.hp -= 1 + r.weapon + int(bullet);
+            m.hp -= bullet ? shotPower() : 1 + r.weapon;
+            if (bullet && r.ranged != 2)
+                bullet = false;
             m.stun = 38;
             m.wind = 0;
             m.x = clampf(m.x - dir * 14.f, 165, 985);
@@ -285,10 +342,21 @@ void Game::fight(Input in) {
         }
         if (m.wind) {
             if (--m.wind == 0) {
-                if (abs(dx) < 49 && p.y > 232)
-                    injure(13);
-                m.stun = 75;
+                bool parried = abs(dx) < 49 && p.y > 232 && guardHit(-dir, 13);
+                m.stun = parried ? 166 : 75;
+                if (parried) {
+                    m.hp -= 2;
+                    if (m.hp <= 0) {
+                        ++r.scrap;
+                        ++hist.kills;
+                        dirty = true;
+                    }
+                }
             }
+            continue;
+        }
+        if (combat.flareTime > 0 && m.kind != 2 && abs(m.x - combat.fx) < 275) {
+            m.x += clampf(combat.fx - m.x, -.87f, .87f);
             continue;
         }
         bool sense = m.kind == 0   ? (abs(p.vx) > 90 || sword || bullet)
@@ -324,7 +392,7 @@ void Game::fight(Input in) {
         return;
     if (r.expose > 0) {
         --r.expose;
-        if (!r.bossHit && hits(643) && p.y > 199) {
+        if (!r.bossHit && (hits(643) || (bullet && onRay(643, 244, 28)))) {
             --r.boss;
             r.bossHit = 32;
             sound(Cue::Hit);

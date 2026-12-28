@@ -12,6 +12,29 @@ Str Game::relicName(int i) const {
 Str Game::prompt() const {
     const wchar_t *text = L"";
     switch (nearby()) {
+    case Spot::CraneDesk:
+        return tr(L"操作吊机", L"Run crane");
+    case Spot::Freight:
+        return r.station == 7 ? tr(L"承接灯丝托运", L"Take cargo") : tr(L"交付灯丝", L"Deliver cargo");
+    case Spot::Passage:
+    case Spot::ClearTrack:
+        return tr(L"放行东行列车", L"Clear line");
+    case Spot::Bait:
+        return tr(L"翻看维修簿", L"Check log");
+    case Spot::LostDoor:
+        return tr(L"听门后的声音", L"Listen at hatch");
+    case Spot::Link:
+        return tr(L"修复中段电缆", L"Repair power bus");
+    case Spot::Radar:
+        return tr(L"关闭哨塔", L"Disable tower");
+    case Spot::GunBox:
+        return tr(L"打开军械柜", L"Open armoury");
+    case Spot::DelayPanel:
+        return tr(L"查阅延时实验", L"Time experiment");
+    case Spot::Console:
+        return tr(L"选择广播内容", L"Select transmission");
+    case Spot::EastGate:
+        return tr(L"开放东行线路", L"Clear line");
     case Spot::Tunnel:
         return r.station == 5 ? tr(L"选择地下支线", L"Choose siding") : branchName(r.station <= 2 ? 1 : 2);
     case Spot::ExitTunnel:
@@ -90,6 +113,10 @@ Str Game::objective() const {
                    ? label(Map) + tr(L" 下车搜寻   ·   日志可管理车厢", L" disembark  /  Manage cars via log")
                    : label(Map) + tr(L" 选线  ·  ", L" routes   ") + label(Left) + L"/" + label(Right) +
                          tr(L" 移动   ·   日志可管理车厢", L" move  /  Manage cars via log");
+    if (east())
+        return eastGoal();
+    if (northern())
+        return northGoal();
     if (r.relay)
         return label(Map) + tr(L" 返回列车    ·    向右探索支路", L" board   /   Optional siding to the right");
     if (activeBoss())
@@ -102,6 +129,12 @@ Str Game::objective() const {
            tr(L" 跳跃   ·   登上右侧高台扳动道岔", L" jump   /   Throw the points on the right platform");
 }
 Str Game::title() const {
+    if (page >= Page::Records)
+        return eastTitle();
+    if (page >= Page::Crane)
+        return chapterTitle();
+    if (page >= Page::Hold && page <= Page::Coupler)
+        return transportTitle();
     switch (page) {
     case Page::Salvage:
         return branchName(branch);
@@ -114,7 +147,7 @@ Str Game::title() const {
     case Page::CarControl:
         return carName(selected);
     case Page::Profile:
-        return person(guest) + L"    /    " + tr(stops[guest].work);
+        return person(guest) + L"    /    " + tr(stops[home(guest)].work);
     case Page::Testimony:
         return tr(L"夜班谈话", L"Night shift");
     case Page::Slots:
@@ -144,7 +177,7 @@ Str Game::title() const {
     case Page::Inquiry:
         return tr(L"重号车票   /   07", L"Duplicate ticket 07");
     case Page::Recruit:
-        return person(r.station) + L"   /   " + tr(stops[r.station].work);
+        return person(recruitId()) + L"   /   " + tr(stops[r.station].work);
     case Page::Note:
         return name(r.station) + tr(L"   /   记录", L"   /   Record");
     case Page::Relay:
@@ -184,6 +217,12 @@ Str Game::title() const {
     }
 }
 Str Game::body() const {
+    if (page >= Page::Records)
+        return eastBody();
+    if (page >= Page::Crane)
+        return chapterBody();
+    if (page >= Page::Hold && page <= Page::Coupler)
+        return transportBody();
     if (page == Page::Salvage)
         return discovery();
     if (page == Page::Sidings)
@@ -217,10 +256,33 @@ Str Game::body() const {
                   L"Eastbound line restored. Daylight at the terminus. Bring as many as you can. Never stop at "
                   L"a nameless station.");
     case Page::Route:
+        if (r.station == 5)
+            return tr(L"去灰隼驻地要经过漏电区。检查编组，准备两份零件或派电工值班。",
+                      L"Power surges on the fort line. Keep two parts or assign an electrician.");
+        if (r.station == 7 && r.contract > 0)
+            return tr(L"托运目的地是回声隧道。改走零号台将违约，信任 -2。",
+                      L"Deliver at Echo Tunnel. Diverting to Dispatch forfeits cargo and 2 trust.");
+        if (r.station == 8 && (r.missing || r.contract > 0))
+            return tr(L"离开将放弃未完成的搜救或托运。可返回车门下车。",
+                      L"Leaving ends unfinished rescue and delivery. Disembark at the door to finish.");
         return name(r.station) + L"   /   " + num(r.km) +
                tr(L" km    选线后自动发车。手动调速可改变油耗与磨损。",
                   L" km   Choose a line to depart. Manual speed affects fuel and wear.");
     case Page::Arrival:
+        if (r.station == Fort)
+            return tr(L"探照灯追踪移动和亮光。向右投出诱光弹，或熄灯慢行。高处的总闸能关闭警戒。",
+                      L"The tower tracks movement and light. Throw a flare or walk slowly in darkness. Cut "
+                      L"power above the fence.");
+        if (r.station == Institute)
+            return tr(
+                L"醒来的影子会跟随你的脚步。它比你慢两秒半。把两块门垫同时压下去。",
+                L"A shadow follows your steps, two and a half seconds late. Press both door plates at once.");
+        if (r.station == 8)
+            return tr(L"检修簿在入口右侧。逐光蛾不怕刀枪，用亮光引它撞上铜网。",
+                      L"Read the log near the entrance. Lure the moth into live copper before attacking.");
+        if (r.station == 7)
+            return tr(L"跳上吊机平台理顺车号。去东侧货台接单，空仓储车可运灯丝。",
+                      L"Jump to the crane to sort the cars. Bring an empty freight van to the east dock.");
         return Str(tr(stops[r.station].brief)) + tr(L"。请清点乘客。", L". Count the passengers. ") +
                shiftReport();
     case Page::Retrofit:
@@ -281,6 +343,13 @@ Str Game::body() const {
     case Page::Loss:
         return tr(L"可以从最近一次停车记录重新出发。", L"Return to your last checkpoint.");
     case Page::Terminal:
+        if (r.broadcast == 1)
+            return trueSignal() ? tr(L"哨兵接起话筒，计时员按住秒针。那两声回答还在等你发出。",
+                                     L"The sentry lifts the microphone. The timekeeper holds the second hand. "
+                                     L"Both wait for your signal.")
+                                : tr(L"原带已经公开。还需要温鹭和苏芒两人的证词与心愿，以及两站的文件。",
+                                     L"The tape is public. Check both station records and complete Wen and "
+                                     L"Su’s favours.");
         return tr(L"每一束失踪的光都汇向这里。两张活票可以证明时间在流动。程音的手停在秒针上。",
                   L"All the missing sunlight ends here. Two warm tickets can prove time moves. Yin holds the "
                   L"second hand still.");

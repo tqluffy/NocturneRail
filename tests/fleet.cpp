@@ -44,7 +44,7 @@ int main() {
             r.order[j] = j >= 3 ? j + 1 : j;
         int arrangements = 0;
         do {
-            for (int id = 0; id < Cars; id++)
+            for (int id = 0; id < r.count; id++)
                 require(g.carAt(float(g.carX(id) + 100)) == id, "car indexing");
             require(g.carAt(float(g.doorX())) == Coach && g.carAt(float(g.limit())) == Cab, "boarding");
             arrangements++;

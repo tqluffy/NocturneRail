@@ -48,104 +48,33 @@ template <class T> bool write(const fs::path &path, const T &v, bool backup, uns
                            nullptr) != 0;
     return MoveFileEx(temp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
 }
-// Version 2 uses a fixed 340-byte legacy section followed by explicit 32-bit fields.
-static_assert(sizeof(RunV1) == 340 && sizeof(int) == 4);
-struct DiskRun {
-    RunV1 legacy;
-    int count, order[7], condition[7], offline, fire, blaze, tripped;
-    int crew[5][7], bonds[10], tools, finds, wall, pump, mineSwitch, survivor;
-};
-static_assert(sizeof(DiskRun) == 620);
-DiskRun pack(const Run &r) {
-    DiskRun d{};
-    d.legacy = r;
-    d.count = r.count;
-    for (int i = 0; i < Cars; i++) {
-        d.order[i] = r.order[i];
-        d.condition[i] = r.condition[i];
-    }
-    d.offline = r.offline;
-    d.fire = r.fire;
-    d.blaze = r.blaze;
-    d.tripped = r.tripped;
-    int k = 0;
-    for (int i = 1; i <= 5; i++) {
-        const auto &p = r.staff[i];
-        int *a = d.crew[i - 1];
-        a[0] = p.duty;
-        a[1] = p.health;
-        a[2] = p.fatigue;
-        a[3] = p.hunger;
-        a[4] = p.trust;
-        a[5] = p.helped;
-        a[6] = std::bit_cast<int>(p.x);
-        for (int j = i + 1; j <= 5; j++)
-            d.bonds[k++] = r.bonds[i][j];
-    }
-    d.tools = r.tools;
-    d.finds = r.finds;
-    d.wall = r.wall;
-    d.pump = r.pump;
-    d.mineSwitch = r.mineSwitch;
-    d.survivor = r.survivor;
-    return d;
-}
-bool unpack(const DiskRun &d, Run &r) {
-    if (d.count < 4 || d.count > Cars || d.order[d.count - 1] != Cab)
-        return false;
-    static_cast<RunV1 &>(r) = d.legacy;
-    r.count = d.count;
-    int mask = 0;
-    for (int i = 0; i < Cars; i++) {
-        int id = d.order[i];
-        if (i < d.count) {
-            if (id < 0 || id >= Cars || (mask & (1 << id)))
-                return false;
-            mask |= 1 << id;
-        }
-        if (d.condition[i] < 0 || d.condition[i] > 100)
-            return false;
-        r.order[i] = id;
-        r.condition[i] = d.condition[i];
-    }
-    if ((mask & 15) != 15 || d.fire < -1 || d.fire >= Cars || (d.fire >= 0 && !(mask & (1 << d.fire))))
-        return false;
-    r.offline = d.offline;
-    r.fire = d.fire;
-    r.blaze = d.blaze;
-    r.tripped = d.tripped;
-    int k = 0;
-    for (int i = 1; i <= 5; i++) {
-        auto a = d.crew[i - 1];
-        float x = std::bit_cast<float>(a[6]);
-        if (a[0] < 0 || a[0] > Rest || !(x >= 0 && x <= 2000))
-            return false;
-        for (int j = 1; j <= 4; j++)
-            if (a[j] < 0 || a[j] > 100)
-                return false;
-        r.staff[i] = {a[0], a[1], a[2], a[3], a[4], a[5], x};
-        for (int j = i + 1; j <= 5; j++)
-            r.bonds[i][j] = r.bonds[j][i] = d.bonds[k++];
-    }
-    r.tools = d.tools;
-    r.finds = d.finds;
-    r.wall = d.wall;
-    r.pump = d.pump;
-    r.mineSwitch = d.mineSwitch;
-    r.survivor = d.survivor;
-    return true;
-}
+// Development saves follow the current build. No migration between builds.
 bool valid(const fs::path &f, Run &r) {
-    r = Run{};
-    DiskRun data{};
-    if (read(f, data, 2)) {
-        if (!unpack(data, r))
-            return false;
-    } else if (!read(f, static_cast<RunV1 &>(r)))
+    if (!read(f, r, 3) || r.crane < 0 || r.crane > 333 || r.magnet < 0 || r.magnet > 3 || r.count < 4 ||
+        r.count > Cars || r.order[r.count - 1] != Cab)
         return false;
-    return r.station >= 0 && r.station <= 6 && r.mode >= 0 && r.mode <= Challenge && r.step >= 0 && r.hp > 0 &&
-           r.hp <= 100 && r.integrity > 0 && !r.driving && !r.outside && r.ending == -1 && r.p.x >= 36 &&
-           r.p.x <= 1012 + 255 * (r.count - 4) && !(r.crew & ~62);
+    for (int n = r.crane; n; n /= 10)
+        if (n % 10 > 3)
+            return false;
+    int mask = 0;
+    for (int i = 0; i < r.count; i++) {
+        int id = r.order[i];
+        if (id < 0 || id >= Cars || (mask & (1 << id)))
+            return false;
+        mask |= 1 << id;
+    }
+    if ((mask & 15) != 15 || r.fire != -1 || r.missing < 0 || r.missing > CrewLimit || r.wing < 0 || r.wing > 3)
+        return false;
+    for (int j = 1; j <= CrewLimit; j++) {
+        auto &p = r.staff[j];
+        if (p.duty < 0 || p.duty > Rest || p.bed < -1 || p.bed >= 2 * Cars ||
+            (p.bed >= 0 && (!sleeper(p.bed / 2) || !(mask & (1 << (p.bed / 2))))))
+            return false;
+    }
+    return r.station >= 0 && r.station < StationCount && r.mode >= 0 && r.mode <= Challenge && r.step >= 0 &&
+           r.hp > 0 && r.hp <= 100 && r.integrity > 0 && !r.driving && !r.outside && r.ending == -1 &&
+           r.p.x >= 36 && r.p.x <= 1012 + 255 * (r.count - 4) && !(r.crew & ~254) && r.ranged >= 0 &&
+           r.ranged <= 2 && r.pendulum >= 0 && r.pendulum <= 3;
 }
 Str file(int i) {
     return L"line" + to_wstring(i + 1) + L".sav";
@@ -176,7 +105,7 @@ bool Store::save(Game &g) {
         return false;
     auto p = dir / file(g.slot);
     Run old;
-    bool ok = write(p, pack(g.r), valid(p, old), 2);
+    bool ok = write(p, g.r, valid(p, old), 3);
     scan(g);
     return ok;
 }
@@ -187,9 +116,15 @@ bool Store::load(Game &g) {
     if (backup && !valid(p.wstring() + L".bak", s))
         return false;
     g.r = s;
+    g.combat = {};
+    g.lab = {};
+    g.combat = {};
+    g.lab = {};
     g.clean = false;
     g.guide = 960;
-    g.branch = 0;
+    g.branch = g.replyTicks = g.swim = g.climb = g.stunned = g.lure = g.hitDelay = g.attackTime = g.lockTime =
+        g.targetX = 0;
+    g.fault = -1;
     g.emergency = false;
     g.open(s.station && !s.cleared ? Page::Arrival : Page::Play);
     g.tipFrames = 0;

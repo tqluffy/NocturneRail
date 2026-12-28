@@ -3,6 +3,18 @@
 #include <bit>
 namespace rail {
 void Game::action(int delta) {
+    if (page >= Page::Records) {
+        eastAction();
+        return;
+    }
+    if (page >= Page::Crane) {
+        chapterAction();
+        return;
+    }
+    if (page >= Page::Hold && page <= Page::Coupler) {
+        transportAction();
+        return;
+    }
     if (page >= Page::Fleet && page <= Page::Depot) {
         fleetAction();
         return;
@@ -151,6 +163,8 @@ void Game::action(int delta) {
                 r.tools |= 1;
         }
         if (i == 8)
+            open(Page::Arsenal);
+        if (i == 9)
             open(Page::Play);
         break;
     case Page::Retrofit:
@@ -211,13 +225,14 @@ void Game::action(int delta) {
         open(Page::Journal, 2);
         break;
     case Page::Medals:
-        open(Page::Archive, 6);
+        open(Page::Archive, EndingCount);
         break;
     case Page::Recruit:
         if (!i) {
-            r.crew |= 1 << r.station;
-            r.staff[r.station] = Passenger{};
-            r.staff[r.station].x = float(doorX());
+            int who = recruitId();
+            r.crew |= 1 << who;
+            r.staff[who] = Passenger{};
+            r.staff[who].x = float(doorX());
             hist.rescued |= r.crew;
             dirty = true;
             r.trust++;
@@ -253,9 +268,9 @@ void Game::action(int delta) {
             notify(tr(L"空衣落在座位上 · 已隔离重影，信任 +2", L"An empty coat. Echo isolated. Trust +2."),
                    410);
         } else {
-            r.crew &= ~(r.crew & 2 ? 2 : 4);
+            removePerson((r.crew & 2) ? 1 : 2, false);
             r.job = 0;
-            r.trust -= 2;
+            r.trust--;
             r.caseState = 3;
             notify(tr(L"掌心烫伤了票纸 · 你赶走了活人，重影随之消失",
                       L"A warm hand scorched the paper. The passenger and their echo are gone."),
@@ -307,11 +322,11 @@ void Game::action(int delta) {
         break;
     case Page::Journal:
         if (delta) {
-            tab = (tab + 7 + d) % 7;
+            tab = (tab + StationCount + d) % StationCount;
             break;
         }
         if (i == 0)
-            tab = (tab + 1) % 7;
+            tab = (tab + 1) % StationCount;
         if (i == 1)
             open(r.caseState == 1 ? Page::Inquiry : Page::Manifest);
         if (i == 2)
@@ -319,6 +334,8 @@ void Game::action(int delta) {
         if (i == 3)
             openFleet();
         if (i == 4)
+            open(Page::Records);
+        if (i == 5)
             open(Page::Play);
         break;
     case Page::Pause:
@@ -343,16 +360,16 @@ void Game::action(int delta) {
     case Page::Keys:
         if (delta)
             column ^= 1;
-        else if (i < 8 - bank) {
+        else if (i < bindRows()) {
             waiting = true;
             notify(tr(L"按新键 · Esc 取消 · Delete 清除备用键",
                       L"Press key / Esc cancels / Delete clears alternate"));
-        } else if (i == 8 - bank) {
-            bank ^= 1;
+        } else if (i == bindRows()) {
+            bank = (bank + 1) % ((Actions + 7) / 8);
             choice = 0;
-        } else if (i == 9 - bank) {
+        } else if (i == bindRows() + 1) {
             Settings defaults;
-            for (int a = 0; a < 15; a++)
+            for (int a = 0; a < Actions; a++)
                 for (int b = 0; b < 2; b++)
                     cfg.keys[a][b] = defaults.keys[a][b];
             dirty = true;
@@ -407,6 +424,11 @@ void Game::action(int delta) {
             open(Page::Title);
         break;
     case Page::Terminal:
+        if (i == 4 && !trueSignal()) {
+            notify(tr(L"需温鹭、苏芒完成心愿，找齐两站记录并排除重影",
+                      L"Both favours, both records and no echoes required."));
+            break;
+        }
         if (i == 3 &&
             (std::popcount(unsigned(r.notes)) < 4 || r.caseState != 2 || crewCount() < 2 || r.trust < 2)) {
             notify(tr(L"需四份记录、正确隔离、至少两位乘客及 2 信任",
@@ -416,13 +438,17 @@ void Game::action(int delta) {
         finish(i);
         break;
     case Page::Ending:
+        if (i == 0 && (r.crew | r.left | r.dead | r.lost)) {
+            open(Page::Survivors);
+            break;
+        }
         open(Page::Title);
         tipFrames = 0;
         break;
     case Page::Archive:
-        if (i == 7)
+        if (i == EndingCount + 1)
             open(Page::Title);
-        else if (i == 6)
+        else if (i == EndingCount)
             open(Page::Medals);
         else if (hist.endings & (1 << i)) {
             review = i;

@@ -42,6 +42,24 @@ void Audio::play(Cue cue, float pan) {
         v = {0, hz, clampf(pan, -1, 1), hiss, volume, expf(-6.f / (duration * 32000)), bend};
     };
     switch (cue) {
+    case Cue::Parry:
+        hit(918, .13f, .13f, .32f, .047f);
+        hit(1860, .10f, .21f, .5f);
+        break;
+    case Cue::Chime:
+        hit(720, .085f, .02f, .94f);
+        hit(1434, .04f, .06f, 1.3f);
+        break;
+    case Cue::Throw:
+        hit(168, .11f, .71f, .51f, -.006f);
+        break;
+    case Cue::Rack:
+        hit(400, .11f, .78f, .13f, -.014f);
+        break;
+    case Cue::DoorAnswer:
+        knock = 0;
+        realSide = pan > 0 ? 1 : -1;
+        break;
     case Cue::Move:
         hit(544, .07f, .4f, .046f);
         break;
@@ -132,9 +150,36 @@ void Audio::synth(short *dest, const Game &g, bool active, int count) {
             bg *= .24f;
             fx = thump * (.115f * noise + .05f * sinf(ambientPhase * Tau * 465));
         }
+        if (r.station == 8 && r.outside && r.wing < 3) {
+            float flap = sinf(ambientPhase * Tau * 5);
+            fx += wind * .33f + lp * (.06f + .21f * flap * flap);
+            if (g.lockTime > 0)
+                fx += noise * (126 - g.lockTime) * .0006f;
+        }
+        if (r.station == Fort && r.outside)
+            fx += wind * .58f + lp * .03f;
+        if (r.station == Institute && r.outside)
+            fx += .022f * sinf(ambientPhase * Tau * 52) + .05f * thump * sinf(ambientPhase * Tau * 311);
+        if (g.combat.flareTime > 0)
+            fx += .017f * noise;
         bg += fx * g.cfg.ambient * .1f;
         float crackle = r.fire >= 0 ? (lp * .25f + noise * .04f) * (1 - .5f * abs(firePan)) : 0;
         float l = crackle * (1 - firePan), h = crackle * (1 + firePan);
+        // Three close taps. Each door replies from its own side after a short silence.
+        if (knock >= 0) {
+            int side = knock < 24000 ? 0 : knock < 50000 ? -1 : 1;
+            int n = knock - (side == 0 ? 0 : side < 0 ? 24000 : 50000);
+            if (n / 5400 < (side == realSide ? 2 : 3) && n % 5400 < 4100) {
+                float sec = (n % 5400) / 32000.f;
+                float tap = .24f * expf(-43 * sec) *
+                                (sinf(sec * Tau * (side ? 126 : 182)) + .35f * sinf(sec * Tau * 493)) +
+                            .12f * noise * expf(-170 * sec);
+                l += tap * (1 - .78f * side);
+                h += tap * (1 + .78f * side);
+            }
+            if (++knock >= 68000)
+                knock = -1;
+        }
         for (auto &v : bank)
             if (v.amp > .0001f) {
                 v.phase += v.freq / 32000;
