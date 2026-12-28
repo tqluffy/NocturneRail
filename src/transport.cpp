@@ -16,6 +16,8 @@ void Game::detach(int id, bool broken) {
     int pos = carIndex(id);
     if (id < Clinic || pos < 0)
         return;
+    if (id == Ward)
+        leaveWard(0);
     if (id == Greenhouse)
         clearGarden();
     int current = carAt(r.p.x);

@@ -2,6 +2,8 @@
 #include "story.hpp"
 namespace rail {
 std::vector<Str> Game::rows() const {
+    if (wardPage())
+        return wardRows();
     if (page >= Page::Garden)
         return gardenRows();
     if (page >= Page::Career)
@@ -83,6 +85,9 @@ std::vector<Str> Game::rows() const {
         if (r.gathered)
             rows[0] += tr(L"  ·  已收获 ", L" / Harvest ") + to_wstring(r.gathered) +
                        (r.gathered == 2 ? tr(L" 药", L" kits") : tr(L" 粮", L" food"));
+        if (r.careReport)
+            rows[0] += Str(r.careReport > 0 ? tr(L"   护理完成", L"   Treated")
+                                            : tr(L"   护理中断", L"   Interrupted"));
         if (r.revived)
             rows[1] += tr(L"   ·   急救成功  ", L"   /   Stabilised  ") + person(r.revived);
         if (r.station != Ridge && r.station != Hub && !finalStop() && !northern() && !east() && !southern())
@@ -136,6 +141,8 @@ std::vector<Str> Game::rows() const {
                 tr(L"询问乘客", L"Interview passengers")};
         if (r.archivePart == 1)
             rows.push_back(tr(L"播放车顶录音", L"Play roof recording"));
+        if (carIndex(Ward) >= 0 && !r.observing)
+            rows.push_back(tr(L"分室留观   /   暂不裁决", L"Separate both   /   Decide later"));
         return rows;
     case Page::Evidence:
         return {tr(L"返回查票", L"Compare tickets")};

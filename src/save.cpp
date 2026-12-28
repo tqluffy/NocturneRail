@@ -77,6 +77,13 @@ bool valid(const fs::path &f, Run &r) {
             return false;
         mask |= 1 << id;
     }
+    for (int i : {r.patient, r.companion, r.observing})
+        if (i < 0 || i > CrewLimit || (i && (!(r.crew & (1 << i)) || !(mask & (1 << Ward)))))
+            return false;
+    if ((r.companion && (!r.patient || r.patient == r.companion)) ||
+        (r.observing && (r.patient || r.caseState != 1 || r.observing > 2)) || r.careReport < -CrewLimit ||
+        r.careReport > CrewLimit || !(r.careMetres >= 0 && r.careMetres < 100000))
+        return false;
     if (r.seals < 0 || r.seals > 3 || r.archivePart < 0 || r.archivePart > 2 || (r.archivePart && r.seals != 3))
         return false;
     if (r.roof < 0 || r.roof > 5 || r.releaseTicks < 0 || r.releaseTicks > 150 || r.answer < 0 ||

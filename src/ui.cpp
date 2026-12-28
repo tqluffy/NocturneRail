@@ -7,9 +7,10 @@ Layout layout(const Game &g) {
     if (g.page == Page::Archive)
         return {39, 122, 390, 17, n};
     if (g.page == Page::Fleet && n >= 10)
-        return {39, 109, 389, n > 14 ? 13 : n > 12 ? 14 : 16, n};
-    if ((g.page == Page::Growers || g.page == Page::Relations || g.page == Page::Manifest ||
-         g.page == Page::Survivors || g.page == Page::Berths) &&
+        return {39, 109, 389, n > 15 ? 12 : n > 14 ? 13 : n > 12 ? 14 : 16, n};
+    if ((g.page == Page::Admit || g.page == Page::Companion || g.page == Page::Growers ||
+         g.page == Page::Relations || g.page == Page::Manifest || g.page == Page::Survivors ||
+         g.page == Page::Berths) &&
         n >= 9)
         return {39, 138, 386, std::min(17, 176 / n), n};
     if (g.page == Page::Points)
@@ -21,7 +22,7 @@ Layout layout(const Game &g) {
     if (g.page == Page::Title)
         return {43, 150, 170, 24, n};
     if (g.page == Page::Depot)
-        return {39, 133, 386, 18, n};
+        return {39, 133, 386, 16, n};
     if (g.page == Page::Profile)
         return {39, 143, 390, n > 8 ? 18 : 21, n};
     int spacing = n > 11 ? 19 : n > 8 ? 21 : n > 6 ? 24 : n > 4 ? 26 : 29;
@@ -247,7 +248,8 @@ static void notes(Canvas &c, const Game &g, float t, Layout l) {
                                     {L"可多安排两张床", L"Two additional berths"},
                                     {L"预报线路，接收求救", L"Forecasts and distress calls"},
                                     {L"冷却发动机，补充饮水", L"Engine cooling and water"},
-                                    {L"种粮制药，紧邻净水车可省水", L"Grow food and herbs. Pair with still."}};
+                                    {L"种粮制药，紧邻净水车可省水", L"Grow food and herbs. Pair with still."},
+                                    {L"重号留观或安排陪护", L"Observe duplicates or treat passengers"}};
             static_assert(std::size(effects) == Cars - Clinic);
             type(c, 48, 113, g.tr(effects[g.choice]), warm, 14);
         }

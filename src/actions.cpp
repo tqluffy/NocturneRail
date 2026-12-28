@@ -3,6 +3,10 @@
 #include <bit>
 namespace rail {
 void Game::action(int delta) {
+    if (wardPage()) {
+        wardAction();
+        return;
+    }
     if (page >= Page::Garden) {
         gardenAction();
         return;
@@ -289,6 +293,20 @@ void Game::action(int delta) {
         open(Page::Inquiry);
         break;
     case Page::Inquiry:
+        if (i == 5 + int(r.archivePart == 1) && carIndex(Ward) >= 0) {
+            int id = r.crew & 2 ? 1 : 2;
+            if (!online(Ward) || r.patient || r.split || !aboard(id) || onProject(id)) {
+                notify(tr(L"需要空闲且通电的隔离车，乘客不能在合班。",
+                          L"Need an empty powered car and a free passenger."));
+                return;
+            }
+            r.observing = id;
+            open(Page::Play);
+            notify(tr(L"已暂停岗位。通电留观期间重影不再领餐。",
+                      L"Duty suspended. Powered isolation stops double meals."),
+                   390);
+            return;
+        }
         if (i == 5 && r.archivePart == 1) {
             r.voicePlayed = 1;
             sound(Cue::DoorAnswer, r.echo == 1 ? -.8f : .8f);
@@ -307,6 +325,7 @@ void Game::action(int delta) {
             open(Page::Play);
             break;
         }
+        r.observing = 0;
         if (i + 1 == r.echo) {
             medal(1);
             if (r.voicePlayed) {

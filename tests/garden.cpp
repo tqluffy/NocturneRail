@@ -60,8 +60,8 @@ static void yields() {
         choose(r.count);
         choose(i - Clinic);
     }
-    check(r.count == 13 && g.waterCost(2) == 1, "adjacent irrigation");
-    choose(0);
+    check(r.count == Cars && g.waterCost(2) == 1, "adjacent irrigation");
+    choose(g.carIndex(Greenhouse));
     choose(6);
     choose(2);
     check(!r.crop, "wild seed lock");

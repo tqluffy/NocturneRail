@@ -114,6 +114,7 @@ void Game::familyAction() {
         fang.trust = 100;
         fang.fatigue = 0;
     } else {
+        leaveWard(3);
         r.crew &= ~(1 << 3);
         r.left |= 1 << 3;
         fang.bed = -1;

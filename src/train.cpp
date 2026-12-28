@@ -265,6 +265,8 @@ void Game::travel(Input in) {
     else
         r.speed = std::max(target, r.speed - brake * Step);
     float dx = r.speed * 9.f * Step;
+    if (r.patient && online(Ward))
+        r.careMetres += std::min(dx, r.meters);
     grow(std::min(dx, r.meters));
     r.distance += dx;
     r.meters -= dx;
@@ -303,6 +305,7 @@ void Game::travel(Input in) {
         if (r.event == 7 && crewCount()) {
             r.missing = member(crewCount() - 1);
             r.lost |= 1 << r.missing;
+            leaveWard(r.missing);
             r.crew &= ~(1 << r.missing);
             if (r.missing <= 2 && r.caseState == 1)
                 r.caseState = 3;
@@ -397,8 +400,9 @@ void Game::arrive() {
     harvest(true);
     replenish();
     settle();
+    finishCare();
     finishProject();
-    if ((!r.lights || !online(Coach)) && r.caseState == 1)
+    if ((!r.lights || !online(Coach)) && r.caseState == 1 && !sealed())
         r.integrity -= 12;
     if (r.job && (r.crew & 6) && r.station == 5) {
         medal(2);
@@ -549,6 +553,13 @@ void Game::stepOnce(Input in) {
                 break;
             case Page::Audit:
                 open(Page::Profile);
+                break;
+            case Page::Admit:
+            case Page::Companion:
+                open(Page::WardDesk);
+                break;
+            case Page::WardDesk:
+                open(Page::CarControl, 6);
                 break;
             case Page::ClearBed:
             case Page::Growers:

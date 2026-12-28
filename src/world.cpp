@@ -185,6 +185,8 @@ void coach(Canvas &c, int x, int car, const Game &g, float t) {
         }
         for (int i = 0; i < 6; i++)
             c.oval(x + 160 + 9 * i, 233, 6, 5, i % 2 ? 0xce5627 : 0xe4ae51);
+    } else if (car == Ward) {
+        wardCar(c, g, x, t);
     } else if (car == Greenhouse) {
         gardenCar(c, g, x, t);
     } else if (car == Radio || car == Still) {
@@ -261,7 +263,7 @@ void coach(Canvas &c, int x, int car, const Game &g, float t) {
         c.rect(u - 33, 153, 66, 14, Black);
         c.box(u - 32, 154, 64, 12, 0x82523c);
         const char *codes[] = {"PWR", "FIX", "PAX", "CAB", "MED", "GAL", "SL1",
-                               "FR1", "FR2", "SL2", "RAD", "H2O", "GRN"};
+                               "FR1", "FR2", "SL2", "RAD", "H2O", "GRN", "ISO"};
         static_assert(std::size(codes) == Cars);
         auto n = std::string(g.r.count - g.carIndex(car) < 10 ? "0" : "") +
                  std::to_string(g.r.count - g.carIndex(car)) + " " + codes[car];
@@ -482,15 +484,17 @@ void world(Canvas &c, const Game &g, float t) {
     if (!r.outside && (g.page == Page::Team || g.page == Page::Profile || g.page == Page::Testimony ||
                        g.page == Page::Audit || g.page == Page::Expel))
         focus = ir(r.staff[g.guest].x);
+    if (!r.outside && g.wardPage())
+        focus = g.carX(Ward) + 125;
     if (!r.outside && g.page >= Page::Garden)
         focus = g.carX(Greenhouse) + 125;
     if (!r.outside && g.page == Page::Dispatch && g.carIndex(Radio) >= 0)
         focus = g.carX(Radio) + 125;
     if (!r.outside && g.page == Page::Reservoir && g.carIndex(Still) >= 0)
         focus = g.carX(Still) + 125;
-    bool deck = !r.outside &&
-                (g.page == Page::Fleet || g.page == Page::CarControl || g.page == Page::Depot ||
-                 g.page == Page::Dispatch || g.page == Page::Reservoir || g.page >= Page::Garden || cargoView);
+    bool deck = !r.outside && (g.page == Page::Fleet || g.page == Page::CarControl || g.page == Page::Depot ||
+                               g.page == Page::Dispatch || g.page == Page::Reservoir ||
+                               g.page >= Page::Garden || g.wardPage() || cargoView);
     int cam =
         inspection ? g.carX(Coach) - 430 : clampi(focus - (live ? 320 : 465), deck ? -335 : 0, g.cameraMax());
     if (live)
@@ -563,7 +567,8 @@ void world(Canvas &c, const Game &g, float t) {
                 if (r.split && g.stranded(j) != bool(r.rear))
                     continue;
                 int x = ir(staff.x) - cam;
-                int dx = g.carX(g.post(j)) + 21 + 17 * j - ir(staff.x);
+                int dx = g.carX(g.post(j)) + (g.inWard(j) ? (j == r.companion ? 180 : 60) : 21 + 17 * j) -
+                         ir(staff.x);
                 if (r.cut && j == 4 && g.working(4))
                     dx = g.faultX() - ir(staff.x);
                 if (r.split)
@@ -584,10 +589,10 @@ void world(Canvas &c, const Game &g, float t) {
                 }
                 if (abs(dx) < 3 && staff.duty == Rest)
                     c.micro(x, 226, "ZZ", Dim, Align::Center);
-                if (abs(dx) < 3 && staff.duty == Watch)
+                if (abs(dx) < 3 && !g.inWard(j) && staff.duty == Watch)
                     c.light(x - 6, 252, Amber, 114);
             }
-        if (!inspection && r.caseState == 1)
+        if (!inspection && r.caseState == 1 && !r.observing)
             actor(c, g.carX(Coach) + 155 - cam, Ground, -1, 0, (r.crew & 2) ? 1 : 2, 0, t);
         if (g.shadeX > 0) {
             int u = ir(g.shadeX) - cam;

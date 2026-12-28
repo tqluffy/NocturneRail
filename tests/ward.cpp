@@ -35,9 +35,56 @@ static void cruise() {
         a.tick({Map, 0});
     check(a.page == Page::Arrival && !a.cruising, "arrival");
 }
+static void care() {
+    g = Game{};
+    auto &r = g.r;
+    r.crew = 10;
+    r.scrap = 15;
+    r.food = 20;
+    r.staff[3].health = 18;
+    g.openFleet();
+    choose(4);
+    choose(Ward - Clinic);
+    check(g.carIndex(Ward) == 0 && r.scrap == 11, "couple ward");
+    choose(0);
+    choose(6);
+    choose(0);
+    choose(1);
+    check(r.patient == 3 && !g.working(3), "patient");
+    choose(0);
+    choose(0);
+    check(r.companion == 1 && !g.working(1), "companion");
+    tap(Back);
+    choose(4);
+    check(g.carIndex(Ward) == 0, "occupied car lock");
+    tap(Back);
+    tap(Back);
+    hold(0, 960);
+    check(g.carAt(r.staff[1].x) == Ward && abs(r.staff[1].x - r.staff[3].x) > 80, "walk to different beds");
+    Store s;
+    s.dir = "ward-store";
+    std::filesystem::create_directories(s.dir);
+    check(s.save(g) && s.load(g) && r.companion == 1 && r.patient == 3, "persist team");
+    auto broken = g;
+    broken.detach(Ward, true);
+    check(!broken.r.patient && !broken.r.companion && broken.working(1), "emergency uncoupling");
+    auto dark = g;
+    dark.r.offline |= 1 << Ward;
+    dark.embark(1);
+    dark.arrive();
+    check(dark.r.careReport == -3 && !dark.r.companion && dark.r.staff[3].health == 26, "power loss");
+    tap(Map);
+    choose(0);
+    for (int i = 0; i < 6000 && g.page == Page::Play; i++)
+        step(Map);
+    check(r.careReport == 3 && r.staff[3].health == 71 && r.bonds[1][3] >= 2 && g.working(3),
+          "rest and companionship");
+    puts("ward duty, power and stop treatment passed");
+}
 int main() {
     try {
         cruise();
+        care();
         puts("clear track cruise passed");
         return 0;
     } catch (...) {

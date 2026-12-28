@@ -100,8 +100,8 @@ bool Game::working(int i, int duty) const {
 }
 bool Game::fit(int i) const {
     auto &p = r.staff[i];
-    return !stranded(i) && aboard(i) && i != r.intruder && p.health >= 30 && p.hunger < 80 && p.fatigue < 85 &&
-           p.trust >= 20;
+    return !inWard(i) && !stranded(i) && aboard(i) && i != r.intruder && p.health >= 30 && p.hunger < 80 &&
+           p.fatigue < 85 && p.trust >= 20;
 }
 int Game::helper(int d) const {
     for (int i = 1; i <= CrewLimit; i++)
@@ -110,6 +110,8 @@ int Game::helper(int d) const {
     return 0;
 }
 int Game::post(int i) const {
+    if (inWard(i))
+        return Ward;
     if (onProject(i))
         return Works;
     if (r.staff[i].duty == Gardener && carIndex(Greenhouse) >= 0)
@@ -155,7 +157,7 @@ void Game::duties() {
             int id = post(i);
             if (r.fire >= 0 && !working(i, Watch) && id == r.fire)
                 id = r.fire == Coach ? Cab : Coach;
-            float goal = float(carX(id) + 21 + 17 * i);
+            float goal = float(carX(id) + (id == Ward ? (i == r.companion ? 180 : 60) : 21 + 17 * i));
             if (i == 4 && working(4) && r.cut)
                 goal = float(faultX());
             float dx = goal - p.x;
@@ -203,15 +205,15 @@ void Game::settle() {
     bool cold = r.station == 4 && (!r.heater || !online(Coach));
     if (cold)
         injure(20);
-    int needed = 1 + crewCount() + int(r.caseState == 1);
+    int needed = 1 + crewCount() + int(r.caseState == 1 && !sealed());
     for (int id : {FreightA, FreightB})
         if (r.food < needed && carIndex(id) >= 0) {
             int n = std::min(needed - r.food, r.supply[id]);
             r.supply[id] -= n;
             r.food += n;
         }
-    int missing = std::max(0, 1 + crewCount() + int(r.caseState == 1) - r.food);
-    r.food = std::max(0, r.food - 1 - crewCount() - int(r.caseState == 1));
+    int missing = std::max(0, 1 + crewCount() + int(r.caseState == 1 && !sealed()) - r.food);
+    r.food = std::max(0, r.food - 1 - crewCount() - int(r.caseState == 1 && !sealed()));
     if (missing) {
         r.hp = std::max(1, r.hp - 7 * missing);
         --r.trust;
@@ -219,7 +221,7 @@ void Game::settle() {
     for (int i = 1; i <= CrewLimit; i++)
         if (aboard(i)) {
             auto &p = r.staff[i];
-            bool rest = p.duty == Rest;
+            bool rest = p.duty == Rest || r.patient == i;
             int sleep = p.bed >= 0 && online(p.bed / 2) ? (adjacent(p.bed / 2, Engine) ? 11 : 22) : 0;
             int friendCount = 0;
             for (int j = 1; j <= CrewLimit; j++)
@@ -247,6 +249,8 @@ void Game::settle() {
                 removePerson(i, false);
                 continue;
             }
+            if (inWard(i))
+                continue;
             if (!fit(i))
                 p.duty = Rest;
             else if (rest && p.fatigue < 50)
@@ -355,6 +359,9 @@ Str Game::crewBody() const {
                              : tr(L"  A 的手是热的。", L" A had warm hands.");
         return s;
     }
+    if (inWard(guest))
+        return tr(L"正在隔离车，请在隔离与陪护中调整。",
+                  L"In isolation. Manage this assignment in the isolation car.");
     if (onProject(guest))
         return tr(L"正在工务车合班。到下一站前不能调岗，仍可分餐和治疗。",
                   L"Working together until the next stop. You can still serve meals and treat injuries.");
@@ -381,7 +388,8 @@ std::vector<Str> Game::crewRows() const {
         for (int i = 1; i <= CrewLimit; i++)
             if (aboard(i))
                 items.push_back(person(i) + L"    " + tr(stops[home(i)].work) + L"    " +
-                                (stranded(i)    ? Str(tr(L"受困", L"Trapped"))
+                                (inWard(i)      ? Str(tr(L"隔离车", L"Isolation"))
+                                 : stranded(i)  ? Str(tr(L"受困", L"Trapped"))
                                  : onProject(i) ? Str(tr(L"合班中", L"Joint shift"))
                                                 : dutyName(r.staff[i].duty) +
                                                       (teamFor(i) ? tr(L" · 合班", L" + team") : L"")));
@@ -484,6 +492,10 @@ void Game::cardAction() {
         return;
     }
     if (choice < 4) {
+        if (inWard(guest)) {
+            notify(tr(L"请先解除隔离车任务", L"Discharge first."));
+            return;
+        }
         if (onProject(guest)) {
             notify(tr(L"合班中，抵站后再调岗", L"Reassign after arrival."));
             return;

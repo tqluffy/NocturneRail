@@ -81,6 +81,9 @@ enum class Page {
     Team,
     TeamReport,
     Salvage,
+    WardDesk,
+    Admit,
+    Companion,
     Family,
     Recorder,
     Sidings,
@@ -269,6 +272,7 @@ enum Car {
     Radio,
     Still,
     Greenhouse,
+    Ward,
     Cars
 };
 constexpr bool sleeper(int id) {
@@ -286,6 +290,8 @@ struct Passenger {
 constexpr int TeamCount = 6;
 enum Skill { Engineer, Medic, Fighter, Survey };
 struct Run {
+    int patient = 0, companion = 0, observing = 0, careReport = 0, wardCard = 0, returnedVoice = 0;
+    float careMetres = 0;
     int seals = 0, archivePart = 0, voicePlayed = 0;
     int releaseTicks = 0, roof = 0, wireHits = 0, towChoice = 0, roofClock = 0, answer = 0;
     int crop = 0, seedBank = 0, lanternFruit = 0, gathered = 0, repeatCrop = 0;
@@ -309,10 +315,10 @@ struct Run {
         pulse = 0;
     float distance = 0;
     int count = 4;
-    int order[Cars] = {Engine, Works, Coach, Cab, -1, -1, -1, -1, -1, -1, -1, -1, -1};
-    int condition[Cars] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
+    int order[Cars] = {Engine, Works, Coach, Cab, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+    int condition[Cars] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
     int offline = 0, fire = -1, blaze = 0, tripped = 0;
-    int hook[Cars] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
+    int hook[Cars] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
     int cargo[Cars]{}, supply[Cars]{};
     int contract = 0, scanned = 0, missing = 0, lost = 0, dead = 0, left = 0, rescuedId = 0, intruder = 0;
     int crane = 0, magnet = 0, dispatched = 0, receipt = 0, wing = 0, tunnelSeal = 0, interviewed = 0;
@@ -367,6 +373,15 @@ struct Lake {
     bool storm() const { return clock >= 560; }
 };
 struct Game {
+    bool wardPage() const { return page == Page::WardDesk || page == Page::Admit || page == Page::Companion; }
+    bool inWard(int i) const { return i > 0 && (r.patient == i || r.companion == i || r.observing == i); }
+    bool sealed() const { return r.observing && online(Ward); }
+    void leaveWard(int id);
+    void finishCare();
+    void wardAction();
+    Str wardTitle() const;
+    Str wardBody() const;
+    std::vector<Str> wardRows() const;
     bool inverted = false;
     Spot mirrorSpot() const;
     Str mirrorGoal() const;

@@ -46,6 +46,7 @@ void Game::removePerson(int id, bool deceased) {
             other.trust = std::max(0, other.trust - grief);
             other.fatigue = std::min(100, other.fatigue + grief);
         }
+    leaveWard(id);
     r.crew &= ~(1 << id);
     r.trapped &= ~(1 << id);
     r.staff[id].bed = -1;
@@ -266,6 +267,7 @@ void Game::chapterAction() {
         }
         bool echo = guest == r.intruder;
         if (echo) {
+            leaveWard(guest);
             r.crew &= ~(1 << guest);
             r.staff[guest].bed = -1;
             r.intruder = 0;

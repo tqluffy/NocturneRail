@@ -216,6 +216,8 @@ Str Game::objective() const {
            tr(L" 跳跃   ·   登上右侧高台扳动道岔", L" jump   /   Throw the points on the right platform");
 }
 Str Game::title() const {
+    if (wardPage())
+        return wardTitle();
     if (page >= Page::Career)
         return page >= Page::Garden ? gardenTitle() : careerTitle();
     if (page >= Page::WinchDesk)
@@ -324,6 +326,8 @@ Str Game::title() const {
     }
 }
 Str Game::body() const {
+    if (wardPage())
+        return wardBody();
     if (page >= Page::Career)
         return page >= Page::Garden ? gardenBody() : careerBody();
     if (page >= Page::WinchDesk)
