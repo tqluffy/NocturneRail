@@ -235,6 +235,6 @@ void cover(Canvas &c, float t, bool en, bool lettering) {
         c.text(43, 60, L"无灯线", Pearl, 57, Align::Left, 4);
         c.micro(51, 126, "NOCTURNE RAIL", Gold, Align::Left, 2);
     }
-    c.micro(49, 330, "V0.1.0", Dim);
+    c.micro(49, 330, "V0.1.1", Dim);
 }
 } // namespace rail

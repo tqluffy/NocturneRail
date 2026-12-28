@@ -7,8 +7,8 @@ struct Layout {
 };
 Layout layout(const Game &g);
 void render(Canvas &c, const Game &g, float t);
-void underground(Canvas& c,const Game& g,int cam,float t);
-void underwater(Canvas& c,int cam,float t);
+void underground(Canvas &c, const Game &g, int cam, float t);
+void underwater(Canvas &c, int cam, float t);
 void world(Canvas &c, const Game &g, float t);
 void actor(Canvas &c, int x, int y, int face, float walk, int role, int pose, float t);
 void beast(Canvas &c, int x, int y, int kind, float t, bool alert);

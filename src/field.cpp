@@ -27,20 +27,27 @@ int Game::height(int x) const {
     return Ground;
 }
 Spot Game::nearby() const {
-    if(branch)return branchSpot();
+    if (branch)
+        return branchSpot();
     auto near = [&](int x, int y = Ground) { return abs(r.p.x - x) < 33 && abs(r.p.y - y) < 29; };
     if (!r.outside) {
-        if(r.fire>=0&&carAt(r.p.x)==r.fire)return Spot::Smoke;
-        if (near(carX(Cab)+100))return Spot::Cab;
+        if (r.fire >= 0 && carAt(r.p.x) == r.fire)
+            return Spot::Smoke;
+        if (near(carX(Cab) + 100))
+            return Spot::Cab;
         if (near(doorX()) && !r.driving && r.station)
             return Spot::Door;
-        if (near(carX(Works)+196))
+        if (near(carX(Works) + 196))
             return Spot::Workbench;
-        if (near(carX(Engine)+178))
+        if (near(carX(Engine) + 178))
             return Spot::Switch;
-        if (near(carX(Coach)+77))
+        if (near(carX(Coach) + 77))
             return Spot::Seats;
-        for(int id=Clinic;id<Cars;id++)if(carIndex(id)>=0&&near(carX(id)+125))return Spot::Service;
+        for (int id = Clinic; id < Cars; id++)
+            if (carIndex(id) >= 0 && near(carX(id) + 125))
+                return Spot::Service;
+        if (nearestGuest())
+            return Spot::Talk;
     } else {
         if (near(68))
             return Spot::Return;
@@ -53,7 +60,8 @@ Spot Game::nearby() const {
             if (near(930))
                 return Spot::Core;
         } else {
-            if(r.relay&&near(951))return Spot::Tunnel;
+            if (r.relay && near(951))
+                return Spot::Tunnel;
             if (!r.read && near(noteX(), height(noteX())))
                 return Spot::Archive;
             if (!(r.crew & (1 << r.station)) && !r.refused && near(623))
@@ -94,13 +102,28 @@ void Game::explore() {
            450);
 }
 void Game::interact() {
-    if(branch){branchUse();return;}
+    if (branch) {
+        branchUse();
+        return;
+    }
     switch (nearby()) {
     case Spot::Tunnel:
-        if(r.station==5)open(Page::Sidings);else enterBranch(r.station<=2?1:2);
+        if (r.station == 5)
+            open(Page::Sidings);
+        else
+            enterBranch(r.station <= 2 ? 1 : 2);
         break;
-    case Spot::Smoke:extinguish(0);break;
-    case Spot::Service:selected=carAt(r.p.x);open(Page::CarControl);break;
+    case Spot::Talk:
+        guest = nearestGuest();
+        open(Page::Profile);
+        break;
+    case Spot::Smoke:
+        extinguish(0);
+        break;
+    case Spot::Service:
+        selected = carAt(r.p.x);
+        open(Page::CarControl);
+        break;
     case Spot::Cab:
         if (!r.station || r.cleared)
             open(Page::Route);
@@ -279,12 +302,17 @@ void Game::fight(Input in) {
         else if (abs(m.x - m.home) > 2)
             m.x += m.x < m.home ? .25f : -.25f;
     }
-    int ally=helper(Scout);
-    if(ally&&r.inv==0){
-        for(auto& m:r.mobs)if(m.hp>0&&m.wind==1&&abs(m.x-p.x)<50){
-            m.stun=110;m.wind=0;r.staff[ally].fatigue=std::min(100,r.staff[ally].fatigue+15);
-            sound(Cue::Hit);notify(person(ally)+tr(L" 掩护了你 · 疲劳 +15",L" covered you. Fatigue +15."));break;
-        }
+    int ally = helper(Scout);
+    if (ally && r.inv == 0) {
+        for (auto &m : r.mobs)
+            if (m.hp > 0 && m.wind == 1 && abs(m.x - p.x) < 50) {
+                m.stun = 110;
+                m.wind = 0;
+                r.staff[ally].fatigue = std::min(100, r.staff[ally].fatigue + 15);
+                sound(Cue::Hit);
+                notify(person(ally) + tr(L" 掩护了你 · 疲劳 +15", L" covered you. Fatigue +15."));
+                break;
+            }
     }
     if (r.station == 3 && r.lamp && p.x > 438 && p.x < 561 && p.y > 220) {
         injure(8);

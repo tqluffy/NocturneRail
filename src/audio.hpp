@@ -19,7 +19,7 @@ class Audio {
     int cursor = 0;
     std::vector<short> theme;
     size_t at = 0;
-    float musicLevel = 0;
+    float musicLevel = 0, ambientPhase = 0, thump = 0;
 
   public:
     void synth(short *dest, const Game &g, bool active, int count = frames);

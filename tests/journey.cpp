@@ -59,7 +59,8 @@ static void moveTo(int x, bool strike = true) {
         }
         step((dx > 0 ? Right : Left) | (strike ? Strike : 0));
     }
-    printf("walk target %d area %d\\n",x,g.branch);check(false, "walk");
+    printf("walk target %d area %d\n", x, g.branch);
+    check(false, "walk");
 }
 static void jumpTo(int x) {
     tap(Jump);
@@ -67,41 +68,88 @@ static void jumpTo(int x) {
     for (int j = 0; j < 110 && !g.r.coyote; j++)
         step(Strike);
 }
-static void hold(unsigned key,int n){for(int i=0;i<n;++i)step(key);}
-static void extraArea(int leg){
-    moveTo(951,false);
-    check(g.nearby()==Spot::Tunnel,"siding access");
+static void hold(unsigned key, int n) {
+    for (int i = 0; i < n; ++i)
+        step(key);
+}
+static void extraArea(int leg) {
+    moveTo(951, false);
+    check(g.nearby() == Spot::Tunnel, "siding access");
     tap();
-    if(!leg){
-        check(g.branch==1,"mine");
-        moveTo(192,false);hold(Up,147);moveTo(265,false);
-        check(g.nearby()==Spot::Winch,"winch");tap();
-        moveTo(565,false);
-        hold(Strike,136);check(g.r.wall>=3,"wood");
-        moveTo(712,false);tap();check(g.r.survivor,"keeper");tap();
-        moveTo(925,false);tap();check(g.r.tools&1,"rope");tap();
-        moveTo(485,false);hold(Up,168);moveTo(522,false);tap();check(g.r.tools&2,"respirator");tap();
-    }else if(leg==1){
-        check(g.branch==2,"flood");
-        moveTo(288,false);hold(Up,93);hold(Down,103);
-        moveTo(581,false);tap();check(g.r.pump,"pump drained");
-        moveTo(683,false);hold(Up,168);moveTo(913,false);
-        tap();check(g.r.tools&4,"rotor");tap();
-    }else{
-        check(g.page==Page::Sidings,"sidings");choose(2);
-        check(g.branch==3,"blank platform");
-        tap(Lamp);moveTo(345,false);tap(Lamp);jumpTo(362);jumpTo(465);jumpTo(572);jumpTo(666);
-        tap(Lamp);moveTo(918,false);tap();check(g.r.finds&4,"nameplate");tap();
+    if (!leg) {
+        check(g.branch == 1, "mine");
+        moveTo(192, false);
+        hold(Up, 147);
+        moveTo(265, false);
+        check(g.nearby() == Spot::Winch, "winch");
+        tap();
+        moveTo(565, false);
+        hold(Strike, 136);
+        check(g.r.wall >= 3, "wood");
+        moveTo(712, false);
+        tap();
+        check(g.r.survivor, "keeper");
+        tap();
+        moveTo(925, false);
+        tap();
+        check(g.r.tools & 1, "rope");
+        tap();
+        moveTo(485, false);
+        hold(Up, 168);
+        moveTo(522, false);
+        tap();
+        check(g.r.tools & 2, "respirator");
+        tap();
+    } else if (leg == 1) {
+        check(g.branch == 2, "flood");
+        moveTo(288, false);
+        hold(Up, 93);
+        hold(Down, 103);
+        moveTo(581, false);
+        tap();
+        check(g.r.pump, "pump drained");
+        moveTo(683, false);
+        hold(Up, 168);
+        moveTo(913, false);
+        tap();
+        check(g.r.tools & 4, "rotor");
+        tap();
+    } else {
+        check(g.page == Page::Sidings, "sidings");
+        choose(2);
+        check(g.branch == 3, "blank platform");
+        tap(Lamp);
+        moveTo(345, false);
+        tap(Lamp);
+        jumpTo(362);
+        jumpTo(465);
+        jumpTo(572);
+        jumpTo(666);
+        tap(Lamp);
+        moveTo(918, false);
+        tap();
+        check(g.r.finds & 4, "nameplate");
+        tap();
     }
-    tap(Map);check(g.branch==0&&g.r.outside,"return to junction");
+    tap(Map);
+    check(g.branch == 0 && g.r.outside, "return to junction");
 }
-static void duty(int id){
-    tap(Log);choose(1);choose(0);check(g.page==Page::Profile,"crew file");
-    if(id==Watch){choose(6);choose(0);check(g.r.staff[1].helped,"personal goal");}
-    choose(id);tap(Back);tap(Back);
-    check(g.r.staff[1].duty==id&&g.page==Page::Play,"assigned");
+static void duty(int id) {
+    tap(Log);
+    choose(1);
+    choose(0);
+    check(g.page == Page::Profile, "crew file");
+    if (id == Watch) {
+        choose(6);
+        choose(0);
+        check(g.r.staff[1].helped, "personal goal");
+    }
+    choose(id);
+    tap(Back);
+    tap(Back);
+    check(g.r.staff[1].duty == id && g.page == Page::Play, "assigned");
 }
-static void journey(int branch, int end, int passengers = 1,bool extended=false) {
+static void journey(int branch, int end, int passengers = 1, bool extended = false) {
     g = Game{};
     ticks = 0;
     tap();
@@ -113,11 +161,14 @@ static void journey(int branch, int end, int passengers = 1,bool extended=false)
         tap(Map);
         check(g.page == Page::Route, "map");
         choose(leg < 2 ? branch : 0);
-        if(extended&&leg==1)tap(Up);
-        bool fire=false;
+        if (extended && leg == 1)
+            tap(Up);
+        bool fire = false;
         for (int i = 0; g.page != Page::Arrival && i < 15000; i++) {
-            if(g.r.fire>=0)fire=true;
-            if(extended&&leg==1&&g.page==Page::Play&&fire&&g.r.fire<0&&g.r.throttle==3)tap(Down);
+            if (g.r.fire >= 0)
+                fire = true;
+            if (extended && leg == 1 && g.page == Page::Play && fire && g.r.fire < 0 && g.r.throttle == 3)
+                tap(Down);
             if (g.page == Page::Inquiry) {
                 choose(3);
                 tap();
@@ -127,7 +178,8 @@ static void journey(int branch, int end, int passengers = 1,bool extended=false)
             else
                 step();
         }
-        if(extended&&leg==1)check(fire&&g.r.staff[1].fatigue>=18,"real fire response");
+        if (extended && leg == 1)
+            check(fire && g.r.staff[1].fatigue >= 18, "real fire response");
         check(g.page == Page::Arrival, "train arrival");
         tap();
         check(g.r.outside, "outside");
@@ -171,8 +223,9 @@ static void journey(int branch, int end, int passengers = 1,bool extended=false)
                 choose(2);
             check(g.page == Page::Play, "interlock");
         }
-        if(extended){
-            if(!leg)duty(Scout);
+        if (extended) {
+            if (!leg)
+                duty(Scout);
             extraArea(leg);
         }
         tap(Map);
@@ -185,13 +238,25 @@ static void journey(int branch, int end, int passengers = 1,bool extended=false)
             choose(0);
             choose(8);
             check(g.r.weapon == 1, "mod");
-            if(extended){
-                duty(Watch);tap(Log);choose(3);choose(4);choose(0);
-                check(g.r.count==5,"clinic");
-                choose(0);choose(3);choose(1);choose(3);
-                check(g.adjacent(Clinic,Coach),"clinic placement");tap(Back);
-                moveTo(g.carX(Clinic)+120,false);tap();check(g.page==Page::CarControl,"physical facility");tap(Back);tap(Back);
-                moveTo(g.carX(Engine)+121,false);
+            if (extended) {
+                duty(Watch);
+                tap(Log);
+                choose(3);
+                choose(4);
+                choose(0);
+                check(g.r.count == 5, "clinic");
+                choose(0);
+                choose(3);
+                choose(1);
+                choose(3);
+                check(g.adjacent(Clinic, Coach), "clinic placement");
+                tap(Back);
+                moveTo(g.carX(Clinic) + 120, false);
+                tap();
+                check(g.page == Page::CarControl, "physical facility");
+                tap(Back);
+                tap(Back);
+                moveTo(g.carX(Engine) + 121, false);
             }
         }
     }
@@ -213,12 +278,52 @@ static void journey(int branch, int end, int passengers = 1,bool extended=false)
     check(g.page == Page::Ending, "ending");
     printf("input run %d ending=%d ticks=%d hp=%d km=%d\n", branch, g.r.ending, ticks, g.r.hp, g.r.km);
 }
+// Replay the same action stream with real disk checkpoints and discard the in-memory run at every stop.
+static void resumeTape() {
+    std::ifstream input("journey.txt");
+    Input keys;
+    Game play;
+    Store files;
+    files.dir = "journey-store";
+    std::filesystem::create_directories(files.dir);
+    int saves = 0;
+    while (input >> keys.held >> keys.press) {
+        play.tick(keys);
+        bool stopping = play.saveRequest;
+        files.update(play);
+        if (!stopping)
+            continue;
+        ++saves;
+        Game recovered;
+        files.init(recovered, files.dir);
+        check(files.load(recovered), "resume read");
+        auto &r = play.r;
+        auto &b = recovered.r;
+        check(b.station == r.station && b.tools == r.tools && b.finds == r.finds && b.crew == r.crew &&
+                  b.count == r.count && b.gear == r.gear && b.km == r.km,
+              "stop data");
+        for (int i = 0; i < r.count; i++)
+            check(r.order[i] == b.order[i] && r.condition[i] == b.condition[i], "car data");
+        for (int i = 1; i <= 5; i++)
+            check(r.staff[i].duty == b.staff[i].duty && r.staff[i].trust == b.staff[i].trust &&
+                      r.staff[i].fatigue == b.staff[i].fatigue,
+                  "crew data");
+        check(play.page == recovered.page, "post-load page");
+        play = recovered;
+    }
+    check(saves == 8 && play.page == Page::Ending && play.r.ending == 5 && play.r.tools == 7 &&
+              play.r.count == 5 && play.r.staff[1].helped,
+          "resume finish");
+    printf("eight real disk reloads / ending %d / tools %d / cars %d passed\n", play.r.ending, play.r.tools,
+           play.r.count);
+}
 int main() {
     try {
         tape.open("journey.txt");
-        journey(0, 3,1,true);
+        journey(0, 3, 1, true);
         tape.close();
-        journey(0,3);
+        resumeTape();
+        journey(0, 3);
         check(g.r.ending == 5, "true ending");
         journey(1, 0);
         check(g.r.ending == 0, "dawn");
@@ -253,15 +358,18 @@ int main() {
         check(s.save(g), "repaired");
         check(s.load(g) && g.r.food == 1, "reload");
         puts("backup recovery passed");
-        auto legacy=s.dir/"line2.sav";
-        std::filesystem::copy_file("legacy-v1.bin",legacy,std::filesystem::copy_options::overwrite_existing);
-        g.slot=1;
-        check(s.load(g)&&g.r.km==12&&g.r.seed==256&&g.r.food==1&&g.r.count==4,"legacy import");
-        g.r.staff[1].trust=84;g.r.bonds[1][4]=11;g.r.condition[Works]=51;
-        check(s.save(g)&&std::filesystem::file_size(legacy)==636,"migration write");
-        check(s.load(g)&&g.r.staff[1].trust==84&&g.r.bonds[4][1]==11&&g.r.condition[Works]==51,"extension read");
-        std::ofstream(legacy)<<"bad";
-        check(s.load(g)&&g.r.km==12&&g.r.staff[1].trust==55,"legacy backup");
+        auto legacy = s.dir / "line2.sav";
+        std::filesystem::copy_file("legacy-v1.bin", legacy, std::filesystem::copy_options::overwrite_existing);
+        g.slot = 1;
+        check(s.load(g) && g.r.km == 12 && g.r.seed == 256 && g.r.food == 1 && g.r.count == 4, "legacy import");
+        g.r.staff[1].trust = 84;
+        g.r.bonds[1][4] = 11;
+        g.r.condition[Works] = 51;
+        check(s.save(g) && std::filesystem::file_size(legacy) == 636, "migration write");
+        check(s.load(g) && g.r.staff[1].trust == 84 && g.r.bonds[4][1] == 11 && g.r.condition[Works] == 51,
+              "extension read");
+        std::ofstream(legacy) << "bad";
+        check(s.load(g) && g.r.km == 12 && g.r.staff[1].trust == 55, "legacy backup");
         puts("v1 checkpoint migration, v2 roundtrip and legacy recovery passed");
         g = Game{};
         g.open(Page::Keys);

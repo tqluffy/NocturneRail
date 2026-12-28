@@ -3,8 +3,14 @@
 #include <bit>
 namespace rail {
 void Game::action(int delta) {
-    if(page>=Page::Fleet&&page<=Page::Depot){fleetAction();return;}
-    if(page==Page::Profile||page==Page::Testimony||page==Page::Manifest){cardAction();return;}
+    if (page >= Page::Fleet && page <= Page::Depot) {
+        fleetAction();
+        return;
+    }
+    if (page == Page::Profile || page == Page::Testimony || page == Page::Manifest) {
+        cardAction();
+        return;
+    }
     int i = choice, d = delta ? delta : 1;
     auto lack = [&] { notify(tr(L"资源不足或已达上限", L"Insufficient supplies or already at capacity.")); };
     auto spend = [&](int n) {
@@ -18,9 +24,14 @@ void Game::action(int delta) {
     };
     switch (page) {
     case Page::Sidings:
-        if(i<3)enterBranch(i+1);else open(Page::Play);
+        if (i < 3)
+            enterBranch(i + 1);
+        else
+            open(Page::Play);
         break;
-    case Page::Salvage:open(Page::Play);break;
+    case Page::Salvage:
+        open(Page::Play);
+        break;
     case Page::Title:
         if (!i)
             open(Page::Slots, slot);
@@ -97,11 +108,16 @@ void Game::action(int delta) {
         }
         if (i == 2 && spend(1))
             r.power = std::min(100.f, r.power + 45);
-        if(i==3)openFleet();
-        if(i==4)open(Page::Play);
+        if (i == 3)
+            openFleet();
+        if (i == 4)
+            open(Page::Play);
         break;
     case Page::Shop:
-        if(i<5&&!online(Works)){notify(tr(L"工务车停机 · 请检查供电和车况",L"Workshop offline. Check circuits and condition."));break;}
+        if (i < 5 && !online(Works)) {
+            notify(tr(L"工务车停机 · 请检查供电和车况", L"Workshop offline. Check circuits and condition."));
+            break;
+        }
         if (i == 0) {
             if (r.integrity >= 100)
                 lack();
@@ -128,11 +144,14 @@ void Game::action(int delta) {
             open(Page::Trade);
         if (i == 6)
             open(Page::Retrofit);
-        if(i==7){
-            if(r.tools&1||!online(Works))lack();
-            else if(spend(3))r.tools|=1;
+        if (i == 7) {
+            if (r.tools & 1 || !online(Works))
+                lack();
+            else if (spend(3))
+                r.tools |= 1;
         }
-        if(i==8)open(Page::Play);
+        if (i == 8)
+            open(Page::Play);
         break;
     case Page::Retrofit:
         if (i == 5)
@@ -197,8 +216,8 @@ void Game::action(int delta) {
     case Page::Recruit:
         if (!i) {
             r.crew |= 1 << r.station;
-            r.staff[r.station]=Passenger{};
-            r.staff[r.station].x=float(doorX());
+            r.staff[r.station] = Passenger{};
+            r.staff[r.station].x = float(doorX());
             hist.rescued |= r.crew;
             dirty = true;
             r.trust++;
@@ -218,7 +237,10 @@ void Game::action(int delta) {
             open(Page::Evidence);
             break;
         }
-        if(i==4){open(Page::Manifest);break;}
+        if (i == 4) {
+            open(Page::Manifest);
+            break;
+        }
         if (i == 2) {
             open(Page::Play);
             break;
@@ -231,7 +253,7 @@ void Game::action(int delta) {
             notify(tr(L"空衣落在座位上 · 已隔离重影，信任 +2", L"An empty coat. Echo isolated. Trust +2."),
                    410);
         } else {
-            r.crew &= ~(r.crew&2?2:4);
+            r.crew &= ~(r.crew & 2 ? 2 : 4);
             r.job = 0;
             r.trust -= 2;
             r.caseState = 3;
@@ -242,6 +264,10 @@ void Game::action(int delta) {
         open(Page::Play);
         break;
     case Page::Incident:
+        if (r.event == 6) {
+            argument(i);
+            break;
+        }
         if (r.event == 2) {
             if (i == 0) {
                 if (!spend(1))
@@ -290,8 +316,10 @@ void Game::action(int delta) {
             open(r.caseState == 1 ? Page::Inquiry : Page::Manifest);
         if (i == 2)
             open(Page::Bag);
-        if(i==3)openFleet();
-        if(i==4)open(Page::Play);
+        if (i == 3)
+            openFleet();
+        if (i == 4)
+            open(Page::Play);
         break;
     case Page::Pause:
         if (!i)

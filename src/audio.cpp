@@ -94,6 +94,9 @@ void Audio::play(Cue cue, float pan) {
 void Audio::synth(short *dest, const Game &g, bool active, int count) {
     const auto &r = g.r;
     float speed = r.speed * .01f;
+    float firePan = r.fire < 0 ? 0 : clampf((g.carX(r.fire) + 125 - r.p.x) / 420.f, -1, 1);
+    float motorDistance = abs(g.carX(Engine) + 145 - r.p.x);
+    float engineScale = 1.25f - .6f * clampf(motorDistance / 1100, 0, 1);
     for (int j = 0; j < count; j++) {
         float noise = rand.unit() * 2 - 1;
         lp += .039f * (noise - lp);
@@ -108,7 +111,30 @@ void Audio::synth(short *dest, const Game &g, bool active, int count) {
         float engine = .043f * sinf(phase * Tau) + .017f * sinf(phase * 2 * Tau) + lp * .12f;
         float bg = (r.outside ? lp * .13f + wind * .34f : engine + speed * clack * (lp + sin(phase * 18))) *
                    g.cfg.ambient * .1f;
-        float l = 0, h = 0;
+        if (!r.outside)
+            bg *= engineScale;
+        ambientPhase += 1.f / 32000;
+        if (ambientPhase >= 1) {
+            ambientPhase -= 1;
+            thump = 1;
+        }
+        thump *= .9991f;
+        float fx = 0;
+        if (g.branch == 1) {
+            fx = thump * (.038f * sinf(ambientPhase * Tau * 129) + .12f * lp);
+            if (g.phase > 308)
+                fx += .052f * noise * (1 - clampf(abs(r.p.x - 406) / 360, 0, 1));
+        } else if (g.branch == 2) {
+            fx = .046f * sinf(ambientPhase * Tau * (r.pump ? 68 : 41)) + .37f * wind;
+            if (g.swim)
+                bg *= .33f;
+        } else if (g.branch == 3) {
+            bg *= .24f;
+            fx = thump * (.115f * noise + .05f * sinf(ambientPhase * Tau * 465));
+        }
+        bg += fx * g.cfg.ambient * .1f;
+        float crackle = r.fire >= 0 ? (lp * .25f + noise * .04f) * (1 - .5f * abs(firePan)) : 0;
+        float l = crackle * (1 - firePan), h = crackle * (1 + firePan);
         for (auto &v : bank)
             if (v.amp > .0001f) {
                 v.phase += v.freq / 32000;

@@ -30,7 +30,7 @@ static void instruments(Canvas &c, const Game &g, float t) {
             c.h(x + j * 4, 31, 3, tint(0x333e4d, ink, a * 2));
         }
     }
-    Str station = g.branch?g.branchName(g.branch):g.name(r.station);
+    Str station = g.branch ? g.branchName(g.branch) : g.name(r.station);
     Str km = to_wstring(r.km) + L" km";
     haze(c, 600, 4, 57, 116, 58, 93);
     type(c, 608, 12, station, moon, 15, Align::Right, 255, g.cfg.en ? 0 : 2);
@@ -60,6 +60,12 @@ static void driving(Canvas &c, const Game &g, float t) {
     c.line(20, 87, here, 87, warm, 223);
     node(c, right, 87, false, t);
     node(c, here, 87, true, t);
+    Str brake = g.tr(L"制动 ", L"Brake ") + to_wstring(g.brakingMeters()) + L" m";
+    brake += g.grade() > 0   ? g.tr(L"   上坡", L"  uphill")
+             : g.grade() < 0 ? g.tr(L"   下坡", L"  downhill")
+                             : L"";
+    haze(c, 80, 103, 66, 32, 20, 124);
+    type(c, 17, 96, brake, moon, 12);
     Str alert;
     if (!r.throttle && !r.autoDrive && r.speed < 1)
         alert = g.label(Up) + g.tr(L" 加挡恢复运行", L" throttle to resume");
@@ -71,6 +77,10 @@ static void driving(Canvas &c, const Game &g, float t) {
                     : g.label(Up) + g.tr(L"   追影区 · 加速至 88 以上", L"   Echoes / speed above 88");
         alert += L"   " + to_wstring(ir(r.meters - r.track * .64f)) + L" m";
     }
+    if (r.heat > 54 && r.heat <= 74 && !r.tripped && g.online(Engine))
+        alert = g.label(Down) + g.tr(L" 降挡散热，动力车即将起火", L" downshift to prevent fire");
+    if (g.emergency)
+        alert = g.tr(L"紧急制动", L"Emergency brake");
     if (!alert.empty()) {
         int w = measure(alert.c_str(), 14);
         haze(c, 343, 57, w / 2 + 6, 50, 27, 186);
@@ -116,8 +126,9 @@ void hud(Canvas &c, const Game &g, float t) {
     if (g.clean)
         return;
     instruments(c, g, t);
-    if(g.branch==2&&!g.r.pump&&g.swim){
-        type(c,320,15,(Str(g.tr(L"氧气   ",L"Air   "))+to_wstring(g.air/12)+L"%"),g.air<320?Blood:Ice,14,Align::Center);
+    if (g.branch == 2 && !g.r.pump && g.swim) {
+        type(c, 320, 15, (Str(g.tr(L"氧气   ", L"Air   ")) + to_wstring(g.air / 12) + L"%"),
+             g.air < 320 ? Blood : Ice, 14, Align::Center);
     }
     if (g.r.driving)
         driving(c, g, t);
@@ -125,12 +136,12 @@ void hud(Canvas &c, const Game &g, float t) {
         encounter(c, g, t);
     interact(c, g, t);
     Str goal = g.objective();
-    if(g.r.fire>=0&&!g.r.outside){
-        int id=g.r.fire;
-        Str fire=g.tr(L"起火  ",L"FIRE  ")+g.carName(id);
-        fire+=g.carAt(g.r.p.x)==id?L"   "+g.label(Use):g.carX(id)<g.r.p.x?L"   <<<":L"   >>>";
-        haze(c,320,21,80,40,27,136);
-        type(c,320,13,fire,0xff9374,15,Align::Center);
+    if (g.r.fire >= 0 && !g.r.outside) {
+        int id = g.r.fire;
+        Str fire = g.tr(L"起火  ", L"FIRE  ") + g.carName(id);
+        fire += g.carAt(g.r.p.x) == id ? L"   " + g.label(Use) : g.carX(id) < g.r.p.x ? L"   <<<" : L"   >>>";
+        haze(c, 320, 21, 80, 40, 27, 136);
+        type(c, 320, 13, fire, 0xff9374, 15, Align::Center);
     }
     if (!g.r.outside && !g.r.driving && !g.r.station && g.nearby() == Spot::Cab)
         goal = g.label(Left) + L" / " + g.label(Right) + g.tr(L"   沿车厢移动", L"   walk through the cars");
@@ -140,8 +151,10 @@ void hud(Canvas &c, const Game &g, float t) {
     node(c, 20, 337, true, t);
     type(c, 33, 330, goal, moon, size);
     if (g.guide > 0 && !g.danger()) {
-        Str s = g.label(Log) + g.tr(L"  行囊与日志    ", L"  Log & gear    ") + g.label(Back) +
+        Str s = g.label(Log) + g.tr(L"  乘客与编组    ", L"  Crew & cars    ") + g.label(Back) +
                 g.tr(L"  暂停", L"  Pause");
+        if (g.r.driving)
+            s = g.label(Jump) + g.tr(L"  紧急制动", L"  Emergency brake");
         if (measure(s.c_str(), 12) + w < 575) {
             haze(c, 596, 341, 94, 70, 32, 96);
             type(c, 621, 330, s, mist, 12, Align::Right, clampi(g.guide * 3, 0, 230));

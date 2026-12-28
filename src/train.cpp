@@ -30,7 +30,8 @@ int Game::next(int row) const {
 void Game::start() {
     r = Run{};
     guide = 1080;
-    clean = false;branch=0;
+    clean = false;
+    branch = 0;
     r.mode = mode;
     r.seed = editSeed;
     if (mode == Hard) {
@@ -54,6 +55,7 @@ void Game::start() {
     tipFrames = 0;
 }
 void Game::embark(int id) {
+    emergency = false;
     r.dest = id;
     r.track = stops[id].km * 1000.f;
     r.meters = r.track;
@@ -64,6 +66,8 @@ void Game::embark(int id) {
     r.event = (r.step == 1 && r.crew && r.caseState == 0)
                   ? 1
                   : (r.step == 0 ? 0 : 2 + int(mix(r.seed + 31 * r.step) % 4));
+    if (r.step == 2 && crewCount() >= 2)
+        r.event = 6;
     r.relay = 0;
     r.cleared = 0;
     r.lamps = int(mix(r.seed + r.step) % 7);
@@ -99,7 +103,8 @@ void Game::checkpoint() {
         notify(tr(L"平稳通过 · 回收零件 +2，信任 +1", L"Clear passage. Salvage +2, trust +1."));
     } else if (ice()) {
         r.integrity -= fitted(3) ? 2 : 8;
-        int tail=r.order[0];r.condition[tail]=std::max(0,r.condition[tail]-15);
+        int tail = r.order[0];
+        r.condition[tail] = std::max(0, r.condition[tail] - 15);
         sound(Cue::Hurt);
         notify(tr(L"压坏道岔 · 车体受损", L"Points buckled. Hull damaged."));
     } else {
@@ -109,21 +114,46 @@ void Game::checkpoint() {
         notify(tr(L"影子追上了车尾 · 电 -14，粮 -1", L"Shadows reached the tail. Cell -14, food -1."));
     }
 }
+float Game::grade() const {
+    if (!r.driving || r.track <= 0)
+        return 0;
+    float n = r.meters / r.track;
+    if (n < .21f || n > .91f)
+        return 0;
+    return (r.dest == 2 || r.dest == 4 ? 1.f : -1.f) * (n > .55f ? 1.f : -.7f);
+}
+float Game::braking() const {
+    return (emergency ? 70.f : 36.f) * (100.f / tonnes()) * (.65f + .0035f * r.condition[Cab]) + grade() * 3.f;
+}
+int Game::brakingMeters() const {
+    return ir(4.5f * r.speed * r.speed / braking());
+}
 void Game::travel(Input in) {
-    if (in.tap(Up | Down)) {
+    if (in.tap(Jump) && r.speed > 5 && !emergency) {
+        emergency = true;
+        r.throttle = r.autoDrive = 0;
+        r.condition[Cab] = std::max(0, r.condition[Cab] - std::max(1, ir(r.speed * .085f)));
+        sound(Cue::Brake);
+        notify(tr(L"紧急制动 · 车轮受损，停车后加挡重启",
+                  L"Emergency brake. Wheels worn. Throttle up after stopping."));
+    }
+    if (emergency && r.speed <= 0)
+        emergency = false;
+    if (!emergency && in.tap(Up | Down)) {
         r.throttle = clampi(r.throttle + int(in.tap(Up)) - int(in.tap(Down)), 0, 3);
         r.autoDrive = 0;
         sound(Cue::Click);
     }
-    if (in.tap(Use) && nearby() == Spot::Cab) {
+    if (!emergency && in.tap(Use) && nearby() == Spot::Cab) {
         r.autoDrive = !r.autoDrive;
         if (r.autoDrive)
             r.throttle = 2;
     }
-    float load = tonnes()/100.f;
-    float accel = 25.f / load, brake = 36.f / load;
+    float load = tonnes() / 100.f;
+    float accel = (25.f / load - grade() * 4.f) * (online(Engine) ? 1.f : .76f);
+    float brake = braking();
     // Time compression applies to line distance. Braking uses the same conversion.
-    float stopping = r.speed * r.speed / (2 * brake) * 9.f;
+    float stopping = float(brakingMeters());
     if (r.autoDrive)
         r.throttle = (r.meters <= stopping + 42) ? 0 : 2;
     if (r.autoDrive && danger() && fitted(4) && online(Cab))
@@ -146,9 +176,11 @@ void Game::travel(Input in) {
         r.meters = 0;
     if (!r.hazard && r.meters < r.track * .64f)
         checkpoint();
-    r.heat = clampf(r.heat + (r.throttle == 3 ? (adjacent(Engine,Works)&&online(Works)?6.f:8.f) : -4.f) * Step, 0, 100);
+    r.heat = clampf(r.heat + (r.throttle == 3 ? (adjacent(Engine, Works) && online(Works) ? 6.f : 8.f) : -4.f) *
+                                 Step,
+                    0, 100);
     fireStep();
-    r.power=clampf(r.power+balance()*Step,0,100);
+    r.power = clampf(r.power + balance() * Step, 0, 100);
     if (r.power == 0 && (r.lights || r.heater)) {
         r.lights = 0;
         r.heater = 0;
@@ -156,11 +188,13 @@ void Game::travel(Input in) {
     }
     if (r.fuel <= 0)
         r.integrity -= dx * .0014f;
-    r.fuel = std::max(0.f, r.fuel - dx * .001f * load * (fitted(2)&&online(Engine) ? .78f : 1.f) *
+    r.fuel = std::max(0.f, r.fuel - dx * .001f * load * (fitted(2) && online(Engine) ? .78f : 1.f) *
                                         (.47f + r.speed * .004f + (r.throttle == 3 ? .23f : 0)));
     r.integrity -= dx * (r.speed > 85 ? .00085f : .00024f);
     if (r.event && !r.handled && r.meters < r.track * .57f) {
         r.handled = 1;
+        if (r.event == 6 && crewCount() < 2)
+            r.event = 5;
         if (r.event == 1) {
             r.echo = 1 + int(mix(r.seed + 56) % 2);
             r.caseState = 1;
@@ -176,8 +210,11 @@ void Game::travel(Input in) {
         arrive();
 }
 void Game::arrive() {
-    if (r.speed > 43)
+    if (r.speed > 43) {
         r.integrity -= r.speed * .11f;
+        r.condition[Cab] = std::max(0, r.condition[Cab] - ir(r.speed * .1f));
+    }
+    emergency = false;
     r.km += stops[r.dest].km;
     r.station = r.dest;
     r.visited |= 1 << r.station;
@@ -186,12 +223,17 @@ void Game::arrive() {
     r.driving = 0;
     r.looted = r.refused = r.read = r.signal = 0;
     r.heat = 0;
-    if(r.fire>=0){r.condition[r.fire]=std::max(0,r.condition[r.fire]-20);r.offline|=1<<r.fire;r.fire=-1;r.blaze=0;}
-    r.tripped=0;
-    if(fitted(1)&&online(Coach))
+    if (r.fire >= 0) {
+        r.condition[r.fire] = std::max(0, r.condition[r.fire] - 20);
+        r.offline |= 1 << r.fire;
+        r.fire = -1;
+        r.blaze = 0;
+    }
+    r.tripped = 0;
+    if (fitted(1) && online(Coach))
         r.food += 2;
     settle();
-    if ((!r.lights||!online(Coach)) && r.caseState == 1)
+    if ((!r.lights || !online(Coach)) && r.caseState == 1)
         r.integrity -= 12;
     if (r.job && r.station == 5) {
         medal(2);
@@ -220,12 +262,14 @@ void Game::board() {
 void Game::complete() {
     r.relay = 1;
     r.cleared = 1;
-    if(r.station==5)r.finds|=8;
+    if (r.station == 5)
+        r.finds |= 8;
     r.fuel += 5;
     r.food += 1;
     r.scrap += 1;
     sound(Cue::Bell);
-    notify(label(Map) + tr(L" 返车 · 油 +5  粮 +1  零件 +1 · 右侧有支路", L" board. +5 fuel, +1 food, +1 part. Siding to the right."),
+    notify(label(Map) + tr(L" 返车 · 油 +5  粮 +1  零件 +1 · 右侧有支路",
+                           L" board. +5 fuel, +1 food, +1 part. Siding to the right."),
            480);
 }
 void Game::finish(int option) {
@@ -268,9 +312,16 @@ void Game::tick(Input in) {
             case Page::Setup:
                 open(Page::Slots, slot);
                 break;
-            case Page::Depot:case Page::CarControl:openFleet();break;
-            case Page::Profile:open(Page::Manifest);break;
-            case Page::Testimony:open(Page::Profile);break;
+            case Page::Depot:
+            case Page::CarControl:
+                openFleet();
+                break;
+            case Page::Profile:
+                open(Page::Manifest);
+                break;
+            case Page::Testimony:
+                open(Page::Profile);
+                break;
             case Page::Keys:
                 open(Page::Options, 9);
                 break;
@@ -324,7 +375,8 @@ void Game::tick(Input in) {
         open(Page::Pause);
         return;
     }
-    if(!r.outside)duties();
+    if (!r.outside)
+        duties();
     if (in.tap(Log)) {
         tab = r.station;
         open(Page::Journal);
@@ -345,7 +397,10 @@ void Game::tick(Input in) {
         sound(Cue::Item);
     }
     if (in.tap(Map)) {
-        if(branch){leaveBranch();return;}
+        if (branch) {
+            leaveBranch();
+            return;
+        }
         if (r.outside && r.relay) {
             board();
             return;
@@ -364,12 +419,16 @@ void Game::tick(Input in) {
         if (page != Page::Play)
             return;
     }
-    if(branch){
+    if (branch) {
         sideStep(in);
-        if(r.hp<=0)open(Page::Loss);
+        if (r.hp <= 0)
+            open(Page::Loss);
         return;
     }
-    walk(in);
+    Input walking = in;
+    if (r.driving)
+        walking.press &= ~Jump;
+    walk(walking);
     if (r.driving)
         travel(in);
     if (r.outside)

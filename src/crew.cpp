@@ -1,164 +1,346 @@
 #include "game.hpp"
 #include "story.hpp"
-namespace rail{
-namespace{
-struct Bio{int age; Text job,request,memory;};
-constexpr Bio profiles[]={
-{34,{L"每站治疗司机和伤员",L"Heals the driver and crew"},
-{L"在矿井救出被困的灯工",L"Rescue the lamp keeper in the mine"},
-{L"那天我在抢救室值夜。病人没了脉搏，床边的影子却一直在替他呼吸。",L"I worked triage that night. My patient lost his pulse, but his shadow kept breathing."}},
-{48,{L"每站修车并维护损坏最重的车厢",L"Repairs the hull and weakest car"},
-{L"从矿井带回绞盘线轴",L"Retrieve the winch spool from the mine"},
-{L"我把灯工留在闸门后面了。现在每次拧螺丝，总有只手在另一头帮我扶住。",L"I left the keeper behind that gate. Now a hand steadies every bolt I tighten."}},
-{27,{L"每站补充一份口粮",L"Forages one ration per stop"},
-{L"抽干沉城的旧泵房",L"Drain the drowned pumping station"},
-{L"水退了，树根才会露出来。我在根上刻过妹妹的名字，现在上面只剩一串班次。",L"The roots show at low water. I carved my sister's name there. Now it's a train number."}},
-{39,{L"行驶中为电池充电",L"Charges the cells in motion"},
-{L"取回沉城的潮汐发电芯",L"Recover the tidal rotor from the flooded city"},
-{L"沉城断电时，我们把抽水泵接在了轨道上。第二天，整条街收到了十年前的账单。",L"We wired the pumps to the rails. The next day a bill arrived for a decade of use."}},
-{61,{L"每站回收 18 电量",L"Recovers 18 charge at stops"},
-{L"在零号台解开三灯联锁",L"Light all three lamps at Dispatch Zero"},
-{L"程音每次发报都漏掉最后一个字。我年轻时是替她抄报的人。你看，我还留着那一格。",L"Yin always missed her last word. I copied her wires. See how I still leave a space?"}}};
-}
-Str Game::dutyName(int d)const{
-    const Text names[]={{L"本职",L"Specialist"},{L"消防值守",L"Fire watch"},{L"随行搜救",L"Field escort"},{L"轮休",L"Rest"}};
+namespace rail {
+namespace {
+struct Bio {
+    int age;
+    Text job, request, memory;
+};
+constexpr Bio profiles[] = {
+    {34,
+     {L"每站治疗司机和伤员", L"Heals the driver and crew"},
+     {L"在矿井救出被困的灯工", L"Rescue the lamp keeper in the mine"},
+     {L"那天我在抢救室值夜。病人没了脉搏，床边的影子却一直在替他呼吸。",
+      L"I worked triage that night. My patient lost his pulse, but his shadow kept breathing."}},
+    {48,
+     {L"每站修车并维护损坏最重的车厢", L"Repairs the hull and weakest car"},
+     {L"从矿井带回绞盘线轴", L"Retrieve the winch spool from the mine"},
+     {L"我把灯工留在闸门后面了。现在每次拧螺丝，总有只手在另一头帮我扶住。",
+      L"I left the keeper behind that gate. Now a hand steadies every bolt I tighten."}},
+    {27,
+     {L"每站补充一份口粮", L"Forages one ration per stop"},
+     {L"抽干沉城的旧泵房", L"Drain the drowned pumping station"},
+     {L"水退了，树根才会露出来。我在根上刻过妹妹的名字，现在上面只剩一串班次。",
+      L"The roots show at low water. I carved my sister's name there. Now it's a train number."}},
+    {39,
+     {L"行驶中为电池充电", L"Charges the cells in motion"},
+     {L"取回沉城的潮汐发电芯", L"Recover the tidal rotor from the flooded city"},
+     {L"沉城断电时，我们把抽水泵接在了轨道上。第二天，整条街收到了十年前的账单。",
+      L"We wired the pumps to the rails. The next day a bill arrived for a decade of use."}},
+    {61,
+     {L"每站回收 18 电量", L"Recovers 18 charge at stops"},
+     {L"在零号台解开三灯联锁", L"Light all three lamps at Dispatch Zero"},
+     {L"程音每次发报都漏掉最后一个字。我年轻时是替她抄报的人。你看，我还留着那一格。",
+      L"Yin always missed her last word. I copied her wires. See how I still leave a space?"}}};
+} // namespace
+Str Game::dutyName(int d) const {
+    const Text names[] = {{L"本职", L"Specialist"},
+                          {L"消防值守", L"Fire watch"},
+                          {L"随行搜救", L"Field escort"},
+                          {L"轮休", L"Rest"}};
     return tr(names[d]);
 }
-int Game::member(int row)const{
-    for(int i=1;i<=5;i++)if(aboard(i)&&row--==0)return i;
-    return 0;
-}
-bool Game::working(int i,int duty)const{
-    auto& p=r.staff[i];
-    return aboard(i)&&p.duty==duty&&p.health>=30&&p.hunger<80&&p.fatigue<85&&p.trust>=20;
-}
-int Game::helper(int d)const{
-    for(int i=1;i<=5;i++)if(working(i,d))return i;
-    return 0;
-}
-int Game::post(int i)const{
-    switch(r.staff[i].duty){
-    case Watch:return r.fire>=0?r.fire:Engine;
-    case Rest:return online(Bunk)?Bunk:Coach;
-    case Scout:return Coach;
-    default:break;
-    }
-    switch(i){
-    case 1:return online(Clinic)?Clinic:Coach;
-    case 2:return Works;
-    case 3:return online(Kitchen)?Kitchen:Coach;
-    case 4:return Engine;
-    default:return Cab;
-    }
-}
-void Game::duties(){
-    for(int i=1;i<=5;i++)if(aboard(i)){
-        auto& p=r.staff[i];
-        int id=post(i);
-        if(r.fire>=0&&!working(i,Watch)&&id==r.fire)id=r.fire==Coach?Cab:Coach;
-        float goal=float(carX(id)+36+24*i);
-        float dx=goal-p.x;
-        p.x+=clampf(dx,-Step*108,Step*108);
-        if(working(i,Watch)&&r.fire>=0&&abs(dx)<10&&r.blaze>168)extinguish(i);
-    }
-}
-void Game::bond(int a,int b,int delta){
-    if(a==b||!aboard(a)||!aboard(b))return;
-    r.bonds[a][b]=r.bonds[b][a]=clampi(r.bonds[a][b]+delta,-5,5);
-}
-void Game::settle(){
-    if(online(Kitchen))r.food+=adjacent(Kitchen,Engine)?3:2;
-    int care=online(Clinic)?(adjacent(Clinic,Coach)?14:7):0;
-    int sleep=online(Bunk)?(adjacent(Bunk,Engine)?8:16):0;
-    if(working(1))care+=14;
-    r.hp=std::min(100,r.hp+care);
-    if(working(2)){
-        r.integrity=std::min(100.f,r.integrity+8);
-        int id=r.order[0];
-        for(int j=1;j<r.count;j++)if(r.condition[r.order[j]]<r.condition[id])id=r.order[j];
-        r.condition[id]=std::min(100,r.condition[id]+20);
-    }
-    if(working(3))r.food++;
-    if(working(5))r.power=std::min(100.f,r.power+18);
-    bool cold=r.station==4&&(!r.heater||!online(Coach));
-    if(cold)injure(20);
-    int missing=std::max(0,1+crewCount()+int(r.caseState==1)-r.food);
-    r.food=std::max(0,r.food-1-crewCount()-int(r.caseState==1));
-    if(missing){r.hp=std::max(1,r.hp-7*missing);--r.trust;}
-    for(int i=1;i<=5;i++)if(aboard(i)){
-        auto& p=r.staff[i];bool rest=p.duty==Rest;
-        int friendCount=0;
-        for(int j=1;j<=5;j++)if(i!=j&&aboard(j)){
-            if(i<j)bond(i,j,missing?-1:post(i)==post(j)?1:0);
-            if(r.bonds[i][j]>=2)++friendCount;
+int Game::nearestGuest() const {
+    float best = 23;
+    int who = 0;
+    if (r.p.y < Ground - 20)
+        return 0;
+    for (int i = 1; i <= 5; i++)
+        if (aboard(i)) {
+            float d = abs(r.p.x - r.staff[i].x);
+            if (d < best) {
+                best = d;
+                who = i;
+            }
         }
-        p.hunger=clampi(p.hunger+(missing?39:-24),0,100);
-        p.health=clampi(p.health+care+(rest?8:0)-(cold?16:0)-(p.hunger>=60?12:0),0,100);
-        p.trust=clampi(p.trust+(missing?-12:3)+friendCount*2,0,100);
-        int effort=rest?(online(Coach)?-48:-22):p.duty==Scout?36:26;
-        p.fatigue=clampi(p.fatigue+effort-sleep-friendCount*4,0,100);
-        if(!working(i,p.duty))p.duty=Rest;
+    return who;
+}
+int Game::member(int row) const {
+    for (int i = 1; i <= 5; i++)
+        if (aboard(i) && row-- == 0)
+            return i;
+    return 0;
+}
+bool Game::working(int i, int duty) const {
+    auto &p = r.staff[i];
+    return aboard(i) && p.duty == duty && p.health >= 30 && p.hunger < 80 && p.fatigue < 85 && p.trust >= 20;
+}
+int Game::helper(int d) const {
+    for (int i = 1; i <= 5; i++)
+        if (working(i, d))
+            return i;
+    return 0;
+}
+int Game::post(int i) const {
+    switch (r.staff[i].duty) {
+    case Watch:
+        return r.fire >= 0 ? r.fire : Engine;
+    case Rest:
+        return online(Bunk) ? Bunk : Coach;
+    case Scout:
+        return Coach;
+    default:
+        break;
+    }
+    switch (i) {
+    case 1:
+        return online(Clinic) ? Clinic : Coach;
+    case 2:
+        return Works;
+    case 3:
+        return online(Kitchen) ? Kitchen : Coach;
+    case 4:
+        return Engine;
+    default:
+        return Cab;
     }
 }
-Str Game::crewBody()const{
-    if(page==Page::Manifest){
-        Str s=to_wstring(crewCount())+tr(L" 名乘客    信任 ",L" aboard    Trust ")+to_wstring(r.trust);
-        if(r.job)s+=tr(L"    护送到零号台可获 5 零件与药箱。",L"    Escort to Zero for five parts and a kit.");
-        if(!r.crew)s+=tr(L"    在站台寻找幸存者。",L"    Look for survivors on the platform.");
-        return s;
-    }
-    auto& bio=profiles[guest-1];auto& p=r.staff[guest];
-    if(page==Page::Testimony){
-        Str s=tr(bio.memory);
-        s+=L"   "+Str(p.helped?tr(L"心愿已了。",L"Favour fulfilled."):tr(bio.request));
-        if(r.caseState==1&&p.trust>=60)s+=r.echo==1?tr(L"  B 的手是热的。",L" B had warm hands."):tr(L"  A 的手是热的。",L" A had warm hands.");
-        for(int i=1;i<=5;i++)if(i!=guest&&aboard(i))s+=L"    "+person(i)+L" "+to_wstring(r.bonds[guest][i]);
-        return s;
-    }
-    return to_wstring(bio.age)+tr(L" 岁   ",L" yrs   ")+dutyName(p.duty)+L"   "+tr(bio.job)+
-        tr(L"    生命 ",L"    HP ")+to_wstring(p.health)+tr(L"   疲劳 ",L"   Fatigue ")+to_wstring(p.fatigue)+
-        tr(L"   饥饿 ",L"   Hunger ")+to_wstring(p.hunger)+tr(L"   信任 ",L"   Trust ")+to_wstring(p.trust);
+void Game::duties() {
+    for (int i = 1; i <= 5; i++)
+        if (aboard(i)) {
+            auto &p = r.staff[i];
+            int id = post(i);
+            if (r.fire >= 0 && !working(i, Watch) && id == r.fire)
+                id = r.fire == Coach ? Cab : Coach;
+            float goal = float(carX(id) + 36 + 24 * i);
+            float dx = goal - p.x;
+            p.x += clampf(dx, -Step * 108, Step * 108);
+            if (working(i, Watch) && r.fire >= 0 && abs(dx) < 10 && r.blaze > 168)
+                extinguish(i);
+        }
 }
-std::vector<Str> Game::crewRows()const{
+void Game::bond(int a, int b, int delta) {
+    if (a == b || !aboard(a) || !aboard(b))
+        return;
+    r.bonds[a][b] = r.bonds[b][a] = clampi(r.bonds[a][b] + delta, -5, 5);
+}
+void Game::settle() {
+    if (online(Kitchen))
+        r.food += adjacent(Kitchen, Engine) ? 3 : 2;
+    int care = online(Clinic) ? (adjacent(Clinic, Coach) ? 14 : 7) : 0;
+    int sleep = online(Bunk) ? (adjacent(Bunk, Engine) ? 8 : 16) : 0;
+    if (working(1))
+        care += 14;
+    r.hp = std::min(100, r.hp + care);
+    if (working(2)) {
+        r.integrity = std::min(100.f, r.integrity + 8);
+        int id = r.order[0];
+        for (int j = 1; j < r.count; j++)
+            if (r.condition[r.order[j]] < r.condition[id])
+                id = r.order[j];
+        r.condition[id] = std::min(100, r.condition[id] + 20);
+    }
+    if (working(3))
+        r.food++;
+    if (working(5))
+        r.power = std::min(100.f, r.power + 18);
+    bool cold = r.station == 4 && (!r.heater || !online(Coach));
+    if (cold)
+        injure(20);
+    int missing = std::max(0, 1 + crewCount() + int(r.caseState == 1) - r.food);
+    r.food = std::max(0, r.food - 1 - crewCount() - int(r.caseState == 1));
+    if (missing) {
+        r.hp = std::max(1, r.hp - 7 * missing);
+        --r.trust;
+    }
+    for (int i = 1; i <= 5; i++)
+        if (aboard(i)) {
+            auto &p = r.staff[i];
+            bool rest = p.duty == Rest;
+            int friendCount = 0;
+            for (int j = 1; j <= 5; j++)
+                if (i != j && aboard(j)) {
+                    if (i < j)
+                        bond(i, j, missing ? -1 : post(i) == post(j) ? 1 : 0);
+                    if (r.bonds[i][j] >= 2)
+                        ++friendCount;
+                }
+            p.hunger = clampi(p.hunger + (missing ? 39 : -24), 0, 100);
+            p.health =
+                clampi(p.health + care + (rest ? 8 : 0) - (cold ? 16 : 0) - (p.hunger >= 60 ? 12 : 0), 0, 100);
+            p.trust = clampi(p.trust + (missing ? -12 : 3) + friendCount * 2, 0, 100);
+            int strain = 0;
+            for (int j = 1; j <= 5; j++)
+                if (aboard(j) && r.bonds[i][j] <= -2)
+                    strain += 5;
+            int effort = rest ? (online(Coach) ? -48 : -22) : p.duty == Scout ? 36 : 26;
+            p.fatigue = clampi(p.fatigue + effort - sleep - friendCount * 4 + strain, 0, 100);
+            if (!working(i, p.duty))
+                p.duty = Rest;
+            else if (rest && p.fatigue < 50)
+                p.duty = Profession;
+        }
+}
+Str Game::shiftReport() const {
+    Str brief;
+    for (int i = 1; i <= 5; i++)
+        if (aboard(i) && r.staff[i].duty == Rest)
+            brief += person(i) + tr(L" 轮休。", L" resting. ");
+    if (!r.food)
+        brief += tr(L"口粮耗尽。", L"No food left. ");
+    if (!r.lights)
+        brief += tr(L"照明关闭。", L"Lights out. ");
+    if (r.offline)
+        brief += tr(L"有断电车厢。", L"Check isolated cars. ");
+    if (brief.empty())
+        brief = tr(L"高处有记录，右端可通往支线。", L"Records above. Siding on the right.");
+    return brief;
+}
+void Game::argument(int option) {
+    int a = member(0), b = member(1);
+    auto &p = r.staff[a];
+    auto &q = r.staff[b];
+    if (option == 0) {
+        if (r.food < 2) {
+            notify(tr(L"还需要两份口粮", L"Two rations required."));
+            return;
+        }
+        r.food -= 2;
+        bond(a, b, 2);
+        ++r.trust;
+        p.hunger = std::max(0, p.hunger - 36);
+        q.hunger = std::max(0, q.hunger - 36);
+    } else if (option == 1) {
+        p.fatigue = std::min(100, p.fatigue + 24);
+        p.trust = std::max(0, p.trust - 10);
+        bond(a, b, -2);
+    } else {
+        if (!online(Cab) || r.power < 12) {
+            notify(tr(L"检查驾驶室电路与电量", L"Check cab circuit and charge."));
+            return;
+        }
+        r.power -= 12;
+        bond(a, b, 1);
+        p.trust = std::min(100, p.trust + 10);
+        q.trust = std::min(100, q.trust + 10);
+    }
+    open(Page::Play);
+    sound(Cue::Whisper);
+    notify(option == 1
+               ? tr(L"他们不再说话。门外也安静了。", L"They stop talking. So does the voice outside.")
+               : tr(L"原来是明晚的交班录音。两人关系改善。", L"Tomorrow's handover tape. Their bond improves."),
+           412);
+}
+Str Game::crewBody() const {
+    if (page == Page::Manifest) {
+        Str s = to_wstring(crewCount()) + tr(L" 名乘客    信任 ", L" aboard    Trust ") + to_wstring(r.trust);
+        if (r.job)
+            s += tr(L"    护送到零号台可获 5 零件与药箱。", L"    Escort to Zero for five parts and a kit.");
+        if (!r.crew)
+            s += tr(L"    在站台寻找幸存者。", L"    Look for survivors on the platform.");
+        return s;
+    }
+    auto &bio = profiles[guest - 1];
+    auto &p = r.staff[guest];
+    if (page == Page::Testimony) {
+        Str s = tr(bio.memory);
+        s += L"   " + Str(p.helped ? tr(L"心愿已了。", L"Favour fulfilled.") : tr(bio.request));
+        if (r.caseState == 1 && p.trust >= 60)
+            s += r.echo == 1 ? tr(L"  B 的手是热的。", L" B had warm hands.")
+                             : tr(L"  A 的手是热的。", L" A had warm hands.");
+        for (int i = 1; i <= 5; i++)
+            if (i != guest && aboard(i))
+                s += L"    " + person(i) + L" " +
+                     (r.bonds[guest][i] >= 2    ? tr(L"信赖", L"close")
+                      : r.bonds[guest][i] <= -2 ? tr(L"不和", L"strained")
+                                                : tr(L"相识", L"known"));
+        return s;
+    }
+    return to_wstring(bio.age) + tr(L" 岁   ", L" yrs   ") + dutyName(p.duty) + L"   " + tr(bio.job) +
+           tr(L"    生命 ", L"    HP ") + to_wstring(p.health) + tr(L"   疲劳 ", L"   Fatigue ") +
+           to_wstring(p.fatigue) + tr(L"   饥饿 ", L"   Hunger ") + to_wstring(p.hunger) +
+           tr(L"   信任 ", L"   Trust ") + to_wstring(p.trust);
+}
+std::vector<Str> Game::crewRows() const {
     std::vector<Str> items;
-    if(page==Page::Manifest){
-        for(int i=1;i<=5;i++)if(aboard(i))items.push_back(person(i)+L"    "+tr(stops[i].work)+L"    "+dutyName(r.staff[i].duty));
-        if(r.caseState==1)items.push_back(tr(L"复查重号票",L"Review duplicate"));
-    }else if(page==Page::Profile){
-        items={tr(L"安排本职工作",L"Assign specialist"),tr(L"消防值守   /   自动扑救",L"Fire watch   /   Fight onboard fires"),
-        tr(L"随行搜救   /   站外支援",L"Field escort   /   Help outside"),tr(L"轮休一程",L"Rest for the next leg"),
-        tr(L"分餐   /   1 口粮",L"Serve a meal   /   1 food"),tr(L"治疗   /   1 药箱",L"Treat   /   1 kit"),tr(L"交谈与心愿",L"Talk and favours")};
-    }else if(!r.staff[guest].helped)items.push_back(tr(L"交付心愿",L"Complete favour"));
-    items.push_back(tr(L"返回",L"Back"));return items;
+    if (page == Page::Manifest) {
+        for (int i = 1; i <= 5; i++)
+            if (aboard(i))
+                items.push_back(person(i) + L"    " + tr(stops[i].work) + L"    " + dutyName(r.staff[i].duty));
+        if (r.caseState == 1)
+            items.push_back(tr(L"复查重号票", L"Review duplicate"));
+    } else if (page == Page::Profile) {
+        items = {tr(L"安排本职工作", L"Assign specialist"),
+                 tr(L"消防值守   /   自动扑救", L"Fire watch   /   Fight onboard fires"),
+                 tr(L"随行搜救   /   站外支援", L"Field escort   /   Help outside"),
+                 tr(L"轮休一程", L"Rest for the next leg"),
+                 tr(L"分餐   /   1 口粮", L"Serve a meal   /   1 food"),
+                 tr(L"治疗   /   1 药箱", L"Treat   /   1 kit"),
+                 tr(L"交谈与心愿", L"Talk and favours")};
+    } else if (!r.staff[guest].helped)
+        items.push_back(tr(L"交付心愿", L"Complete favour"));
+    items.push_back(tr(L"返回", L"Back"));
+    return items;
 }
-void Game::cardAction(){
-    if(page==Page::Manifest){
-        int who=member(choice);
-        if(who){guest=who;open(Page::Profile);}
-        else if(choice==crewCount()&&r.caseState==1)open(Page::Inquiry,3);
-        else open(Page::Play);
+void Game::cardAction() {
+    if (page == Page::Manifest) {
+        int who = member(choice);
+        if (who) {
+            guest = who;
+            open(Page::Profile);
+        } else if (choice == crewCount() && r.caseState == 1)
+            open(Page::Inquiry, 3);
+        else
+            open(Page::Play);
         return;
     }
-    auto& p=r.staff[guest];
-    if(page==Page::Testimony){
-        if(choice||p.helped){open(Page::Profile);return;}
-        bool ok=guest==1?r.survivor:guest==2?(r.tools&1):guest==3?r.pump:guest==4?(r.tools&4):(r.finds&8);
-        if(!ok){notify(tr(L"尚未完成心愿",L"Favour still open."));return;}
-        p.helped=1;p.trust=std::min(100,p.trust+20);r.trust+=2;r.scrap+=2;
-        for(int j=1;j<=5;j++)bond(guest,j,2);
-        open(Page::Profile);notify(tr(L"心愿完成 · 全员关系改善，零件 +2",L"Favour fulfilled. Bonds improved. Parts +2."));return;
+    auto &p = r.staff[guest];
+    if (page == Page::Testimony) {
+        if (choice || p.helped) {
+            open(Page::Profile);
+            return;
+        }
+        bool ok = guest == 1   ? r.survivor
+                  : guest == 2 ? (r.finds & 1)
+                  : guest == 3 ? r.pump
+                  : guest == 4 ? (r.tools & 4)
+                               : (r.finds & 8);
+        if (!ok) {
+            notify(tr(L"尚未完成心愿", L"Favour still open."));
+            return;
+        }
+        p.helped = 1;
+        p.trust = std::min(100, p.trust + 20);
+        r.trust += 2;
+        r.scrap += 2;
+        for (int j = 1; j <= 5; j++)
+            bond(guest, j, 2);
+        open(Page::Profile);
+        notify(tr(L"心愿完成 · 全员关系改善，零件 +2", L"Favour fulfilled. Bonds improved. Parts +2."));
+        return;
     }
-    if(choice<4){
-        if(choice!=Rest&&(!working(guest,p.duty))){notify(tr(L"需要休息、治疗或进食",L"Needs rest, treatment or food."));return;}
-        if(choice==Scout)for(int i=1;i<=5;i++)if(aboard(i)&&r.staff[i].duty==Scout)r.staff[i].duty=Profession;
-        p.duty=choice;sound(Cue::Bell);return;
+    if (choice < 4) {
+        if (choice != Rest && (!working(guest, p.duty))) {
+            notify(tr(L"需要休息、治疗或进食", L"Needs rest, treatment or food."));
+            return;
+        }
+        if (choice == Scout)
+            for (int i = 1; i <= 5; i++)
+                if (aboard(i) && r.staff[i].duty == Scout)
+                    r.staff[i].duty = Profession;
+        p.duty = choice;
+        sound(Cue::Bell);
+        return;
     }
-    if(choice==6){open(Page::Testimony);return;}
-    if(choice==7){open(Page::Manifest);return;}
-    if(choice==4&&r.food>0&&(p.hunger||p.trust<100)){
-        --r.food;p.hunger=std::max(0,p.hunger-50);p.trust=std::min(100,p.trust+10);
-        for(int j=1;j<=5;j++)if(r.staff[j].hunger>=50)bond(guest,j,-1);
-    }else if(choice==5&&r.kits>0&&p.health<100){--r.kits;p.health=std::min(100,p.health+55);}
-    else notify(tr(L"资源不足或目前无需照料",L"Not needed or insufficient supplies."));
+    if (choice == 6) {
+        open(Page::Testimony);
+        return;
+    }
+    if (choice == 7) {
+        open(Page::Manifest);
+        return;
+    }
+    if (choice == 4 && r.food > 0 && (p.hunger || p.trust < 100)) {
+        --r.food;
+        p.hunger = std::max(0, p.hunger - 50);
+        p.trust = std::min(100, p.trust + 10);
+        for (int j = 1; j <= 5; j++)
+            if (r.staff[j].hunger >= 50)
+                bond(guest, j, -1);
+    } else if (choice == 5 && r.kits > 0 && p.health < 100) {
+        --r.kits;
+        p.health = std::min(100, p.health + 55);
+    } else
+        notify(tr(L"资源不足或目前无需照料", L"Not needed or insufficient supplies."));
 }
-}
+} // namespace rail

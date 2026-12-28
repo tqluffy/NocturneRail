@@ -2,14 +2,18 @@
 #include "story.hpp"
 namespace rail {
 std::vector<Str> Game::rows() const {
-    if(page>=Page::Fleet&&page<=Page::Depot)return fleetRows();
-    if(page==Page::Profile||page==Page::Testimony||page==Page::Manifest)return crewRows();
+    if (page >= Page::Fleet && page <= Page::Depot)
+        return fleetRows();
+    if (page == Page::Profile || page == Page::Testimony || page == Page::Manifest)
+        return crewRows();
     auto back = tr(L"返回", L"Back");
     auto on = [this](int v) { return Str(v ? tr(L"开", L"On") : tr(L"关", L"Off")); };
     std::vector<Str> rows;
     switch (page) {
-    case Page::Salvage:return {tr(L"继续探索",L"Continue exploring")};
-    case Page::Sidings:return {branchName(1),branchName(2),branchName(3),back};
+    case Page::Salvage:
+        return {tr(L"继续探索", L"Continue exploring")};
+    case Page::Sidings:
+        return {branchName(1), branchName(2), branchName(3), back};
     case Page::Title:
         return {tr(L"开始行程", L"Play"), tr(L"终点档案", L"Archives"), tr(L"设置", L"Settings"),
                 tr(L"关于作者", L"About"), tr(L"退出", L"Quit")};
@@ -53,7 +57,9 @@ std::vector<Str> Game::rows() const {
                 tr(L"加装护甲   /   3 零件      Lv.", L"Armour   /   3 parts     Lv.") + to_wstring(r.armor),
                 tr(L"物资交换", L"Barter"),
                 tr(L"改造车厢", L"Retrofit cars"),
-                r.tools&1?tr(L"攀爬绳   /   已装备",L"Climbing rope equipped"):tr(L"编制攀爬绳   /   3 零件",L"Make rope   /   3 parts"),back};
+                r.tools & 1 ? tr(L"攀爬绳   /   已装备", L"Climbing rope equipped")
+                            : tr(L"编制攀爬绳   /   3 零件", L"Make rope   /   3 parts"),
+                back};
     case Page::Retrofit: {
         const Text items[] = {{L"动力车   辅助发电机   /   4", L"Power   Auxiliary generator   /   4"},
                               {L"客车   菌床每站 +2 粮   /   4", L"Coach   Fungi +2 food per stop   /   4"},
@@ -73,13 +79,15 @@ std::vector<Str> Game::rows() const {
                 back};
     case Page::Power:
         return {tr(L"照明    ", L"Lights    ") + on(r.lights), tr(L"暖气    ", L"Heat    ") + on(r.heater),
-                tr(L"更换电池 +45   /   1 零件", L"Replace cell +45   /   1 part"),tr(L"列车编组",L"Formation"), back};
+                tr(L"更换电池 +45   /   1 零件", L"Replace cell +45   /   1 part"),
+                tr(L"列车编组", L"Formation"), back};
     case Page::Note:
     case Page::Review:
         return {back};
     case Page::Inquiry:
         return {tr(L"隔离 A", L"Isolate A"), tr(L"隔离 B", L"Isolate B"), tr(L"暂时信任两人", L"Let both stay"),
-                tr(L"调取热敏验票记录", L"Inspect thermal ticket log"),tr(L"询问乘客",L"Interview passengers")};
+                tr(L"调取热敏验票记录", L"Inspect thermal ticket log"),
+                tr(L"询问乘客", L"Interview passengers")};
     case Page::Evidence:
         return {tr(L"返回查票", L"Compare tickets")};
     case Page::Recruit:
@@ -98,7 +106,7 @@ std::vector<Str> Game::rows() const {
         return {back};
     case Page::Journal:
         return {tr(L"翻阅站点记录    <  > ", L"Browse records    <  >"), tr(L"核对乘客", L"Check manifest"),
-                tr(L"行囊和装备", L"Inventory"), tr(L"列车编组与供电",L"Train & circuits"), back};
+                tr(L"行囊和装备", L"Inventory"), tr(L"列车编组与供电", L"Train & circuits"), back};
     case Page::Pause:
         return {tr(L"继续", L"Resume"), tr(L"保存行程", L"Save journey"), tr(L"设置", L"Settings"),
                 tr(L"返回标题", L"Return to title")};
@@ -137,6 +145,12 @@ std::vector<Str> Game::rows() const {
         rows.push_back(back);
         return rows;
     case Page::Incident:
+        if (r.event == 6)
+            return {tr(L"共享热饭，结伴巡查   /   2 粮", L"Share supper and patrol together   /   2 food"),
+                    person(member(0)) +
+                        tr(L" 独自守门   /   疲劳 +24", L" stands watch alone   /   Fatigue +24"),
+                    tr(L"广播回放录音   /   12 电，需驾驶室供电",
+                       L"Replay the call   /   12 charge and a live cab")};
         if (r.event == 2)
             return {tr(L"更换保险丝   /   零件 -1", L"Replace fuse   /   1 part"),
                     tr(L"切断照明   /   电量 -18", L"Kill lights   /   Cell -18")};

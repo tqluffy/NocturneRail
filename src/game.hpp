@@ -67,7 +67,14 @@ enum class Page {
     Relay,
     Relic,
     Bag,
-    Medals, Fleet, CarControl, Depot, Profile, Testimony, Salvage, Sidings
+    Medals,
+    Fleet,
+    CarControl,
+    Depot,
+    Profile,
+    Testimony,
+    Salvage,
+    Sidings
 };
 enum class Cue {
     None,
@@ -101,7 +108,17 @@ enum class Spot {
     Return,
     West,
     East,
-    Core, Smoke, Service, Tunnel, ExitTunnel, Winch, Locker, Valve, Breaker, Rescue
+    Core,
+    Smoke,
+    Service,
+    Tunnel,
+    ExitTunnel,
+    Winch,
+    Locker,
+    Valve,
+    Breaker,
+    Rescue,
+    Talk
 };
 enum Mode { Story, Hard, Endless, Challenge };
 struct Settings {
@@ -142,17 +159,17 @@ struct RunV1 {
 enum Car { Engine, Works, Coach, Cab, Clinic, Kitchen, Bunk, Cars };
 enum Duty { Profession, Watch, Scout, Rest };
 struct Passenger {
-    int duty=Profession, health=100, fatigue=0, hunger=0, trust=55, helped=0;
-    float x=655;
+    int duty = Profession, health = 100, fatigue = 0, hunger = 0, trust = 55, helped = 0;
+    float x = 655;
 };
-struct Run:RunV1 {
-    int count=4;
-    int order[Cars]={Engine,Works,Coach,Cab,-1,-1,-1};
-    int condition[Cars]={100,100,100,100,100,100,100};
-    int offline=0, fire=-1, blaze=0, tripped=0;
+struct Run : RunV1 {
+    int count = 4;
+    int order[Cars] = {Engine, Works, Coach, Cab, -1, -1, -1};
+    int condition[Cars] = {100, 100, 100, 100, 100, 100, 100};
+    int offline = 0, fire = -1, blaze = 0, tripped = 0;
     Passenger staff[6]{};
     int bonds[6][6]{};
-    int tools=0, finds=0, wall=0, pump=0, mineSwitch=0, survivor=0;
+    int tools = 0, finds = 0, wall = 0, pump = 0, mineSwitch = 0, survivor = 0;
 };
 struct Platform {
     int x, y, w;
@@ -191,44 +208,51 @@ struct Game {
         page = p;
         choice = row;
     }
-    int selected=0,guest=1,branch=0,air=1200,climb=0,swim=0;
-    int phase=0,storyBeat=0;
-    Str branchGoal()const;
-    Str branchName(int id)const;
-    Str discovery()const;
+    int selected = 0, guest = 1, branch = 0, air = 1200, climb = 0, swim = 0;
+    int phase = 0, storyBeat = 0;
+    bool emergency = false;
+    float grade() const;
+    float braking() const;
+    int brakingMeters() const;
+    Str shiftReport() const;
+    void argument(int option);
+    Str branchGoal() const;
+    Str branchName(int id) const;
+    Str discovery() const;
     void enterBranch(int id);
     void leaveBranch();
-    Spot branchSpot()const;
+    Spot branchSpot() const;
     void sideStep(Input in);
     void branchUse();
-    int carIndex(int id)const;
-    int carX(int id)const;
-    int carAt(float x)const;
-    int limit()const{return r.outside?1012:carX(Cab)+182;}
-    int cameraMax()const{return limit()-602;}
-    bool online(int id)const;
-    bool adjacent(int a,int b)const;
-    int tonnes()const;
-    float balance()const;
+    int carIndex(int id) const;
+    int carX(int id) const;
+    int carAt(float x) const;
+    int limit() const { return r.outside ? 1012 : carX(Cab) + 182; }
+    int cameraMax() const { return limit() - 602; }
+    bool online(int id) const;
+    bool adjacent(int a, int b) const;
+    int tonnes() const;
+    float balance() const;
     void fireStep();
     void extinguish(int by);
-    Str carName(int id)const;
-    Str fleetBody()const;
-    std::vector<Str> fleetRows()const;
+    Str carName(int id) const;
+    Str fleetBody() const;
+    std::vector<Str> fleetRows() const;
     void fleetAction();
     void openFleet();
     void cardAction();
-    int member(int row)const;
-    bool aboard(int id)const{return (r.crew&(1<<id))!=0;}
-    bool working(int id,int duty=Profession)const;
-    int post(int id)const;
+    int member(int row) const;
+    int nearestGuest() const;
+    bool aboard(int id) const { return (r.crew & (1 << id)) != 0; }
+    bool working(int id, int duty = Profession) const;
+    int post(int id) const;
     void duties();
     void settle();
-    void bond(int a,int b,int delta);
-    Str crewBody()const;
-    std::vector<Str> crewRows()const;
-    Str dutyName(int d)const;
-    int helper(int duty)const;
+    void bond(int a, int b, int delta);
+    Str crewBody() const;
+    std::vector<Str> crewRows() const;
+    Str dutyName(int d) const;
+    int helper(int duty) const;
     void tick(Input in);
     void action(int delta = 0);
     void start();
@@ -254,7 +278,7 @@ struct Game {
     int height(int x) const;
     int cacheX() const { return 172 + int(mix(r.seed + r.station) % 64); }
     int noteX() const;
-    int doorX() const { return carX(Coach)+180; }
+    int doorX() const { return carX(Coach) + 180; }
     int bossLamp() const { return r.boss > 3 ? 470 : 816; }
     int bossPeriod() const { return r.boss > 3 ? 340 : 255; }
     bool activeBoss() const { return r.station == 6 && r.outside && r.boss > 0; }

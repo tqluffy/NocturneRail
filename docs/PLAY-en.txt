@@ -1,4 +1,4 @@
-NOCTURNE RAIL    v0.1.0    Development build
+NOCTURNE RAIL    v0.1.1    Development build
 Created by 风风风风风子    support@zhtianqi.cn
 
 The sun has vanished.
@@ -26,3 +26,11 @@ Controls
 Files
   Checkpoints are written on accepting the wire, arriving and boarding. Three journey files share achievements and endings.
   Saves are in %LOCALAPPDATA%\NocturneRail. Use NocturneRail.exe --portable for a saves folder next to the game. Files are separate. Back up progress before changing builds.
+
+v0.1.1    Night shift and sidings
+
+  Tab → Train & circuits. Couple extra cars at the rear when stopped. Select a car to inspect it, move it, repair damage or disconnect power. The cab stays at the front. Keep the infirmary by the coach, the galley by the power car and the sleeper away from the engine. More mass means more fuel and a longer stop.
+  Press Space in motion to brake hard. Throttle up after stopping. Hard braking and fast arrivals wear the wheels. Downshift before prolonged high gear starts a fire. Press E inside the burning car or cut its circuit from the log. Repair and reconnect isolated cars.
+  Tab → Check manifest, then Interview passengers if a duplicate remains. You can also speak with E near a passenger. Assign specialist work, fire watch, field escort or rest. Serve meals, treat injuries and talk about personal favours. Return to the conversation to complete a favour. F5 aboard a stopped train saves assignments.
+  After throwing the points keep going right to the blue maintenance entrance. W climbs ladders and ropes, left or right lets go. J breaks timbers. W surfaces for air and S dives. M retreats to the platform, then M boards and saves. Dispatch Zero provides a return route to earlier sidings.
+  Version 0.1.0 checkpoints load directly. Saving upgrades the journey file. Keep a separate copy if you plan to use the older build again.
