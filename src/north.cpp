@@ -2,8 +2,10 @@
 #include "story.hpp"
 namespace rail {
 int Game::routes() const {
-    return r.mode == Endless || r.step < 2 || r.station == 3 || r.station == 4 || r.station == 7 ||
-                   r.station == 5 || r.station == Fort
+    if (r.mode != Endless && (r.station == 3 || r.station == 4))
+        return 3;
+    return r.station == 8 || r.station == Salt || r.mode == Endless || r.step < 2 || r.station == 3 ||
+                   r.station == 4 || r.station == 7 || r.station == 5 || r.station == Fort
                ? 2
                : 1;
 }

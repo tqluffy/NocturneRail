@@ -13,6 +13,10 @@ Str Game::person(int i) const {
 }
 int Game::next(int row) const {
     if (r.mode == Endless) {
+        if (r.station == Salt && !row)
+            return Fair;
+        if (r.step % 4 == 2 && row && r.station != Salt)
+            return Salt;
         if (r.station == Fort && !row)
             return Institute;
         if (r.step % 4 == 3 && row && r.station != Fort)
@@ -30,10 +34,14 @@ int Game::next(int row) const {
     if (r.step == 1)
         return 3 + row;
     if (r.station == 3 || r.station == 4)
-        return row ? 7 : 5;
+        return row == 2 ? Salt : row ? 7 : 5;
     if (r.station == 7)
         return row ? 5 : 8;
     if (r.station == 8)
+        return row ? Salt : 5;
+    if (r.station == Salt)
+        return row ? 5 : Fair;
+    if (r.station == Fair)
         return 5;
     if (r.station == 5 && row)
         return Fort;
@@ -43,6 +51,9 @@ int Game::next(int row) const {
 }
 void Game::start() {
     r = Run{};
+    shadeX = 0;
+    glare = claws = 0;
+    sand = {};
     lab = {};
     combat = {};
     guide = 1080;
@@ -92,11 +103,13 @@ void Game::embark(int id) {
                   ? 1
                   : (r.step == 0 ? 0 : 2 + int(mix(r.seed + 31 * r.step) % 4));
     // The fort's power surge is this leg's incident. Keep the aisle playable during repairs.
-    if (id == Fort)
+    if (id == Fort || id == Salt || id == Fair)
         r.event = 0;
+    if (id == Fair)
+        r.event = 8;
     if (id == 8)
         r.event = crewCount() ? 7 : 0;
-    if (r.step == 2 && crewCount() >= 2)
+    if (id != Salt && r.step == 2 && crewCount() >= 2)
         r.event = 6;
     if (r.station == 7 && id != 8 && r.contract > 0) {
         r.contract = -1;
@@ -237,9 +250,13 @@ void Game::travel(Input in) {
     r.heat = clampf(r.heat + (r.throttle == 3 ? (adjacent(Engine, Works) && online(Works) ? 6.f : 8.f) : -4.f) *
                                  Step,
                     0, 100);
+    if ((r.dest == Salt || r.dest == Fair) && r.speed > 40)
+        r.heat = std::min(100.f, r.heat + Step * (working(Guide) ? 4.f : 7.f));
     cool();
     fireStep();
     circuits();
+    if (shadeX > 0)
+        stowaway();
     r.power = clampf(r.power + balance() * Step, 0, 100);
     if (r.power == 0 && (r.lights || r.heater)) {
         r.lights = 0;
@@ -284,8 +301,18 @@ void Game::arrive() {
         r.condition[Cab] = std::max(0, r.condition[Cab] - ir(r.speed * .1f));
     }
     emergency = false;
+    if (shadeX > 0) {
+        r.integrity -= 9;
+        r.power = std::max(0.f, r.power - 18);
+        --r.trust;
+        shadeX = 0;
+    }
     r.km += stops[r.dest].km;
     r.station = r.dest;
+    if (r.station == Salt)
+        r.valves = 0;
+    if (r.station == Fair)
+        r.bands = 0;
     if (r.station == Fort) {
         r.sentryOff = r.pass = r.alert = r.armory = 0;
     }
@@ -367,6 +394,8 @@ void Game::finish(int option) {
         id = 3;
     if (option == 4 && trueSignal())
         id = 6;
+    if (option == 5 && beacon())
+        id = 7;
     if (id == 5 || id == 6)
         medal(5);
     r.ending = id;
@@ -545,6 +574,12 @@ void Game::tick(Input in) {
     }
     if (r.outside)
         combatStep(in);
+    if (r.outside && southern()) {
+        desertStep(in);
+        if (!r.hp)
+            open(Page::Loss);
+        return;
+    }
     Input walking = in;
     if (r.driving)
         walking.press &= ~Jump;

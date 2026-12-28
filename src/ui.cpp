@@ -6,8 +6,12 @@ Layout layout(const Game &g) {
     int n = int(g.rows().size());
     if (g.page == Page::Fleet && n >= 10)
         return {39, 109, 389, n > 12 ? 14 : 16, n};
+    if (g.page == Page::Manifest && n >= 9)
+        return {39, 129, 386, 16, n};
     if (g.page == Page::Journal)
         return {39, 174, 386, 17, n};
+    if (g.page == Page::Route && n == 4)
+        return {39, 202, 404, 26, n};
     if (g.page == Page::Title)
         return {43, 156, 153, 28, n};
     if (g.page == Page::Depot)
@@ -41,7 +45,10 @@ static bool exterior(const Game &g) {
 static void backdrop(Canvas &c, const Game &g, float t) {
     auto p = g.page;
     if ((p == Page::Ending || p == Page::Review || p == Page::Survivors || p == Page::Epilogue) &&
-        ((p == Page::Review ? g.review : g.r.ending) == 6)) {
+        (p == Page::Review ? g.review : g.r.ending) == 7)
+        desertEnding(c, g, t);
+    else if ((p == Page::Ending || p == Page::Review || p == Page::Survivors || p == Page::Epilogue) &&
+             ((p == Page::Review ? g.review : g.r.ending) == 6)) {
         sunrise(c, g, t);
     } else if (exterior(g))
         cover(c, t, g.cfg.en != 0, p == Page::Title);
@@ -120,7 +127,7 @@ static void route(Canvas &c, const Game &g, float t, int n) {
     node(c, 56, y0, true, t, Ice);
     for (int i = 0; i < count; i++) {
         bool hot = i == g.choice;
-        int y = count == 1 ? y0 : 133 + 40 * i;
+        int y = count == 1 ? y0 : count == 3 ? 124 + 28 * i : 133 + 40 * i;
         Ink col = hot ? warm : mist;
         c.line(108, y0, 143, y, col, hot ? 245 : 124);
         c.line(143, y, 202, y, col, hot ? 245 : 124);
@@ -136,11 +143,13 @@ static void record(Canvas &c, const Game &g, float t) {
                           {L"剪票钳   /   击败检票机", L"Clippers   /   Defeat the Inspector"},
                           {L"交班   /   剪断旁路", L"Relief shift   /   Cut the bypass"},
                           {L"盲点   /   无伤通过哨塔", L"Blind spot   /   Clear tower unharmed"},
-                          {L"同一秒   /   击败守秒者", L"One second   /   Defeat the Keeper"}};
-    for (int j = 0; j < 8; j++) {
+                          {L"同一秒   /   击败守秒者", L"One second   /   Defeat the Keeper"},
+                          {L"守听   /   接通九号舱", L"Listening   /   Contact car nine"},
+                          {L"谢幕   /   解开三道金扣", L"Curtain call   /   Release all locks"}};
+    for (int j = 0; j < 10; j++) {
         bool got = g.hist.medals & (1 << j);
-        node(c, 55, 107 + j * 19, got, t);
-        type(c, 72, 99 + j * 19, g.tr(goals[j]), got ? warm : mist, 14);
+        node(c, 55, 107 + j * 15, got, t);
+        type(c, 72, 99 + j * 15, g.tr(goals[j]), got ? warm : mist, 14);
     }
 }
 static void inventory(Canvas &c, const Game &g) {
@@ -168,6 +177,8 @@ static void inventory(Canvas &c, const Game &g) {
         gear += g.tr(L"   呼吸器", L"   Respirator");
     if (r.tools & 4)
         gear += g.tr(L"   发电芯", L"   Rotor");
+    if (r.paradeReward)
+        gear += g.tr(L"   安全索", L"   Safety cable");
     type(c, 48, 235, gear, mist, 12);
 }
 static void notes(Canvas &c, const Game &g, float t, Layout l) {

@@ -16,6 +16,8 @@ void Game::cool() {
     }
 }
 void Game::replenish() {
+    if (working(Guide))
+        r.water = std::min(9, r.water + 1);
     if (online(Still)) {
         int yield = adjacent(Still, Engine) ? 3 : 2;
         r.water = std::min(9, r.water + yield);
@@ -107,7 +109,7 @@ void Game::serviceAction(int delta) {
                 sound(Cue::Whisper);
             }
         } else if (i == 3) {
-            if (r.outside || !online(Radio) || r.power < 6 || r.forecast || r.hazard && r.driving) {
+            if (r.outside || !online(Radio) || r.power < 6 || r.forecast || (r.hazard && r.driving)) {
                 fail();
                 return;
             }
@@ -188,8 +190,8 @@ void servicePanel(Canvas &c, const Game &g, float t) {
     int x = 405, y = 119;
     haze(c, 494, 94, 92, 70, 66, 209);
     c.micro(x, 55, "CH", mist);
-    c.micro(x + 27, 48, (std::string(g.r.dial < 10 ? "0" : "") + std::to_string(g.r.dial)).c_str(), warm,
-            Align::Left, 2, 4);
+    type(c, x + 25, 43, (Str(g.r.dial < 10 ? L"0" : L"") + to_wstring(g.r.dial)), warm, 25, Align::Left, 255,
+         3);
     c.h(x, y, 180, 0x56747a);
     for (int j = 0; j < 180; j++) {
         int offset = ir(13 * sin(j * .16f + t * 7));
@@ -239,6 +241,73 @@ void serviceCar(Canvas &c, int x, int car, const Game &g, float t) {
             if (active)
                 c.glow(u + 20, 239, 33, Teal, 95);
         }
+    }
+}
+} // namespace rail
+namespace rail {
+void Game::convoyCall(int option) {
+    if (option == 2) {
+        if (!receiver() && !working(Guide)) {
+            notify(tr(L"需要在岗向导、报务员或通电的通讯车", L"Needs a guide, operator or live radio car."));
+            return;
+        }
+        option = r.rescued ? 1 : 0;
+    }
+    open(Page::Play);
+    if (!option && r.rescued) {
+        shadeX = std::max(44.f, r.p.x - 252);
+        glare = claws = 0;
+        if (abs(shadeX - r.p.x) < 100)
+            shadeX = r.p.x + 207;
+        notify(tr(L"门外没有人，地上却多了六道影子。用手电照住它们！",
+                  L"An empty doorway. Six shadows. Hold your torch on them!"),
+               396);
+        sound(Cue::Whisper);
+        return;
+    }
+    if (option && !r.rescued) {
+        --r.trust;
+        notify(tr(L"信号越来越弱，直到消失。信任 -1", L"The signal dwindles to silence. Trust -1."));
+        return;
+    }
+    r.trust++;
+    if (!r.rescued) {
+        r.rescued = 1;
+        r.fuel = std::max(0.f, r.fuel - 5);
+        notify(tr(L"停车接应六人，安全送至下一处避险所。燃油 -5",
+                  L"Six people reached the next shelter. Fuel -5."),
+               380);
+    } else
+        notify(tr(L"门外的声音开始重复上一句。你没有开门。",
+                  L"The voice repeats its last sentence. The door stays shut."),
+               380);
+}
+void Game::stowaway() {
+    float delta = r.p.x - shadeX;
+    bool lit = r.lamp && abs(delta) < 143 && delta * r.p.face <= 12 && r.p.y >= 232;
+    if (lit)
+        ++glare;
+    else
+        glare = std::max(0, glare - 1);
+    int car = carAt(shadeX);
+    float v = lit ? 0.f : r.lights && online(car) ? .74f : 1.05f;
+    if (abs(delta) > 24)
+        shadeX += clampf(delta, -v, v);
+    if (!lit && abs(delta) < 35) {
+        if (++claws >= 112) {
+            injure(12);
+            claws = 0;
+            r.power = std::max(0.f, r.power - 4);
+        }
+    } else
+        claws = 0;
+    if (glare >= 180) {
+        shadeX = 0;
+        r.trust++;
+        r.scrap += 2;
+        sound(Cue::Chime);
+        notify(tr(L"六道影子收拢成一把生锈的钥匙。零件 +2", L"Six shadows fold into a rusty key. Parts +2."),
+               312);
     }
 }
 } // namespace rail

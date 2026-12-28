@@ -25,6 +25,20 @@ Str Game::prompt() const {
         return tr(L"听门后的声音", L"Listen at hatch");
     case Spot::Link:
         return tr(L"修复中段电缆", L"Repair power bus");
+    case Spot::Fill:
+        return tr(L"打开水泵", L"Open pump");
+    case Spot::Aerial:
+        return tr(L"调度电台", L"Dispatch radio");
+    case Spot::Refuge:
+        return tr(L"接应失联车队", L"Help convoy");
+    case Spot::SouthExit:
+        return tr(L"放行列车", L"Clear line");
+    case Spot::Ride:
+        return tr(L"登上吊舱", L"Board gondola");
+    case Spot::Unhook:
+        return tr(L"解开金扣", L"Release lock");
+    case Spot::Ticket:
+        return r.linked ? tr(L"打开九号舱", L"Open cabin nine") : tr(L"搜索救援频道", L"Find the signal");
     case Spot::Radar:
         return tr(L"关闭哨塔", L"Disable tower");
     case Spot::GunBox:
@@ -113,6 +127,8 @@ Str Game::objective() const {
                    ? label(Map) + tr(L" 下车搜寻   ·   日志可管理车厢", L" disembark  /  Manage cars via log")
                    : label(Map) + tr(L" 选线  ·  ", L" routes   ") + label(Left) + L"/" + label(Right) +
                          tr(L" 移动   ·   日志可管理车厢", L" move  /  Manage cars via log");
+    if (southern())
+        return desertGoal();
     if (east())
         return eastGoal();
     if (northern())
@@ -211,6 +227,8 @@ Str Game::title() const {
     case Page::Review:
         return tr(endings[review]);
     case Page::Incident:
+        if (r.event == 8)
+            return tr(L"重复的求救", L"A repeated distress call");
         if (r.event == 6)
             return tr(L"夜班争执", L"Night shift dispute");
         return tr(L"车内异响", L"A sound aboard");
@@ -260,6 +278,9 @@ Str Game::body() const {
                   L"Eastbound line restored. Daylight at the terminus. Bring as many as you can. Never stop at "
                   L"a nameless station.");
     case Page::Route:
+        if (r.station == Salt || r.station == 8 || r.station == 3 || r.station == 4)
+            return tr(L"盐海热风会使引擎过热，建议开启自动喷淋。",
+                      L"Hot desert winds. Arm auto flush for the salt line.");
         if (r.station == 5)
             return tr(L"去灰隼驻地要经过漏电区。检查编组，准备两份零件或派电工值班。",
                       L"Power surges on the fort line. Keep two parts or assign an electrician.");
@@ -273,6 +294,13 @@ Str Game::body() const {
                tr(L" km    选线后自动发车。手动调速可改变油耗与磨损。",
                   L" km   Choose a line to depart. Manual speed affects fuel and wear.");
     case Page::Arrival:
+        if (r.station == Salt)
+            return tr(L"先开地面水泵，攀上西侧高台读值守簿。靠近蓝色挡板能挡风。",
+                      L"Start the ground pump. Read the log on the upper deck. Blue panels break the wind.");
+        if (r.station == Fair)
+            return tr(
+                L"摩天轮在无人时还会转。西侧检修单写着松开钢索的次序。注意报幕人的红色标记。",
+                L"The empty wheel turns. The west deck holds the lock order. Watch the Announcer's red marks.");
         if (r.station == Fort)
             return tr(L"探照灯追踪移动和亮光。向右投出诱光弹，或熄灯慢行。高处的总闸能关闭警戒。",
                       L"The tower tracks movement and light. Throw a flare or walk slowly in darkness. Cut "
@@ -317,6 +345,8 @@ Str Game::body() const {
     case Page::Recruit:
         return Str(tr(stops[r.station].line)) + tr(L"   每站消耗 1 口粮。", L"   Costs one ration per stop.");
     case Page::Note:
+        if (r.station == Salt)
+            return Str(tr(stops[Salt].record)) + tr(L"    个位  ", L"    Units  ") + to_wstring(channel() % 10);
         return tr(stops[r.station].record);
     case Page::Relay:
         return tr(L"程音的铅笔字：让三盏灯同时亮起。每扳一次，与之相连的灯都会改变状态。",
@@ -366,6 +396,12 @@ Str Game::body() const {
                tr(L" 站    记录 ", L" stops    Records ") + num(std::popcount(hist.notes)) +
                tr(L"    击退 ", L"    Kills ") + num(hist.kills);
     case Page::Incident:
+        if (r.event == 8)
+            return Str(tr(L"「水塔下有六个人，请开门。」电台里有风声。",
+                          L"“Six of us at the water tower. Open up.” Wind fills the radio. ")) +
+                   (r.rescued ? tr(L"值班簿上记着六人已经进了避险所。",
+                                   L"The log says six people already reached shelter.")
+                              : tr(L"值班簿的避险所签收栏依旧空白。", L"The shelter has signed for no one."));
         if (r.event == 6) {
             int a = member(0), b = member(1);
             return person(a) + tr(L" 听见尾车有人讨水。", L" hears a voice begging for water in the rear. ") +

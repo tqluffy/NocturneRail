@@ -283,6 +283,10 @@ void Game::action(int delta) {
         open(Page::Play);
         break;
     case Page::Incident:
+        if (r.event == 8) {
+            convoyCall(i);
+            break;
+        }
         if (r.event == 6) {
             argument(i);
             break;
@@ -432,6 +436,14 @@ void Game::action(int delta) {
             open(Page::Title);
         break;
     case Page::Terminal:
+        if (r.ticket && i == returnOption()) {
+            if (beacon())
+                finish(5);
+            else
+                notify(tr(L"需救下车队、完成沙霁和罗絮的心愿，并排除重影",
+                          L"Rescue the convoy, fulfil both favours and clear all echoes."));
+            break;
+        }
         if (i == 4 && !trueSignal()) {
             notify(tr(L"需温鹭、苏芒完成心愿，找齐两站记录并排除重影",
                       L"Both favours, both records and no echoes required."));

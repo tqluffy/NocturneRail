@@ -1,7 +1,8 @@
 #include "art.hpp"
 namespace rail {
 void actor(Canvas &c, int x, int y, int f, float walk, int role, int pose, float t) {
-    const Ink coats[] = {0xc25b2d, 0xb2c3bc, 0x39758a, 0x8b9355, 0x7380a6, 0xa2545a, 0x78897b, 0x8097b7};
+    const Ink coats[] = {0xc25b2d, 0xb2c3bc, 0x39758a, 0x8b9355, 0x7380a6,
+                         0xa2545a, 0x78897b, 0x8097b7, 0xd2aa58, 0xab5978};
     Ink coat = coats[role], edge = 0x080f1d, skin = role ? 0xd29a74 : 0xf2b27b;
     auto b = [&](int a, int u, int w, int h, Ink color) {
         c.rect(x + (f > 0 ? a : 1 - a - w), y + u, w, h, color);
@@ -42,6 +43,19 @@ void actor(Canvas &c, int x, int y, int f, float walk, int role, int pose, float
     int step = ir(walk * 4);
     for (int s : {-1, 1}) {
         int k = s * step, foot = abs(step) > 1 && s == 1 ? 2 : 0;
+        if (role == Guide) {
+            b(-7, -39, 14, 4, 0xdab974);
+            b(-7, -35, 3, 9, 0xb7874a);
+            b(-9, -28, 17, 3, 0xf3d39c);
+            b(-16 + step, -25, 11 - step, 2, 0xce8054);
+        } else if (role == Rigger) {
+            b(-6, -41, 11, 4, 0x873652);
+            b(-8, -38, 16, 3, 0xd18171);
+            b(1, -36, 6, 3, 0x3f4553);
+            b(3, -36, 3, 2, 0xc6c5ad);
+            b(-5, -16, 10, 2, 0xc78f55);
+            c.ring(x - f * 9, y - 11, 4, 6, 0xeac282);
+        }
         if (pose == 3) {
             k = s * 5;
             foot = 3 + ir(3 * s * sin(t * 10));
@@ -78,6 +92,19 @@ void actor(Canvas &c, int x, int y, int f, float walk, int role, int pose, float
         b(-1, -39, 2, 4, Blood);
     b(-7, -27, 13, 3, role ? 0x495874 : 0xf6ac48);
     b(-14 + step, -26, 9 - step, 2, role ? 0x395368 : 0xb43d2b);
+    if (role == Guide) {
+        b(-7, -39, 14, 4, 0xdab974);
+        b(-7, -35, 3, 9, 0xb7874a);
+        b(-9, -28, 17, 3, 0xf3d39c);
+        b(-16 + step, -25, 11 - step, 2, 0xce8054);
+    } else if (role == Rigger) {
+        b(-6, -41, 11, 4, 0x873652);
+        b(-8, -38, 16, 3, 0xd18171);
+        b(1, -36, 6, 3, 0x3f4553);
+        b(3, -36, 3, 2, 0xc6c5ad);
+        b(-5, -16, 10, 2, 0xc78f55);
+        c.ring(x - f * 9, y - 11, 4, 6, 0xeac282);
+    }
     if (pose == 3) {
         for (int k : {-1, 1}) {
             int lift = ir(5 * k * sin(t * 10));

@@ -73,8 +73,9 @@ bool valid(const fs::path &f, Run &r) {
     }
     return r.station >= 0 && r.station < StationCount && r.mode >= 0 && r.mode <= Challenge && r.step >= 0 &&
            r.hp > 0 && r.hp <= 100 && r.integrity > 0 && !r.driving && !r.outside && r.ending == -1 &&
-           r.p.x >= 36 && r.p.x <= 1012 + 255 * (r.count - 4) && !(r.crew & ~254) && r.ranged >= 0 &&
-           r.ranged <= 2 && r.pendulum >= 0 && r.pendulum <= 3;
+           r.p.x >= 36 && r.p.x <= 1012 + 255 * (r.count - 4) && !(r.crew & ~((1 << (CrewLimit + 1)) - 2)) &&
+           r.bands >= 0 && r.bands <= 3 && r.water >= 0 && r.water <= 9 && r.dial >= 0 && r.dial < 100 &&
+           r.ranged >= 0 && r.ranged <= 2 && r.pendulum >= 0 && r.pendulum <= 3;
 }
 Str file(int i) {
     return L"line" + to_wstring(i + 1) + L".sav";
@@ -118,13 +119,14 @@ bool Store::load(Game &g) {
     g.r = s;
     g.combat = {};
     g.lab = {};
-    g.combat = {};
-    g.lab = {};
+    g.sand = {};
     g.clean = false;
     g.guide = 960;
     g.branch = g.replyTicks = g.swim = g.climb = g.stunned = g.lure = g.hitDelay = g.attackTime = g.lockTime =
         g.targetX = 0;
     g.fault = -1;
+    g.shadeX = 0;
+    g.claws = g.glare = 0;
     g.emergency = false;
     g.open(s.station && !s.cleared ? Page::Arrival : Page::Play);
     g.tipFrames = 0;

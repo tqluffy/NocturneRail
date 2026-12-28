@@ -172,6 +172,14 @@ void Audio::synth(short *dest, const Game &g, bool active, int count) {
             fx += .022f * sinf(ambientPhase * Tau * 52) + .05f * thump * sinf(ambientPhase * Tau * 311);
         if (g.combat.flareTime > 0)
             fx += .017f * noise;
+        if (r.outside && r.station == Salt)
+            fx += wind * .72f + lp * (g.dusty() ? .69f : .12f);
+        if (r.outside && r.station == Fair)
+            fx += .04f * thump * sinf(ambientPhase * Tau * 191) + .035f * lp;
+        if (g.page == Page::Dispatch) {
+            float strength = 1.f - std::min(1.f, abs(g.channel() - r.dial) * .08f);
+            fx += .039f * (1 - strength) * noise + strength * thump * .082f * sinf(ambientPhase * Tau * 740);
+        }
         bg += fx * g.cfg.ambient * .1f;
         float crackle = r.fire >= 0 ? (lp * .25f + noise * .04f) * (1 - .5f * abs(firePan)) : 0;
         float l = crackle * (1 - firePan), h = crackle * (1 + firePan);

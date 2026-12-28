@@ -53,7 +53,7 @@ std::vector<Str> Game::rows() const {
         return rows;
     case Page::Arrival:
         rows = {tr(L"下车探索", L"Explore station"), tr(L"留在车内", L"Stay aboard")};
-        if (!finalStop() && !northern() && !east())
+        if (!finalStop() && !northern() && !east() && !southern())
             rows.push_back(tr(L"强行通过   /   车况 -5，信任 -1", L"Force passage   /   Hull -5, trust -1"));
         return rows;
     case Page::Shop:
@@ -152,6 +152,9 @@ std::vector<Str> Game::rows() const {
                 tr(L"剪断旁路   /   需要双重见证", L"Cut bypass   /   Two witnesses required")};
         if (r.broadcast == 1)
             rows.push_back(tr(L"发送第十三秒    /    双人见证", L"Transmit second thirteen   /   Witnesses"));
+        if (r.ticket)
+            rows.push_back(
+                tr(L"把光送往沿线电台   /   车队与九号舱", L"Power the beacons   /   Convoy and cabin nine"));
         return rows;
     case Page::Ending:
         if (r.crew | r.left | r.dead | r.lost)
@@ -165,6 +168,10 @@ std::vector<Str> Game::rows() const {
         rows.push_back(back);
         return rows;
     case Page::Incident:
+        if (r.event == 8)
+            return {tr(L"打开尾门", L"Open the rear door"),
+                    tr(L"封住尾门继续行驶", L"Bar the door and continue"),
+                    tr(L"请向导或电台核实求救", L"Ask a guide or radio operator to check")};
         if (r.event == 6)
             return {tr(L"共享热饭，结伴巡查   /   2 粮", L"Share supper and patrol together   /   2 food"),
                     person(member(0)) +

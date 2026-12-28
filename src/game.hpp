@@ -173,10 +173,11 @@ enum class Spot {
     Ticket
 };
 enum Mode { Story, Hard, Endless, Challenge };
-constexpr int Actions = 19, CrewLimit = 7, StationCount = 11, EndingCount = 7;
+constexpr int Actions = 19, CrewLimit = 9, StationCount = 13, EndingCount = 8;
+constexpr int Salt = 11, Fair = 12, Guide = 8, Rigger = 9;
 constexpr int Fort = 9, Institute = 10, Sentry = 6, Physicist = 7;
 constexpr int home(int id) {
-    return id == Sentry ? Fort : id == Physicist ? Institute : id;
+    return id == Guide ? Salt : id == Rigger ? Fair : id == Sentry ? Fort : id == Physicist ? Institute : id;
 }
 struct Settings {
     int en = 0, volume = 8, music = 6, ambient = 7, effects = 8, sync = 1, fps = 60, full = 0, snow = 2,
@@ -238,9 +239,9 @@ struct Run {
     int flares = 3, magazine = 6, ranged = 0, guns = 1;
     int sentryOff = 0, pass = 0, armory = 0, alert = 0, gate = 0, pendulum = 0, broadcast = 0, visitor = 0;
     int kite = 0;
-    int water = 2, autoFlush = 0, coolant = 0, distilled = 0;
-    int dial = 0, clues = 0, linked = 0, forecast = 0, signalGift = 0, rescued = 0;
-    int valves = 0, bands = 0, ticket = 0, sent = 0, paradeReward = 0;
+    int water = 2, autoFlush = 0, coolant = 0;
+    int dial = 0, clues = 0, linked = 0, forecast = 0, rescued = 0;
+    int valves = 0, bands = 0, ticket = 0, paradeReward = 0;
 
     int parries = 0, flawless = 1, surge = 0, cut = 0, jumper = 0, dispatchDelay = 0;
 
@@ -263,7 +264,29 @@ struct Delay {
     Body echo{};
     int clock = 0, age = 0, cycle = 0, exposed = 0, lock = 0, target = 0, flash = 0;
 };
+struct Dunes {
+    int clock = 0, car = -1, deflected = 0, attack = 0, lock = 0, lash = 0, stagger = 0, blink = 0;
+    float target = 0, level = 0;
+};
 struct Game {
+    Dunes sand;
+    bool southern() const { return r.station == Salt || r.station == Fair; }
+    bool dusty() const { return r.station == Salt && sand.clock % 600 >= 420; }
+    bool sheltered() const;
+    int cabinX(int seat) const;
+    int cabinY(int seat) const;
+    bool atLatch() const;
+    bool beacon() const;
+    int returnOption() const { return r.broadcast == 1 ? 5 : 4; }
+    Spot desertSpot() const;
+    Str desertGoal() const;
+    void desertUse();
+    void desertStep(Input in);
+
+    float shadeX = 0;
+    int glare = 0, claws = 0;
+    void convoyCall(int option);
+    void stowaway();
     int channel() const;
     bool receiver() const;
     Str serviceTitle() const;
@@ -277,7 +300,11 @@ struct Game {
     int bindRows() const { return std::min(8, Actions - 8 * bank); }
     bool east() const { return r.station == Fort || r.station == Institute; }
     int recruitId() const {
-        return r.station == Fort ? Sentry : r.station == Institute ? Physicist : r.station;
+        return r.station == Salt        ? Guide
+               : r.station == Fair      ? Rigger
+               : r.station == Fort      ? Sentry
+               : r.station == Institute ? Physicist
+                                        : r.station;
     }
     bool available(int id) const { return !((r.crew | r.lost | r.dead | r.left) & (1 << id)) && !r.refused; }
     bool guardHit(int facing, int damage);
@@ -378,6 +405,11 @@ struct Game {
     int carAt(float x) const;
     int limit() const { return r.outside ? 1012 : carX(Cab) + 182; }
     int cameraMax() const { return limit() - 602; }
+    int viewX() const {
+        if (r.outside && r.station == Fair && r.bands < 3 && r.p.x > 280)
+            return clampi(ir((r.p.x - 280) * 1.75f), 0, 260);
+        return clampi(ir(r.p.x) - 320, 0, cameraMax());
+    }
     int faultX() const { return r.cut ? carX(r.order[r.cut]) : 0; }
     bool isolated(int id) const;
     void circuits();

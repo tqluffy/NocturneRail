@@ -135,7 +135,7 @@ static void decisions() {
     g.open(Page::Transmit);
     pick(g, 1);
     expect(r.broadcast == 2 && !g.trueSignal(), "burn record");
-    r.crew = 254;
+    r.crew = (1 << (CrewLimit + 1)) - 2;
     r.notes = 0x7ff;
     for (int lang = 0; lang < 2; lang++) {
         g.cfg.en = lang;
@@ -147,7 +147,7 @@ static void decisions() {
                 auto b = layout(g);
                 WrappedText text;
                 text.append(g.body().c_str(), 14, 340);
-                expect(!text.overflow && 75 + 20 * text.count <= b.y + 5, "seven-crew bilingual menu");
+                expect(!text.overflow && 75 + 20 * text.count <= b.y + 5, "full-crew bilingual menu");
                 expect(b.y + b.n * b.spacing <= 316, "menu bottom");
             }
         }

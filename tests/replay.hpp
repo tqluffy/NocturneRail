@@ -109,6 +109,12 @@ inline int replay(Display &display, Canvas &c) {
                 shot(L"broadcast");
             if (test.page == Page::Route && test.r.station == 5)
                 shot(L"east-fork");
+            if (test.page == Page::Message)
+                shot(L"distress");
+            if (test.page == Page::Reservoir)
+                shot(L"reservoir");
+            if (test.page == Page::Recruit && test.southern())
+                shot(test.r.station == Salt ? L"guide" : L"rigger");
             if (test.page == Page::Crane)
                 shot(L"crane");
             if (test.page == Page::Coupler)
@@ -136,6 +142,8 @@ inline int replay(Display &display, Canvas &c) {
             shot(L"lift");
         if (test.page == Page::Berths && test.r.staff[1].bed >= 0)
             shot(L"assigned");
+        if (test.page == Page::Dispatch && test.r.clues == 3 && test.r.dial == test.channel())
+            shot(L"frequency");
         if (test.page == Page::Play) {
             if (!test.r.outside && !test.r.driving && test.r.station == 0) {
                 Game preview = test;
@@ -177,6 +185,22 @@ inline int replay(Display &display, Canvas &c) {
             }
             if (r.kite && r.outside && !test.branch && r.p.x > 403 && r.station == 3)
                 shot(L"kite");
+            if (test.dusty() && r.outside && r.p.x > 300)
+                shot(L"storm");
+            if (r.station == Salt && r.outside && r.p.x > 400 && r.p.y < 180)
+                shot(L"spire");
+            if (r.station == Fair && r.outside && test.sand.car >= 0) {
+                if (r.bands == 0)
+                    shot(L"wheel");
+                if (r.bands == 1 && test.atLatch())
+                    shot(L"top");
+                if (r.bands == 2 && r.p.x > 615)
+                    shot(L"announcer");
+            }
+            if (r.station == Fair && r.outside && r.bands == 3 && r.p.x > 719 && !r.ticket)
+                shot(L"ninth");
+            if (test.shadeX > 0 && test.glare >= 66)
+                shot(L"shadows");
             if (r.fire >= 0)
                 shot(L"fire");
             if (!r.outside && r.count > 4 && abs(r.p.x - test.carX(Clinic) - 125) < 8)
@@ -249,5 +273,5 @@ inline int replay(Display &display, Canvas &c) {
     report << "gpu=" << display.gpu << " frames=" << times.size() << " ticks=" << ticks
            << " mean_ms=" << sum / times.size() << " p95_ms=" << times[times.size() * 95 / 100]
            << " peak_working_set=" << mem.PeakWorkingSetSize << " ending=" << test.r.ending << "\n";
-    return test.page == Page::Ending && test.r.ending == 6 ? 0 : 4;
+    return test.page == Page::Ending && test.r.ending == 7 ? 0 : 4;
 }

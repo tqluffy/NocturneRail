@@ -63,6 +63,13 @@ void Game::linkDamage(int amount) {
         stress = stress * 3 / 4;
     r.hook[tail] = std::max(0, r.hook[tail] - stress);
     if (r.hook[tail] == 0) {
+        if (r.paradeReward) {
+            r.paradeReward = 0;
+            r.hook[tail] = 45;
+            notify(tr(L"游乐园的安全索接住了尾车", L"The park cable caught the rear car."));
+            sound(Cue::Latch);
+            return;
+        }
         fault = tail;
         sound(Cue::Brake);
         open(Page::Coupler);

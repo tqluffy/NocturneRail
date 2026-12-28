@@ -359,6 +359,126 @@ static void vaultRoute() {
     }
     check(g.trueSignal(), "second thirteen unlocked");
 }
+static void prepareSouth() {
+    tap(Log);
+    choose(3);
+    for (int n : {6, 7}) {
+        choose(g.r.count);
+        choose(n);
+        check(g.carIndex(Clinic + n) >= 0, "service car");
+    }
+    tap(Back);
+    tap(Log);
+    choose(6);
+    choose(0);
+    check(g.r.autoFlush, "auto spray");
+    tap(Back);
+    tap(Log);
+    choose(5);
+    if (g.online(Radio) && g.r.power >= 6) {
+        choose(3);
+        check(g.r.forecast, "radio protection");
+    }
+    tap(Back);
+}
+static void favour(int id) {
+    tap(Log);
+    choose(1);
+    int n = 0;
+    while (n < g.crewCount() && g.member(n) != id)
+        n++;
+    check(n < g.crewCount(), "southern passenger");
+    choose(n);
+    choose(6);
+    choose(0);
+    check(g.r.staff[id].helped, "southern favour");
+    tap(Back);
+    tap(Back);
+}
+static void saltRoute() {
+    moveTo(315, false);
+    tap();
+    check(g.r.valves & 1, "start lower pump");
+    while (g.sand.clock % 600 != 0)
+        step();
+    jumpTo(330);
+    jumpTo(402);
+    moveTo(439, false);
+    check(g.nearby() == Spot::Archive, "salt archive");
+    tap();
+    tap();
+    moveTo(488, false);
+    jumpTo(561);
+    moveTo(595, false);
+    check(g.nearby() == Spot::Fill, "upper pump");
+    tap();
+    check(g.r.valves == 3 && g.r.clues == 3, "coolant supply");
+    hold(Down, 80);
+    moveTo(690, false);
+    tap();
+    check(g.page == Page::Dispatch, "aerial");
+    for (int i = 0; i < g.channel() / 10; i++)
+        tap(Right);
+    tap(Down);
+    for (int i = 0; i < g.channel() % 10; i++)
+        tap(Right);
+    choose(2);
+    check(g.r.linked && g.page == Page::Message, "radio rescue");
+    tap();
+    moveTo(768, false);
+    tap();
+    tap();
+    check(g.aboard(Guide), "guide");
+    moveTo(850, false);
+    tap();
+    choose(0);
+    check(g.r.rescued, "convoy supplied");
+    moveTo(956, false);
+    tap();
+    tap(Map);
+    check(!g.r.outside, "salt return");
+    favour(Guide);
+}
+static void parkRoute() {
+    moveTo(279, false);
+    jumpTo(295);
+    jumpTo(373);
+    check(g.nearby() == Spot::Archive, "park log");
+    tap();
+    tap();
+    hold(Down, 55);
+    moveTo(548, false);
+    check(g.nearby() == Spot::Ride, "board gondola");
+    tap();
+    check(g.sand.car >= 0, "wheel carries player");
+    for (int b = 0; b < 3; b++) {
+        for (int n = 0; n < 1200 && !g.atLatch(); n++) {
+            if (g.sand.lock == 12)
+                tap(Guard);
+            else if (g.sand.lock)
+                step(Guard);
+            else
+                step();
+        }
+        check(g.atLatch(), "gold lock reachable");
+        tap();
+        check(g.r.bands == b + 1, "release lock");
+    }
+    hold(Down, 100);
+    moveTo(766, false);
+    tap();
+    check(g.r.ticket, "recover ticket");
+    moveTo(861, false);
+    tap();
+    tap();
+    check(g.aboard(Rigger), "rigger");
+    moveTo(967, false);
+    tap();
+    tap(Map);
+    check(!g.r.outside, "park return");
+    favour(Rigger);
+    check(g.beacon(), "beacon route");
+}
 static void journey(int branch, int end, int passengers = 1, bool extended = false) {
     g = Game{};
     ticks = 0;
@@ -367,10 +487,12 @@ static void journey(int branch, int end, int passengers = 1, bool extended = fal
     choose(2);
     tap();
     check(g.page == Page::Play, "start");
-    for (int leg = 0; leg < (extended ? 8 : 4); leg++) {
+    bool south = extended && end == 7;
+    for (int leg = 0; leg < (south ? 10 : extended ? 8 : 4); leg++) {
         tap(Map);
         check(g.page == Page::Route, "map");
-        choose(leg < 2 ? branch : (extended && (leg == 2 || leg == 5) ? 1 : 0));
+        choose(leg < 2 ? branch
+                       : (extended && (leg == 2 || g.r.station == 5 || (south && g.r.station == 8)) ? 1 : 0));
         if (extended && leg == 1)
             tap(Up);
         bool fire = false;
@@ -394,8 +516,19 @@ static void journey(int branch, int end, int passengers = 1, bool extended = fal
                 choose(3);
                 tap();
                 choose(passengers == 2 ? 2 : g.r.echo - 1);
-            } else if (g.page == Page::Incident)
-                choose(1);
+            } else if (g.page == Page::Incident) {
+                if (g.r.event == 8) {
+                    choose(0);
+                    check(g.shadeX > 0, "shadow boarding");
+                    if (!g.r.lamp)
+                        tap(Lamp);
+                    hold(Left, 10);
+                    hold(0, 295);
+                    check(g.shadeX == 0 && g.glare >= 180, "torch defence");
+                } else
+                    choose(1);
+            }
+
             else
                 step();
         }
@@ -409,6 +542,14 @@ static void journey(int branch, int end, int passengers = 1, bool extended = fal
         moveTo(g.cacheX());
         tap();
         check(g.r.looted, "crate");
+        if (g.r.station == Salt) {
+            saltRoute();
+            continue;
+        }
+        if (g.r.station == Fair) {
+            parkRoute();
+            continue;
+        }
         if (g.r.station == Fort) {
             fortRoute();
             continue;
@@ -423,6 +564,8 @@ static void journey(int branch, int end, int passengers = 1, bool extended = fal
         }
         if (g.r.station == 8) {
             lureMoth();
+            if (south)
+                prepareSouth();
             continue;
         }
         if (g.r.station == 6)
@@ -515,7 +658,7 @@ static void journey(int branch, int end, int passengers = 1, bool extended = fal
     moveTo(930, false);
     tap();
     check(g.page == Page::Terminal, "clock");
-    choose(extended ? 4 : end);
+    choose(south ? g.returnOption() : extended ? 4 : end);
     check(g.page == Page::Ending, "ending");
     printf("input run %d ending=%d ticks=%d hp=%d km=%d\n", branch, g.r.ending, ticks, g.r.hp, g.r.km);
 }
@@ -542,7 +685,8 @@ static void resumeTape() {
         auto &b = recovered.r;
         check(b.station == r.station && b.tools == r.tools && b.finds == r.finds && b.crew == r.crew &&
                   b.count == r.count && b.gear == r.gear && b.missing == r.missing &&
-                  b.contract == r.contract && b.wing == r.wing && b.km == r.km,
+                  b.contract == r.contract && b.wing == r.wing && b.km == r.km && b.clues == r.clues &&
+                  b.dial == r.dial && b.water == r.water && b.bands == r.bands && r.linked == b.linked,
               "stop data");
         for (int i = 0; i < r.count; i++)
             check(r.order[i] == b.order[i] && r.condition[i] == b.condition[i], "car data");
@@ -553,19 +697,21 @@ static void resumeTape() {
         check(play.page == recovered.page, "post-load page");
         play = recovered;
     }
-    check(saves == 16 && play.page == Page::Ending && play.r.ending == 6 && play.r.pendulum == 3 &&
-              play.r.tools == 7 && play.r.count == 7 && play.r.wing == 3 && play.r.rescuedId != 0 &&
-              play.r.staff[1].helped,
+    check(saves == 20 && play.page == Page::Ending && play.r.ending == 7 && play.r.rescued && play.r.ticket &&
+              play.r.pendulum == 3 && play.r.tools == 7 && play.r.count == 9 && play.r.wing == 3 &&
+              play.r.rescuedId != 0 && play.r.staff[1].helped,
           "resume finish");
-    printf("sixteen real disk reloads / ending %d / tools %d / cars %d passed\n", play.r.ending, play.r.tools,
+    printf("twenty real disk reloads / ending %d / tools %d / cars %d passed\n", play.r.ending, play.r.tools,
            play.r.count);
 }
 int main() {
     try {
         tape.open("journey.txt");
-        journey(0, 3, 1, true);
+        journey(0, 7, 1, true);
         tape.close();
         resumeTape();
+        journey(0, 3, 1, true);
+        check(g.r.ending == 6, "second thirteen");
         journey(0, 3);
         check(g.r.ending == 5, "true ending");
         journey(1, 0);

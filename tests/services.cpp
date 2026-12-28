@@ -12,6 +12,104 @@ static void selectRow(Game &g, int index) {
     require(g.choice == index, "navigation");
     g.tick({Use, Use});
 }
+static void sandChecks() {
+    Game g;
+    auto &r = g.r;
+    r.station = Salt;
+    g.explore();
+    r.inv = 0;
+    g.sand.clock = 419;
+    r.p.x = 412;
+    g.tick({});
+    require(r.hp == 92, "unprotected gust");
+    r.p.x = 325;
+    r.inv = 0;
+    g.sand.clock = 419;
+    g.tick({});
+    require(r.hp == 92, "windbreak");
+    r.p.x = 411;
+    g.sand.clock = 419;
+    g.tick({Down, 0});
+    require(r.hp == 92, "brace against wind");
+    g.open(Page::Caravan);
+    r.water = 0;
+    r.food = 0;
+    selectRow(g, 0);
+    require(!r.rescued && g.page == Page::Caravan, "no water");
+    selectRow(g, 2);
+    require(!r.rescued && g.page == Page::Play, "decline convoy");
+    g.convoyCall(0);
+    require(r.rescued && !g.shadeX, "second chance");
+    r.crew = 1 << Guide;
+    g.convoyCall(2);
+    require(!g.shadeX, "guide checks call");
+    g.convoyCall(0);
+    require(g.shadeX > 0, "echo boarded");
+    r.p.x = 360;
+    r.p.face = 1;
+    r.lamp = 1;
+    g.shadeX = 433;
+    for (int j = 0; j < 180; j++)
+        g.stowaway();
+    require(!g.shadeX && g.glare == 180, "torch seal");
+    puts("shelter, refusal, second chance, call verification and shadow defence passed");
+    g = Game{};
+    r.station = Fair;
+    g.explore();
+    r.p.x = 548;
+    g.tick({Use, Use});
+    require(g.sand.car >= 0, "boarding");
+    g.tick({Jump, Jump});
+    require(g.sand.car < 0, "jump off");
+    for (int i = 0; i < 170; i++)
+        g.tick({});
+    g.tick({Use, Use});
+    require(g.sand.car >= 0, "board again");
+    r.hp = 100;
+    g.cfg.assist = 2;
+    for (int i = 0; i < 1280; ++i)
+        g.tick({});
+    require(!r.bands, "missed locks cannot open automatically");
+    for (int phase = 0; phase < 3; phase++) {
+        int n = 0;
+        while (!g.atLatch() && ++n < 2400)
+            g.tick({Guard, 0});
+        require(g.atLatch(), "lock returns next turn");
+        g.tick({Use, Use});
+    }
+    require(g.sand.car < 0 && r.bands == 3, "ammunition-free ride");
+    r.p = Body{967, Ground};
+    g.tick({Use, Use});
+    require(r.relay && !r.ticket && !g.beacon(), "depart without ticket");
+    r.hook[r.order[0]] = 1;
+    g.linkDamage(20);
+    require(r.hook[r.order[0]] == 45 && !r.paradeReward, "safety cable");
+    puts("jump, reboard, missed latch, held guard, optional rescue skip and safety cable passed");
+    for (int from : {3, 4, 8, Salt, Fair}) {
+        r.mode = Story;
+        r.step = 2;
+        r.station = from;
+        require(g.next(0) != from, "no route loop");
+        if (from == 3 || from == 4)
+            require(g.routes() == 3 && g.next(2) == Salt, "third route");
+        if (from == 8)
+            require(g.next(1) == Salt, "northern connection");
+        if (from == Salt)
+            require(g.next(1) == 5 && g.next(0) == Fair, "park bypass");
+        if (from == Fair)
+            require(g.next(0) == 5, "return to dispatch");
+    }
+    for (int lang : {0, 1}) {
+        g.cfg.en = lang;
+        for (Page p :
+             {Page::Dispatch, Page::Reservoir, Page::Message, Page::Caravan, Page::Medals, Page::Route}) {
+            g.open(p);
+            WrappedText content;
+            content.append(g.body().c_str(), 14, 340);
+            require(!content.overflow && 75 + 20 * content.count <= layout(g).y + 4, "overlay layout");
+        }
+    }
+}
 int main() {
     try {
         Game g;
@@ -69,6 +167,7 @@ int main() {
             require(r.linked && g.page == Page::Message, "tune");
         }
         puts("cooling, supply, outage, protection and 128 tuned frequencies passed");
+        sandChecks();
     } catch (const std::exception &e) {
         printf("FAIL %s\n", e.what());
         return 1;

@@ -82,6 +82,13 @@ static void driving(Canvas &c, const Game &g, float t) {
                              : L"";
     haze(c, 80, 103, 66, 32, 20, 124);
     type(c, 17, 96, brake, moon, 12);
+    if (r.dest == Salt || r.dest == Fair || r.autoFlush) {
+        haze(c, 59, 127, 45, 58, 27, 120);
+        type(c, 17, 116,
+             g.tr(L"冷却水 ", L"Water ") + to_wstring(r.water) +
+                 (r.autoFlush ? g.tr(L"   自动", L"   Auto") : g.tr(L"   手动", L"   Manual")),
+             Ice, 12);
+    }
     Str alert;
     if (!r.throttle && !r.autoDrive && r.speed < 1)
         alert = g.label(Up) + g.tr(L" 加挡恢复运行", L" throttle to resume");
@@ -93,7 +100,7 @@ static void driving(Canvas &c, const Game &g, float t) {
                     : g.label(Up) + g.tr(L"   追影区 · 加速至 88 以上", L"   Echoes / speed above 88");
         alert += L"   " + to_wstring(ir(r.meters - r.track * .64f)) + L" m";
     }
-    if (r.heat > 54 && r.heat <= 74 && !r.tripped && g.online(Engine))
+    if (r.heat > 54 && r.heat <= 74 && !r.tripped && g.online(Engine) && !(r.autoFlush && r.water))
         alert = g.label(Down) + g.tr(L" 降挡散热，动力车即将起火", L" downshift to prevent fire");
     if (g.emergency)
         alert = g.tr(L"紧急制动", L"Emergency brake");
@@ -121,9 +128,12 @@ static void interact(Canvas &c, const Game &g, float t) {
     Str key = g.label(Use);
     int keyW = std::max(17, measure(key.c_str(), 13) + 8);
     int w = keyW + 7 + measure(text.c_str(), 14);
-    int anchor = ir(p.x) - clampi(ir(p.x) - 320, 0, g.cameraMax());
+    int anchor = ir(p.x) - g.viewX();
     int x = clampi(anchor, w / 2 + 12, W - w / 2 - 12);
     int y = std::max(72, ir(p.y) - 68);
+    if (g.sand.car >= 0 && p.y < 144) {
+        y = ir(p.y) + 31;
+    }
     int left = x - w / 2;
     haze(c, x, y, w / 2 - 2, 30, 22, 191);
     // A brass keycap and a small bobbing chevron point back into the world.
@@ -133,6 +143,8 @@ static void interact(Canvas &c, const Game &g, float t) {
     c.h(left + 2, y - 8, keyW - 4, Pearl);
     c.text(left + keyW / 2, y - 7, key.c_str(), dusk, 13, Align::Center);
     type(c, left + keyW + 7, y - 8, text, Pearl, 14);
+    if (g.sand.car >= 0 && p.y < 144)
+        return;
     int yy = y + 14 + ir(sin(t * 3) * 1.6f);
     c.line(anchor - 3, yy, anchor, yy + 3, Gold);
     c.line(anchor, yy + 3, anchor + 3, yy, Gold);
@@ -156,6 +168,12 @@ void hud(Canvas &c, const Game &g, float t) {
         if (g.lab.exposed)
             c.h(275, 48, std::min(90, g.lab.exposed / 4), Gold);
     }
+    if (g.r.station == Fair && g.r.outside && g.r.bands < 3) {
+        haze(c, 464, 25, 66, 50, 43, 186);
+        type(c, 464, 10, g.tr(L"报幕人", L"The Announcer"), Pearl, 15, Align::Center);
+        for (int j = 0; j < 3; j++)
+            node(c, 439 + j * 25, 39, j >= g.r.bands, t, Gold);
+    }
     if (g.activeBoss())
         encounter(c, g, t);
     if (g.r.outside && g.r.station == 8 && g.r.wing < 3) {
@@ -168,6 +186,10 @@ void hud(Canvas &c, const Game &g, float t) {
     }
     interact(c, g, t);
     Str goal = g.objective();
+    if (g.shadeX > 0) {
+        goal = g.label(Lamp) + g.tr(L" 手电照住六道影子   ", L" Keep torch on the six shadows   ") +
+               (g.shadeX > g.r.p.x ? L">>>" : L"<<<");
+    }
     if (g.r.cut && g.r.fire < 0) {
         Str link =
             g.tr(L"中段断电  ", L"Bus fault  ") +

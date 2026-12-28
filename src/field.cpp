@@ -2,6 +2,10 @@
 namespace rail {
 std::array<Platform, 4> Game::platforms() const {
     switch (r.station) {
+    case Salt:
+        return {{{226, 224, 137}, {379, 172, 125}, {540, 172, 109}, {695, 218, 89}}};
+    case Fair:
+        return {{{221, 229, 104}, {343, 176, 76}, {705, 215, 105}, {851, 205, 91}}};
     case Fort:
         return {{{252, 225, 110}, {397, 174, 132}, {557, 124, 128}, {733, 225, 97}}};
     case Institute:
@@ -25,6 +29,10 @@ std::array<Platform, 4> Game::platforms() const {
     }
 }
 int Game::noteX() const {
+    if (r.station == Salt)
+        return 439;
+    if (r.station == Fair)
+        return 376;
     if (r.station == Fort)
         return 427;
     if (r.station == Institute)
@@ -69,6 +77,8 @@ Spot Game::nearby() const {
             return Spot::Return;
         if (!r.looted && near(cacheX()))
             return Spot::Cache;
+        if (southern())
+            return desertSpot();
         if (east())
             return eastSpot();
         if (northern())
@@ -95,6 +105,7 @@ Spot Game::nearby() const {
 void Game::explore() {
     combat = {};
     lab = {};
+    sand = {};
     r.p = Body{72, Ground};
     r.outside = 1;
     r.inv = 72;
@@ -106,7 +117,7 @@ void Game::explore() {
         r.kite = (r.station == 3 || r.station == 4 || r.station == 5) ? (r.mode == Hard ? 6 : 4) : 0;
         for (auto &m : r.mobs)
             m = Enemy{};
-        if (!finalStop() && !northern() && !east()) {
+        if (!finalStop() && !northern() && !east() && !southern()) {
             Dice d{mix(r.seed + r.step)};
             for (int i = 0; i < (r.mode == Hard || r.station == 5 ? 3 : 2); i++) {
                 auto &m = r.mobs[i];
@@ -115,6 +126,14 @@ void Game::explore() {
                 m.kind = (i + r.station + int(d.get() % 2)) % 3;
             }
         }
+    }
+    if (southern()) {
+        notify(r.station == Salt ? tr(L"挡风板后可避风 · 水泵与高台藏着频号",
+                                      L"Take cover behind blue panels. Check the pump and upper deck.")
+                                 : tr(L"乘舱到金扣旁按交互 · 朝右格挡或用诱光弹引开攻击",
+                                      L"Ride to each gold lock. Guard right or throw a flare."),
+               400);
+        return;
     }
     if (east()) {
         notify(r.station == Fort ? label(Flare) + tr(L" 投诱光弹   ·   ", L" flare   /   ") + label(Guard) +
@@ -145,6 +164,15 @@ void Game::interact() {
         return;
     }
     switch (nearby()) {
+    case Spot::Fill:
+    case Spot::Aerial:
+    case Spot::SouthExit:
+    case Spot::Ride:
+    case Spot::Unhook:
+    case Spot::Refuge:
+    case Spot::Ticket:
+        desertUse();
+        break;
     case Spot::Radar:
     case Spot::GunBox:
     case Spot::DelayPanel:
@@ -202,7 +230,7 @@ void Game::interact() {
     case Spot::Cache:
         r.looted = 1;
         r.flares += 1;
-        if (east()) {
+        if (east() || southern()) {
             r.food += 5;
             r.fuel += 9;
         }
@@ -217,6 +245,8 @@ void Game::interact() {
         notify(tr(L"已搜到零件、燃料、口粮、药与子弹", L"Salvaged parts, fuel, rations, medicine and rounds."));
         break;
     case Spot::Archive:
+        if (r.station == Salt)
+            r.clues |= 2;
         r.read = 1;
         r.notes |= 1 << r.station;
         hist.notes |= r.notes;

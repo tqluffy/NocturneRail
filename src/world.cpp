@@ -452,8 +452,8 @@ void world(Canvas &c, const Game &g, float t) {
                                g.page == Page::Dispatch || g.page == Page::Reservoir || cargoView);
     int cam =
         inspection ? g.carX(Coach) - 430 : clampi(focus - (live ? 320 : 465), deck ? -335 : 0, g.cameraMax());
-    if (r.outside && r.kite > 0 && !g.branch && !inspection)
-        kite(c, g, cam, t);
+    if (live)
+        cam = g.viewX();
     if (g.page == Page::Returnee)
         cam = 308;
     float scroll = cam + r.distance * .13f;
@@ -462,6 +462,8 @@ void world(Canvas &c, const Game &g, float t) {
         landscape(c, t, scroll, zone, false);
     if (g.branch && !inspection)
         underground(c, g, cam, t);
+    else if (r.outside && g.southern() && !inspection)
+        desertScene(c, g, cam, t);
     else if (r.outside && g.east() && !inspection)
         eastScene(c, g, cam, t);
     else if (r.outside && g.northern() && !inspection)
@@ -490,7 +492,7 @@ void world(Canvas &c, const Game &g, float t) {
             if (!inspection && g.aboard(j)) {
                 auto &staff = r.staff[j];
                 int x = ir(staff.x) - cam;
-                int dx = g.carX(g.post(j)) + 36 + 24 * j - ir(staff.x);
+                int dx = g.carX(g.post(j)) + 30 + 21 * j - ir(staff.x);
                 if (r.cut && j == 4 && g.working(4))
                     dx = g.faultX() - ir(staff.x);
                 actor(c, x, Ground, dx > 0 ? 1 : -1, abs(dx) > 2 ? sin(t * 14) : 0, j,
@@ -502,6 +504,19 @@ void world(Canvas &c, const Game &g, float t) {
             }
         if (!inspection && r.caseState == 1)
             actor(c, g.carX(Coach) + 155 - cam, Ground, -1, 0, (r.crew & 2) ? 1 : 2, 0, t);
+        if (g.shadeX > 0) {
+            int u = ir(g.shadeX) - cam;
+            for (int j = 0; j < 6; j++) {
+                int k = u - 23 + 9 * j;
+                c.oval(k, 249 + ir(5 * sin(t * 5 + j)), 8, 22, 0x060c16, 199);
+                c.oval(k, 217 + ir(8 * cos(t * 4 + j)), 6, 10, Black);
+                c.curve(k, 218, u, 262, k + ir(9 * sin(t * 7 + j)), 274, Black, 255, 4);
+                c.h(k - 3, 218 + ir(8 * cos(t * 4 + j)), 4, g.glare ? Gold : Blood);
+            }
+            c.glow(u, 244, 55, g.glare ? Gold : Blood, 55 + g.glare);
+            c.h(u - 27, 196, 54, Black);
+            c.h(u - 27, 196, g.glare * 54 / 180, Ice);
+        }
         if (live && r.driving) {
             int u = 670 - int(r.distance * .31f) % 810;
             c.rect(u, 19, 8, 307, Black);
@@ -529,7 +544,7 @@ void world(Canvas &c, const Game &g, float t) {
             int a = i / 4;
             c.wash(x + p.face * (i + 12), y - 20 - a, 1, 2 * a + 1, 0xffd188, (130 - i) / 3);
         }
-    if (r.outside && g.helper(Scout) && g.page != Page::Recruit) {
+    if (r.outside && g.helper(Scout) && g.page != Page::Recruit && g.sand.car < 0) {
         int id = g.helper(Scout);
         int u = std::max(36, ir(p.x) - 41);
         if (g.branch == 3 && u > 385 && u < 625)
@@ -556,6 +571,8 @@ void world(Canvas &c, const Game &g, float t) {
               : r.dodge       ? 2
                               : 0,
               t);
+    if (r.outside && g.southern())
+        desertFront(c, g, cam, t);
     if (r.outside && !g.branch)
         eastOverlay(c, g, cam, t);
     if (live && g.combat.fireFlash > 0) {

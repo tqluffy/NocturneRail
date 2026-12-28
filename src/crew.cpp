@@ -41,7 +41,18 @@ constexpr Bio profiles[] = {
      {L"稳定残影并降低供电消耗", L"Stabilises echoes and saves charge"},
      {L"读地下原始记录并公开广播", L"Read and broadcast the vault log"},
      {L"他们删了程音说的最后一句话：把时间还给每个人。",
-      L"They cut Yin's last words. Give each person their time back."}}};
+      L"They cut Yin's last words. Give each person their time back."}},
+    {36,
+     {L"每站供水，缓解沙漠过热", L"Adds water and cools the engine"},
+     {L"帮助水塔右侧的六人车队", L"Help the six at the salt shelter"},
+     {L"沙下埋的是一条河。以前我拿脚步量它的宽度，后来改用收音机里的回声。",
+      L"There's a river under the salt. I used to pace its width. Now I measure it in radio echoes."}},
+    {29,
+     {L"每站维护尾钩", L"Repairs the rear coupling"},
+     {L"取得九号舱票根并读检修单", L"Keep the stub and read the rigging note"},
+     {L"谁都以为摩天轮最顶上离太阳最近。只有我知道，是最下面那一格每天最先看见天光。",
+      L"Everyone thinks the top car is closest to the sun. Only I know the lowest cabin sees the light "
+      L"first."}}};
 static_assert(std::size(profiles) == CrewLimit);
 } // namespace
 Str Game::dutyName(int d) const {
@@ -103,6 +114,10 @@ int Game::post(int i) const {
         return online(Kitchen) ? Kitchen : Coach;
     case 4:
         return Engine;
+    case Guide:
+        return online(Still) ? Still : Coach;
+    case Rigger:
+        return r.order[0];
     case Sentry:
         return Works;
     case Physicist:
@@ -118,7 +133,7 @@ void Game::duties() {
             int id = post(i);
             if (r.fire >= 0 && !working(i, Watch) && id == r.fire)
                 id = r.fire == Coach ? Cab : Coach;
-            float goal = float(carX(id) + 36 + 24 * i);
+            float goal = float(carX(id) + 30 + 21 * i);
             if (i == 4 && working(4) && r.cut)
                 goal = float(faultX());
             float dx = goal - p.x;
@@ -151,6 +166,8 @@ void Game::settle() {
                 id = r.order[j];
         r.condition[id] = std::min(100, r.condition[id] + 20);
     }
+    if (working(Rigger))
+        r.hook[r.order[0]] = std::min(100, r.hook[r.order[0]] + 24);
     if (working(Sentry))
         r.flares += 2;
     if (working(3))
@@ -352,6 +369,8 @@ void Game::cardAction() {
                   : guest == 2         ? (r.finds & 1)
                   : guest == 3         ? r.pump
                   : guest == 4         ? (r.tools & 4)
+                  : guest == Guide     ? r.rescued
+                  : guest == Rigger    ? (r.ticket && (r.notes & (1 << Fair)))
                   : guest == Sentry    ? ((r.notes & (1 << Fort)) && aboard(Physicist))
                   : guest == Physicist ? (r.broadcast == 1 && (r.notes & (1 << Institute)))
                                        : (r.finds & 8);

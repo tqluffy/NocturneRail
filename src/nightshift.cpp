@@ -21,7 +21,11 @@ constexpr Text lives[] = {
     {L"温鹭把点名册翻到空白的一页，在第一行写下自己的名字。",
      L"Wen opened a blank page in the roll and wrote her own name first."},
     {L"苏芒教孩子们做日晷。每一根影子都只属于一个人。",
-     L"Su taught the children to build sundials. Each shadow belonged to just one person."}};
+     L"Su taught the children to build sundials. Each shadow belonged to just one person."},
+    {L"沙霁把避险所登记在册。以后每一列车都在那里停上三分钟。",
+     L"Sha put the shelter on the map. Every train now stops there for three minutes."},
+    {L"罗絮把最后一截钢索架过盐沟。人们终于能走出乐园。",
+     L"Luo stretched the last cable over the salt ravine. The stranded visitors could finally leave."}};
 static_assert(std::size(lives) == CrewLimit);
 int original(const Run &r) {
     return int(mix(r.seed + 93 * r.missing) % 2);

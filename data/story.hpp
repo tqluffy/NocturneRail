@@ -113,11 +113,33 @@ constexpr Station stops[] = {
       L"Second thirteen / Twelve false dawns. On the thirteenth, two pulses aboard No. 7 gave light back to "
       L"the towns. Broadcast the uncut log. Ask the sentry and timekeeper to testify."},
      {L"延时残影 · 守秒者", L"Time echoes / Keeper"},
-     12}};
-constexpr Text endings[] = {{L"黎明", L"First Light"},        {L"空车", L"Empty Car"},
-                            {L"永动", L"Perpetual Motion"},   {L"归巢", L"Homecoming"},
-                            {L"末班车", L"Last Train"},       {L"最后的司机", L"The Last Driver"},
-                            {L"第十三秒", L"Second Thirteen"}};
+     12},
+    {{L"盐海水塔", L"Saltwater Spire"},
+     {L"沙霁", L"Sha Ji"},
+     {L"向导", L"Guide"},
+     {L"风会把呼救声推往西边。东边那支车队还活着。让我上车，一起把他们带出沙海。",
+      L"Wind pushes their voices west. The convoy is still alive east of here. Let me guide you. We can lead "
+      L"them out together."},
+     {L"值守簿｜风停时，旧乐园的摩天轮仍然转动。频段十位在下泵，个位刻在这本簿子的封底。",
+      L"Log / The wheel spins even when the wind dies. Read the tens digit on the lower pump. The units digit "
+      L"is on the back cover."},
+     {L"热风 · 水塔与求救电台", L"Hot winds / distress radio"},
+     14},
+    {{L"月蚀乐园", L"Eclipse Park"},
+     {L"罗絮", L"Luo Xu"},
+     {L"索具师", L"Rigger"},
+     {L"我一遍遍喊九号舱，是怕外面的人忘记这里还有人。把票根带回列车吧。",
+      L"I kept calling out number nine so someone would remember we were here. Please take the ticket stub."},
+     {L"检修单｜轮上只有八舱。第九舱藏在电台的回声里。乘上吊舱，在左、上、右三道金色扣环旁依次解锁。听到哨响时"
+      L"留意红色标记。",
+      L"Rigging note / Eight cars. The ninth hides in the radio echo. Board a car. Release the left, top and "
+      L"right locks in order. Watch for red marks after the whistle."},
+     {L"摩天轮 · 报幕人", L"Ferris wheel / Announcer"},
+     10}};
+constexpr Text endings[] = {{L"黎明", L"First Light"},         {L"空车", L"Empty Car"},
+                            {L"永动", L"Perpetual Motion"},    {L"归巢", L"Homecoming"},
+                            {L"末班车", L"Last Train"},        {L"最后的司机", L"The Last Driver"},
+                            {L"第十三秒", L"Second Thirteen"}, {L"回程灯火", L"Lights on the Return"}};
 constexpr Text epilogues[] = {
     {L"舱门打开。暖意只够覆盖一个月台。有人把一盆泥放在光里，说要种一棵梨树。你把退休证折成了花盆的托盘。",
      L"Warmth reaches just one platform. Someone sets a pot of soil in the light and promises pears. You fold "
@@ -140,7 +162,11 @@ constexpr Text epilogues[] = {
     {L"温鹭念到最后一个名字。苏芒答了声「到」。第十三秒，所有站钟都错开了一点。电报机走出一张空白纸。你等了很久"
      L"，直到阳光从背后照透它。",
      L"Wen reads the last name. Su answers, 'Here.' On the thirteenth second, every clock drifts apart. The "
-     L"wire prints a blank page. You wait until sunlight shines through it from behind."}};
+     L"wire prints a blank page. You wait until sunlight shines through it from behind."},
+    {L"你把终端的光接进沿线的求救电台。沙霁念出六个名字，罗絮把九号舱的票根剪成了六张车票。窗外，一座接一座的水"
+     L"塔亮了起来。这趟车向西开。",
+     L"You feed the light into every distress beacon. Sha reads six names. Luo cuts six tickets from the cabin "
+     L"stub. Water towers light up one by one. This train heads west."}};
 static_assert(std::size(stops) == StationCount && std::size(endings) == EndingCount &&
               std::size(epilogues) == EndingCount);
 } // namespace rail

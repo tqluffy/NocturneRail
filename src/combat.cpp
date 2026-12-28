@@ -118,7 +118,7 @@ bool Game::shoot(Input in) {
     }
     float dx = float(r.p.face), dy = 0;
     if (in.aimX >= 0 && in.aimX < W && in.aimY >= 0 && in.aimY < H) {
-        dx = in.aimX + clampi(ir(r.p.x) - 320, 0, cameraMax()) - r.p.x;
+        dx = in.aimX + viewX() - r.p.x;
         dy = in.aimY - (r.p.y - 21);
     } else if (in.down(Up)) {
         if (r.kite > 0) {
