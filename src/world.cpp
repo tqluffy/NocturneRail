@@ -441,8 +441,8 @@ void world(Canvas &c, const Game &g, float t) {
         int id = g.page == Page::Fleet && g.choice < r.count ? r.order[g.choice] : g.selected;
         focus = g.carX(g.page == Page::Coupler ? g.fault : id) + 125;
     }
-    if (!r.outside && (g.page == Page::Profile || g.page == Page::Testimony || g.page == Page::Audit ||
-                       g.page == Page::Expel))
+    if (!r.outside && (g.page == Page::Team || g.page == Page::Profile || g.page == Page::Testimony ||
+                       g.page == Page::Audit || g.page == Page::Expel))
         focus = ir(r.staff[g.guest].x);
     if (!r.outside && g.page == Page::Dispatch && g.carIndex(Radio) >= 0)
         focus = g.carX(Radio) + 125;
@@ -521,6 +521,14 @@ void world(Canvas &c, const Game &g, float t) {
                 }
                 actor(c, x, Ground, dx > 0 ? 1 : -1, abs(dx) > 2 ? sin(t * 14) : 0, j,
                       staff.duty == Rest ? 2 : 0, t);
+                if (g.onProject(j) && abs(dx) < 3) {
+                    int px = x + (j % 2 ? 6 : -6);
+                    c.glow(px, 258, 15, Gold, 101);
+                    for (int k = 0; k < 4; k++) {
+                        int a = int(t * 49 + k * 5 + j * 7) % 19;
+                        c.line(px, 258, px + a * (k % 3 - 1) / 2, 258 - a, Gold, 200 - a * 10);
+                    }
+                }
                 if (abs(dx) < 3 && staff.duty == Rest)
                     c.micro(x, 226, "ZZ", Dim, Align::Center);
                 if (abs(dx) < 3 && staff.duty == Watch)

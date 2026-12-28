@@ -9,7 +9,7 @@ bool Game::tidefall() const {
 void Game::divide() {
     rescue = {};
     r.split = std::max(2, r.count / 2);
-    r.rear = r.trapped = r.evacuated = r.bridge = r.rock = r.shortcut = r.recovered = r.savedStock = 0;
+    r.rear = r.trapped = r.bridge = r.rock = r.shortcut = r.recovered = r.savedStock = 0;
     int broken = r.order[r.split - 1];
     r.hook[broken] = 0;
     r.condition[broken] = std::max(0, r.condition[broken] - 18);

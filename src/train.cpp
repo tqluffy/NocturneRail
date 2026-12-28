@@ -102,7 +102,7 @@ void Game::start() {
 }
 void Game::embark(int id) {
     emergency = false;
-    r.brakeUsed = r.revived = 0;
+    r.brakeUsed = r.revived = r.shared = 0;
     r.surge = r.cut = r.jumper = r.dispatchDelay = 0;
     if (r.forecast == 1)
         r.forecast = 2;
@@ -383,6 +383,7 @@ void Game::arrive() {
     }
     replenish();
     settle();
+    finishProject();
     if ((!r.lights || !online(Coach)) && r.caseState == 1)
         r.integrity -= 12;
     if (r.job && (r.crew & 6) && r.station == 5) {
@@ -514,6 +515,13 @@ void Game::tick(Input in) {
             case Page::Profile:
                 open(Page::Manifest);
                 break;
+            case Page::Relations:
+                open(Page::Testimony);
+                break;
+            case Page::TeamReport:
+                open(Page::Arrival);
+                break;
+            case Page::Team:
             case Page::Testimony:
                 open(Page::Profile);
                 break;

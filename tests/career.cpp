@@ -147,10 +147,111 @@ static void powers() {
     f.combatStep({Guard, Guard});
     check(f.guardHit(1, 12) && f.r.ammo == 4 && f.r.magazine == 4 && !f.combat.reload, "parry reload");
 }
+static void meal() {
+    g = Game{};
+    auto &r = g.r;
+    r.station = 3;
+    r.crew = (1 << (CrewLimit + 1)) - 2;
+    r.staff[1].hunger = r.staff[2].hunger = 60;
+    g.open(Page::Play);
+    tap(Log);
+    choose(1);
+    choose(0);
+    choose(6);
+    choose(1);
+    check(g.page == Page::Relations, "relationship sheet");
+    tap();
+    tap();
+    choose(1);
+    check(r.food == 5 && r.staff[1].hunger == 40 && r.staff[2].hunger == 40 && r.bonds[1][2] == 2 &&
+              !r.bonds[1][3],
+          "one meal each");
+    tap(Back);
+    tap(Back);
+    g.embark(5);
+    check(!r.shared, "seats freed");
+}
+static void projects() {
+    constexpr int pairs[][2] = {
+        {1, 3}, {2, 4}, {5, Dispatcher}, {Sentry, Physicist}, {Guide, Rigger}, {Dispatcher, Linesman}};
+    for (int id = 1; id <= TeamCount; ++id)
+        for (int scenario : {0, 1, 2}) {
+            g = Game{};
+            auto &r = g.r;
+            int a = pairs[id - 1][0], b = pairs[id - 1][1];
+            r.crew = (1 << a) | (1 << b);
+            r.station = 3;
+            r.food = 12;
+            r.kits = 0;
+            r.power = 50;
+            r.integrity = 50;
+            r.hook[Engine] = 25;
+            g.open(Page::Play);
+            tap(Log);
+            choose(1);
+            choose(0);
+            check(g.teamFor(a) == id && g.teamFor(b) == id, "pair ready");
+            choose(7);
+            check(g.page == Page::Team, "start job");
+            if (scenario == 1) {
+                choose(1);
+                check(!r.project && !g.teamFor(a) && r.improvised == (1 << id), "quick jobs cannot repeat");
+                check(id == 1   ? r.food == 15
+                      : id == 2 ? r.scrap == 7
+                      : id == 3 ? r.fuel == 65
+                      : id == 4 ? r.ammo == 11
+                      : id == 5 ? r.water == 4
+                                : r.hook[Engine] == 100,
+                      "quick rewards");
+                continue;
+            }
+            r.offline = 1 << Works;
+            tap();
+            check(!r.project, "requires workshop");
+            r.offline = 0;
+            tap();
+            check(r.project == id && !g.working(a) && !g.working(b) && g.post(a) == Works, "workers committed");
+            choose(3);
+            check(r.staff[a].duty != Rest, "cannot reassign");
+            tap(Back);
+            tap(Back);
+            Store store;
+            store.dir = "career-store";
+            check(store.save(g) && store.load(g) && r.project == id, "job checkpoint");
+            g.embark(5);
+            if (scenario == 2)
+                g.removePerson(a, true);
+            g.arrive();
+            check(!r.project && r.projectReport == (scenario ? -id : id), "arrival debrief");
+            check(store.save(g) && store.load(g) && g.page == Page::Arrival, "debrief checkpoint");
+            choose(3);
+            check(g.page == Page::TeamReport && !g.body().empty(), "open report");
+            tap();
+            choose(1);
+            check(!r.projectReport && !g.teamFor(b), "close report");
+            if (scenario == 2) {
+                check(!r.completed && g.teamEnding(b).empty(), "lost partner");
+                continue;
+            }
+            check(r.completed == (1 << id) && g.working(a) && g.working(b) && r.bonds[a][b] >= 3 &&
+                      !g.teamEnding(b).empty(),
+                  "completed together");
+            check(id == 1   ? r.kits == 3
+                  : id == 2 ? r.integrity == 75
+                  : id == 3 ? r.fuel == 81
+                  : id == 4 ? r.tunnelSeal == 1
+                  : id == 5 ? r.water >= 6
+                            : r.hook[Engine] == 100,
+                  "full rewards");
+        }
+    puts("six partnerships, early use, completion and interrupted shifts passed");
+}
 int main() {
     try {
         training();
         powers();
+        projects();
+        meal();
         puts("driver careers, parcels and delivery checkpoints passed");
         return 0;
     } catch (...) {

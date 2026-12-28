@@ -95,9 +95,12 @@ int Game::member(int row) const {
     return 0;
 }
 bool Game::working(int i, int duty) const {
+    return fit(i) && !onProject(i) && r.staff[i].duty == duty;
+}
+bool Game::fit(int i) const {
     auto &p = r.staff[i];
-    return !stranded(i) && aboard(i) && i != r.intruder && p.duty == duty && p.health >= 30 && p.hunger < 80 &&
-           p.fatigue < 85 && p.trust >= 20;
+    return !stranded(i) && aboard(i) && i != r.intruder && p.health >= 30 && p.hunger < 80 && p.fatigue < 85 &&
+           p.trust >= 20;
 }
 int Game::helper(int d) const {
     for (int i = 1; i <= CrewLimit; i++)
@@ -106,6 +109,8 @@ int Game::helper(int d) const {
     return 0;
 }
 int Game::post(int i) const {
+    if (onProject(i))
+        return Works;
     switch (r.staff[i].duty) {
     case Watch:
         return r.fire >= 0 ? r.fire : Engine;
@@ -239,7 +244,7 @@ void Game::settle() {
                 removePerson(i, false);
                 continue;
             }
-            if (!working(i, p.duty))
+            if (!fit(i))
                 p.duty = Rest;
             else if (rest && p.fatigue < 50)
                 p.duty = Profession;
@@ -314,6 +319,10 @@ Str Game::crewBody() const {
             s += tr(L"    在站台寻找幸存者。", L"    Look for survivors on the platform.");
         return s;
     }
+    if (page == Page::Relations)
+        return tr(
+            L"停站时每人可共餐一次。消耗 1 粮，两人饥饿 -20，关系 +2。关系好可缓解疲劳。",
+            L"Once per stop each. Share 1 food for -20 hunger each and +2 bond. Close friends ease fatigue.");
     auto &bio = profiles[guest - 1];
     auto &p = r.staff[guest];
     if (page == Page::Testimony) {
@@ -328,14 +337,11 @@ Str Game::crewBody() const {
         if (r.caseState == 1 && p.trust >= 60)
             s += r.echo == 1 ? tr(L"  B 的手是热的。", L" B had warm hands.")
                              : tr(L"  A 的手是热的。", L" A had warm hands.");
-        for (int i = 1; i <= CrewLimit; i++)
-            if (i != guest && aboard(i) && std::abs(r.bonds[guest][i]) >= 2)
-                s += L"    " + person(i) + L" " +
-                     (r.bonds[guest][i] >= 2    ? tr(L"信赖", L"close")
-                      : r.bonds[guest][i] <= -2 ? tr(L"不和", L"strained")
-                                                : tr(L"相识", L"known"));
         return s;
     }
+    if (onProject(guest))
+        return tr(L"正在工务车合班。到下一站前不能调岗，仍可分餐和治疗。",
+                  L"Working together until the next stop. You can still serve meals and treat injuries.");
     return to_wstring(bio.age) + tr(L" 岁   ", L" yrs   ") + dutyName(p.duty) + L"   " + tr(bio.job) +
            tr(L"    生命 ", L"    HP ") + to_wstring(p.health) + tr(L"   疲劳 ", L"   Fatigue ") +
            to_wstring(p.fatigue) + tr(L"   饥饿 ", L"   Hunger ") + to_wstring(p.hunger) +
@@ -343,11 +349,26 @@ Str Game::crewBody() const {
 }
 std::vector<Str> Game::crewRows() const {
     std::vector<Str> items;
-    if (page == Page::Manifest) {
+    if (page == Page::Relations) {
+        for (int i = 1; i <= CrewLimit; i++)
+            if (i != guest && aboard(i)) {
+                int rel = r.bonds[guest][i];
+                items.push_back(
+                    person(i) + L"    " +
+                    (rel >= 2    ? tr(L"信赖", L"Close")
+                     : rel <= -2 ? tr(L"不和", L"Strained")
+                                 : tr(L"相识", L"Known")) +
+                    L"   " + to_wstring(rel) +
+                    ((r.shared & ((1 << guest) | (1 << i))) ? tr(L"   已用餐", L"   Served") : L""));
+            }
+    } else if (page == Page::Manifest) {
         for (int i = 1; i <= CrewLimit; i++)
             if (aboard(i))
                 items.push_back(person(i) + L"    " + tr(stops[home(i)].work) + L"    " +
-                                (stranded(i) ? Str(tr(L"受困", L"Trapped")) : dutyName(r.staff[i].duty)));
+                                (stranded(i)    ? Str(tr(L"受困", L"Trapped"))
+                                 : onProject(i) ? Str(tr(L"合班中", L"Joint shift"))
+                                                : dutyName(r.staff[i].duty) +
+                                                      (teamFor(i) ? tr(L" · 合班", L" + team") : L"")));
         if (r.caseState == 1)
             items.push_back(tr(L"复查重号票", L"Review duplicate"));
     } else if (page == Page::Profile) {
@@ -360,8 +381,12 @@ std::vector<Str> Game::crewRows() const {
                  tr(L"交谈与心愿", L"Talk and favours")};
         if (canAudit())
             items.push_back(tr(L"隧道归来   /   核实身份", L"After the tunnel   /   Verify identity"));
+        if (teamFor(guest))
+            items.push_back(teamTitle());
     } else if (!r.staff[guest].helped && guest != r.intruder)
         items.push_back(tr(L"交付心愿", L"Complete favour"));
+    if (page == Page::Testimony && crewCount() > 1)
+        items.push_back(tr(L"同伴关系与共餐", L"Bonds and shared meals"));
     items.push_back(tr(L"返回", L"Back"));
     return items;
 }
@@ -382,7 +407,33 @@ void Game::cardAction() {
         return;
     }
     auto &p = r.staff[guest];
+    if (page == Page::Relations) {
+        int row = choice;
+        for (int i = 1; i <= CrewLimit; i++)
+            if (i != guest && aboard(i) && row-- == 0) {
+                int pair = (1 << guest) | (1 << i);
+                if (!safeToSave() || r.split || (r.shared & pair) || !r.food) {
+                    notify(tr(L"需停稳、接回列车、有余粮且双方未用餐。",
+                              L"Park and rejoin the train. Both need a free seat and one ration to share."));
+                    return;
+                }
+                r.shared |= pair;
+                --r.food;
+                bond(guest, i, 2);
+                for (int id : {i, guest})
+                    r.staff[id].hunger = std::max(0, r.staff[id].hunger - 20);
+                sound(Cue::Item);
+                saveRequest = true;
+                return;
+            }
+        open(Page::Testimony);
+        return;
+    }
     if (page == Page::Testimony) {
+        if (crewCount() > 1 && choice == int(!p.helped && guest != r.intruder)) {
+            open(Page::Relations);
+            return;
+        }
         if (choice || p.helped || guest == r.intruder) {
             open(Page::Profile);
             return;
@@ -412,7 +463,15 @@ void Game::cardAction() {
         notify(tr(L"心愿完成 · 全员关系改善，零件 +2", L"Favour fulfilled. Bonds improved. Parts +2."));
         return;
     }
+    if (choice == 7 + int(canAudit()) && teamFor(guest)) {
+        open(Page::Team);
+        return;
+    }
     if (choice < 4) {
+        if (onProject(guest)) {
+            notify(tr(L"合班中，抵站后再调岗", L"Reassign after arrival."));
+            return;
+        }
         if (choice != Rest && (!working(guest, p.duty))) {
             notify(tr(L"需要休息、治疗或进食", L"Needs rest, treatment or food."));
             return;

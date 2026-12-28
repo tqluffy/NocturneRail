@@ -18,7 +18,9 @@ std::vector<Str> Game::rows() const {
         return transportRows();
     if (page >= Page::Fleet && page <= Page::Depot)
         return fleetRows();
-    if (page == Page::Profile || page == Page::Testimony || page == Page::Manifest)
+    if (page == Page::Team || page == Page::TeamReport)
+        return teamRows();
+    if (page == Page::Profile || page == Page::Testimony || page == Page::Relations || page == Page::Manifest)
         return crewRows();
     auto back = tr(L"返回", L"Back");
     auto on = [this](int v) { return Str(v ? tr(L"开", L"On") : tr(L"关", L"Off")); };
@@ -63,6 +65,9 @@ std::vector<Str> Game::rows() const {
             rows[1] += tr(L"   ·   急救成功  ", L"   /   Stabilised  ") + person(r.revived);
         if (r.station != Ridge && r.station != Hub && !finalStop() && !northern() && !east() && !southern())
             rows.push_back(tr(L"强行通过   /   车况 -5，信任 -1", L"Force passage   /   Hull -5, trust -1"));
+        if (r.projectReport)
+            rows.push_back(r.projectReport > 0 ? tr(L"查看合班成果", L"View joint work")
+                                               : tr(L"查看停工记录", L"View failed job"));
         return rows;
     case Page::Shop:
         return {tr(L"修复车体 +30     /   2 零件", L"Repair hull +30   /   2 parts"),

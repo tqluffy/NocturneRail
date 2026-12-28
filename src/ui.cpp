@@ -8,7 +8,9 @@ Layout layout(const Game &g) {
         return {39, 122, 390, 17, n};
     if (g.page == Page::Fleet && n >= 10)
         return {39, 109, 389, n > 12 ? 14 : 16, n};
-    if ((g.page == Page::Manifest || g.page == Page::Survivors || g.page == Page::Berths) && n >= 9)
+    if ((g.page == Page::Relations || g.page == Page::Manifest || g.page == Page::Survivors ||
+         g.page == Page::Berths) &&
+        n >= 9)
         return {39, 138, 386, std::min(17, 176 / n), n};
     if (g.page == Page::Points)
         return {39, 160, 320, 21, n};

@@ -209,6 +209,11 @@ Str Game::title() const {
         return carName(selected);
     case Page::Profile:
         return person(guest) + L"    /    " + tr(stops[home(guest)].work);
+    case Page::Team:
+    case Page::TeamReport:
+        return teamTitle();
+    case Page::Relations:
+        return person(guest) + tr(L"  /  同桌", L"  /  Tablemates");
     case Page::Testimony:
         return tr(L"夜班谈话", L"Night shift");
     case Page::Slots:
@@ -302,7 +307,9 @@ Str Game::body() const {
                   L"Maintenance tunnels lead back to both sites and the station erased from the map.");
     if (page >= Page::Fleet && page <= Page::Depot)
         return fleetBody();
-    if (page == Page::Profile || page == Page::Testimony || page == Page::Manifest)
+    if (page == Page::Team || page == Page::TeamReport)
+        return teamBody();
+    if (page == Page::Profile || page == Page::Testimony || page == Page::Relations || page == Page::Manifest)
         return crewBody();
     auto num = [](int n) { return to_wstring(n); };
     switch (page) {

@@ -35,7 +35,11 @@ void Game::action(int delta) {
         fleetAction();
         return;
     }
-    if (page == Page::Profile || page == Page::Testimony || page == Page::Manifest) {
+    if (page == Page::Team || page == Page::TeamReport) {
+        teamAction();
+        return;
+    }
+    if (page == Page::Profile || page == Page::Testimony || page == Page::Relations || page == Page::Manifest) {
         cardAction();
         return;
     }
@@ -114,6 +118,11 @@ void Game::action(int delta) {
             embark(next(i));
         break;
     case Page::Arrival:
+        if (r.projectReport && i == int(rows().size()) - 1) {
+            open(Page::TeamReport);
+            break;
+        }
+        r.projectReport = 0;
         r.arrival = 0;
         r.parcel = 0;
         if (!i)

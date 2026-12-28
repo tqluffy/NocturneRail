@@ -77,6 +77,9 @@ enum class Page {
     Depot,
     Profile,
     Testimony,
+    Relations,
+    Team,
+    TeamReport,
     Salvage,
     Sidings,
     Hold,
@@ -247,8 +250,10 @@ struct Passenger {
     float x = 655;
     int bed = -1;
 };
+constexpr int TeamCount = 6;
 enum Skill { Engineer, Medic, Fighter, Survey };
 struct Run {
+    int shared = 0, project = 0, projectReport = 0, completed = 0, improvised = 0;
     int rank[4]{}, boxes = 0, parcel = 0, deliveries = 0, brakeUsed = 0, revived = 0;
     unsigned seed = 1;
     int mode = 0, step = 0, station = 0, dest = 0, km = 0, visited = 0, notes = 0, crew = 0, echo = 0,
@@ -317,6 +322,15 @@ struct Rescue {
 };
 struct Game {
     int course = 0;
+    int teamFor(int id) const;
+    bool onProject(int i) const;
+    bool fit(int i) const;
+    Str teamTitle() const;
+    Str teamBody() const;
+    Str teamEnding(int i) const;
+    std::vector<Str> teamRows() const;
+    void teamAction();
+    void finishProject();
     int earned() const;
     int credit() const;
     bool revive(int i);

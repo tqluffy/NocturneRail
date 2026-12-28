@@ -56,6 +56,9 @@ bool valid(const fs::path &f, Run &r) {
     for (int n = r.crane; n; n /= 10)
         if (n % 10 > 3)
             return false;
+    if (r.project < 0 || r.project > TeamCount || r.projectReport < -TeamCount || r.projectReport > TeamCount ||
+        (r.projectReport && !r.arrival))
+        return false;
     int spent = 0;
     for (int rank : r.rank) {
         if (rank < 0 || rank > 2)

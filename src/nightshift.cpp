@@ -85,6 +85,8 @@ Str Game::outcome(int i) const {
     if (r.ending == 3)
         return tr(L"进城后再也没能在冬夜的车窗上呵出雾气。",
                   L"After entering the city, no winter window ever fogged under their breath.");
+    if (auto story = teamEnding(i); !story.empty())
+        return story;
     if (r.staff[i].helped)
         return tr(lives[i - 1]);
     if (i == r.rescuedId)
