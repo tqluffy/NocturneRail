@@ -1,4 +1,4 @@
-NOCTURNE RAIL    v0.1.3    Development build
+NOCTURNE RAIL    v0.1.4    Development build
 Created by 风风风风风子    support@zhtianqi.cn
 
 The sun has vanished.
@@ -6,6 +6,14 @@ As long as the train keeps moving, humanity has hope.
 After every stop, count the passengers again.
 
 Extract the archive. Keep night.pcm beside NocturneRail.exe and run the executable. The game runs offline. Use the first option in Settings to change language.
+
+v0.1.4    Signal in the Sand
+
+  Start a new journey. After Bloodwood or Frost Relay, select Saltwater Spire. Alternatively visit Birch Yard and Echo Tunnel before heading south.
+  Tab → Water and cooling. Desert winds heat the engine. Enable automatic flushing before leaving. A distillery refills your tank at stations. A radio car can spend six charge to prepare automatic speed control for the next hazard. Keep it powered with autopilot engaged.
+  Hold S to brace in the storm or shelter behind blue screens. Open both pumps and read the log. The lower pump and the log each reveal one digit. Use the aerial or Tab → Dispatch radio. Select tens and units, adjust left or right and receive the call. Check who reached shelter before opening any doors.
+  Read the note on the high platform at Eclipse Park. E boards a gondola at the base of the wheel. Press E beside each glowing lock. Use L to guard against the Announcer. Space jumps out. Missed a lock? Ride another turn. Check the ticket booth afterwards.
+  Up to twelve cars, including the new distillery and radio car. Access duties and favours from the passenger roll.
 
 v0.1.3    Second Thirteen
 
@@ -45,7 +53,7 @@ v0.1.2    Lost on the North Line
 
   Start a new journey in this development build. Autosave, manual saves and backup recovery work within this build.
   In Story mode, after Bloodwood or Frost Relay, choose Birch Yard on the map. Bring extra fuel and food. The direct route to Dispatch Zero is still available.
-  Tab → Train & circuits → Attach a car. Each freight van holds eight units. Reserved food covers shortages automatically. Withdraw parts by hand. Assign two berths per sleeper. The train can now carry up to ten cars.
+  Tab → Train & circuits → Attach a car. Each freight van holds eight units. Reserved food covers shortages automatically. Withdraw parts by hand. Assign two berths per sleeper. The train can now carry up to twelve cars.
   Rough points, fast crossings and emergency braking damage the rear coupling. Reinforce it in Formation. If the chain catches a broken coupling, fit a spare, lash the car or evacuate and abandon an optional rear car. Abandoning sealed cargo breaks the contract.
   Sort cars with the crane at Birch Yard. An empty van can accept filaments at the east dock. Read the tunnel log near the entrance. Watch the copper traps, red columns and wing joint. Use your torch, jump, dodge and strike.
   Count heads. The doors give stereo and written clues. Recheck identities from the passenger file after returning. Read individual fates after the main ending.
