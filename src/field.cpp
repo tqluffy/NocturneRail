@@ -27,6 +27,7 @@ int Game::height(int x) const {
     return Ground;
 }
 Spot Game::nearby() const {
+    if(branch)return branchSpot();
     auto near = [&](int x, int y = Ground) { return abs(r.p.x - x) < 33 && abs(r.p.y - y) < 29; };
     if (!r.outside) {
         if(r.fire>=0&&carAt(r.p.x)==r.fire)return Spot::Smoke;
@@ -52,6 +53,7 @@ Spot Game::nearby() const {
             if (near(930))
                 return Spot::Core;
         } else {
+            if(r.relay&&near(951))return Spot::Tunnel;
             if (!r.read && near(noteX(), height(noteX())))
                 return Spot::Archive;
             if (!(r.crew & (1 << r.station)) && !r.refused && near(623))
@@ -92,7 +94,11 @@ void Game::explore() {
            450);
 }
 void Game::interact() {
+    if(branch){branchUse();return;}
     switch (nearby()) {
+    case Spot::Tunnel:
+        if(r.station==5)open(Page::Sidings);else enterBranch(r.station<=2?1:2);
+        break;
     case Spot::Smoke:extinguish(0);break;
     case Spot::Service:selected=carAt(r.p.x);open(Page::CarControl);break;
     case Spot::Cab:
@@ -193,7 +199,7 @@ void Game::walk(Input in) {
     float prev = p.y;
     p.vy += 875 * Step;
     p.y += p.vy * Step;
-    if (r.outside && !in.down(Down) && p.vy >= 0)
+    if (!branch && r.outside && !in.down(Down) && p.vy >= 0)
         for (auto b : platforms())
             if (p.x >= b.x - 5 && p.x <= b.x + b.w + 5 && prev <= b.y && p.y >= b.y) {
                 p.y = float(b.y);
@@ -205,7 +211,7 @@ void Game::walk(Input in) {
         p.vy = 0;
         r.coyote = 11;
     }
-    if (r.outside && r.station == 2 && p.x > 445 && p.x < 495 && p.y == Ground)
+    if (!branch && r.outside && r.station == 2 && p.x > 445 && p.x < 495 && p.y == Ground)
         injure(10);
 }
 void Game::fight(Input in) {
@@ -272,6 +278,13 @@ void Game::fight(Input in) {
             m.x += dir * Step * (m.kind == 2 ? 84 : 61);
         else if (abs(m.x - m.home) > 2)
             m.x += m.x < m.home ? .25f : -.25f;
+    }
+    int ally=helper(Scout);
+    if(ally&&r.inv==0){
+        for(auto& m:r.mobs)if(m.hp>0&&m.wind==1&&abs(m.x-p.x)<50){
+            m.stun=110;m.wind=0;r.staff[ally].fatigue=std::min(100,r.staff[ally].fatigue+15);
+            sound(Cue::Hit);notify(person(ally)+tr(L" 掩护了你 · 疲劳 +15",L" covered you. Fatigue +15."));break;
+        }
     }
     if (r.station == 3 && r.lamp && p.x > 438 && p.x < 561 && p.y > 220) {
         injure(8);

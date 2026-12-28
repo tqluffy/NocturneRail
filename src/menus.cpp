@@ -8,6 +8,8 @@ std::vector<Str> Game::rows() const {
     auto on = [this](int v) { return Str(v ? tr(L"开", L"On") : tr(L"关", L"Off")); };
     std::vector<Str> rows;
     switch (page) {
+    case Page::Salvage:return {tr(L"继续探索",L"Continue exploring")};
+    case Page::Sidings:return {branchName(1),branchName(2),branchName(3),back};
     case Page::Title:
         return {tr(L"开始行程", L"Play"), tr(L"终点档案", L"Archives"), tr(L"设置", L"Settings"),
                 tr(L"关于作者", L"About"), tr(L"退出", L"Quit")};
@@ -51,7 +53,7 @@ std::vector<Str> Game::rows() const {
                 tr(L"加装护甲   /   3 零件      Lv.", L"Armour   /   3 parts     Lv.") + to_wstring(r.armor),
                 tr(L"物资交换", L"Barter"),
                 tr(L"改造车厢", L"Retrofit cars"),
-                back};
+                r.tools&1?tr(L"攀爬绳   /   已装备",L"Climbing rope equipped"):tr(L"编制攀爬绳   /   3 零件",L"Make rope   /   3 parts"),back};
     case Page::Retrofit: {
         const Text items[] = {{L"动力车   辅助发电机   /   4", L"Power   Auxiliary generator   /   4"},
                               {L"客车   菌床每站 +2 粮   /   4", L"Coach   Fungi +2 food per stop   /   4"},

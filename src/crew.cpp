@@ -142,7 +142,7 @@ void Game::cardAction(){
     auto& p=r.staff[guest];
     if(page==Page::Testimony){
         if(choice||p.helped){open(Page::Profile);return;}
-        bool ok=guest==1?r.survivor:guest==2?(r.tools&1):guest==3?r.pump:guest==4?(r.tools&4):r.lamps==7&&r.station==5;
+        bool ok=guest==1?r.survivor:guest==2?(r.tools&1):guest==3?r.pump:guest==4?(r.tools&4):(r.finds&8);
         if(!ok){notify(tr(L"尚未完成心愿",L"Favour still open."));return;}
         p.helped=1;p.trust=std::min(100,p.trust+20);r.trust+=2;r.scrap+=2;
         for(int j=1;j<=5;j++)bond(guest,j,2);

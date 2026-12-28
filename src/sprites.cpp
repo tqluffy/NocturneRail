@@ -6,10 +6,29 @@ void actor(Canvas &c, int x, int y, int f, float walk, int role, int pose, float
     auto b = [&](int a, int u, int w, int h, Ink color) {
         c.rect(x + (f > 0 ? a : 1 - a - w), y + u, w, h, color);
     };
-    c.oval(x, y - 1, 12, 2, Black, 145);
+    if(pose==4){
+        // Front crawl in a heavy coat. The pivot sits at the diver's shoulders.
+        y-=19;
+        int kick=ir(4*sin(t*11)),stroke=ir(7*cos(t*6));
+        for(int k:{-1,1}){
+            int v=k*(kick+2);
+            c.line(x-f*8,y+2,x-f*19,y+v,edge,255);
+            b(-21,v-2,10,4,edge);b(-23,v-4,4,6,0x465367);
+        }
+        b(-15,-5,20,12,edge);b(-13,-4,17,9,coat);b(-14,-8,14,4,0x485568);
+        b(-10,-7,7,1,Bone);b(-7,-4,2,10,0x8e533a);
+        b(2,-12,13,13,edge);b(6,-9,8,7,skin);b(10,-8,5,4,0x345571);b(11,-8,4,1,Ice);
+        b(3,-13,10,3,0x466578);b(3,-11,14,2,Gold);b(14,-4,3,3,0x334855);
+        b(-2,-2,9,5,0x964331);c.line(x+f*6,y+1,x+f*15,y+stroke,Gold);
+        b(14,stroke-1,5,3,Bone);
+        for(int j=0;j<4;j++){int v=int(t*19+j*13)%42;c.ring(x+f*(14-v/4)+ir(2*sin(v*.26f)),y-7-v,1+j%2,1+j%2,Ice,130);}
+        return;
+    }
+    if(pose!=3)c.oval(x, y - 1, 12, 2, Black, 145);
     int step = ir(walk * 4);
     for (int s : {-1, 1}) {
         int k = s * step, foot = abs(step) > 1 && s == 1 ? 2 : 0;
+        if(pose==3){k=s*5;foot=3+ir(3*s*sin(t*10));}
         b(k - 3, -12, 6, 11 - foot, edge);
         b(k - 2, -11, 3, 7 - foot, s == 1 ? 0x444356 : 0x282837);
         b(k - 3, -3 - foot, 8, 3, edge);
@@ -42,7 +61,13 @@ void actor(Canvas &c, int x, int y, int f, float walk, int role, int pose, float
         b(-1, -39, 2, 4, Blood);
     b(-7, -27, 13, 3, role ? 0x495874 : 0xf6ac48);
     b(-14 + step, -26, 9 - step, 2, role ? 0x395368 : 0xb43d2b);
-    if (pose == 1) {
+    if(pose==3){
+        for(int k:{-1,1}){
+            int lift=ir(5*k*sin(t*10));
+            b(k*7-2,-30+lift,5,12-lift,scale(coat,181));
+            b(k*7-2,-32+lift,5,4,Bone);
+        }
+    }else if (pose == 1) {
         b(4, -23, 14, 4, edge);
         b(5, -23, 10, 3, coat);
         b(15, -23, 4, 3, Gold);

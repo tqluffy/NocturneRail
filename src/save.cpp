@@ -146,7 +146,7 @@ bool Store::load(Game &g) {
         return false;
     g.r = s;
     g.clean = false;
-    g.guide = 960;
+    g.guide = 960;g.branch=0;
     g.open(s.station && !s.cleared ? Page::Arrival : Page::Play);
     g.tipFrames = 0;
     if (backup)

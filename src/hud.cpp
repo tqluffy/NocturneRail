@@ -30,7 +30,7 @@ static void instruments(Canvas &c, const Game &g, float t) {
             c.h(x + j * 4, 31, 3, tint(0x333e4d, ink, a * 2));
         }
     }
-    Str station = g.name(r.station);
+    Str station = g.branch?g.branchName(g.branch):g.name(r.station);
     Str km = to_wstring(r.km) + L" km";
     haze(c, 600, 4, 57, 116, 58, 93);
     type(c, 608, 12, station, moon, 15, Align::Right, 255, g.cfg.en ? 0 : 2);
@@ -116,6 +116,9 @@ void hud(Canvas &c, const Game &g, float t) {
     if (g.clean)
         return;
     instruments(c, g, t);
+    if(g.branch==2&&!g.r.pump&&g.swim){
+        type(c,320,15,(Str(g.tr(L"氧气   ",L"Air   "))+to_wstring(g.air/12)+L"%"),g.air<320?Blood:Ice,14,Align::Center);
+    }
     if (g.r.driving)
         driving(c, g, t);
     if (g.activeBoss())

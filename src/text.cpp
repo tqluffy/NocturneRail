@@ -12,6 +12,13 @@ Str Game::relicName(int i) const {
 Str Game::prompt() const {
     const wchar_t *text = L"";
     switch (nearby()) {
+    case Spot::Tunnel:return r.station==5?tr(L"选择地下支线",L"Choose siding"):branchName(r.station<=2?1:2);
+    case Spot::ExitTunnel:return tr(L"回到站台",L"Return to platform");
+    case Spot::Winch:return tr(L"合上绞盘电闸",L"Power winch");
+    case Spot::Breaker:return tr(L"取长管呼吸器",L"Take respirator");
+    case Spot::Rescue:return tr(L"救出灯工",L"Free keeper");
+    case Spot::Valve:return tr(L"开启排水阀",L"Drain pumps");
+    case Spot::Locker:return branch==1?tr(L"回收绞盘线轴",L"Recover winch spool"):branch==2?tr(L"取潮汐发电芯",L"Take rotor"):tr(L"翻转站名牌",L"Turn sign over");
     case Spot::Smoke:return tr(L"使用灭火器",L"Extinguish fire");
     case Spot::Service:return carName(carAt(r.p.x));
     case Spot::Cab:
@@ -59,6 +66,7 @@ Str Game::prompt() const {
     return text;
 }
 Str Game::objective() const {
+    if(branch)return branchGoal();
     if (r.driving)
         return (r.autoDrive ? tr(L"自动驾驶", L"Auto") : tr(L"手动驾驶", L"Manual")) + Str(L"   ") + label(Up) +
                L"/" + label(Down) + tr(L" 换挡   ·   ", L" throttle    ") + name(r.dest) + L"   " +
@@ -69,7 +77,7 @@ Str Game::objective() const {
                    : label(Map) + tr(L" 选线  ·  ", L" routes   ") + label(Left) + L"/" + label(Right) +
                          tr(L" 移动   ·   日志可管理车厢", L" move  /  Manage cars via log");
     if (r.relay)
-        return label(Map) + tr(L" 返回列车", L" board train");
+        return label(Map) + tr(L" 返回列车    ·    向右探索支路",L" board   /   Optional siding to the right");
     if (activeBoss())
         return r.expose     ? tr(L"攻击中央红心！", L"Hit the red heart!")
                : r.boss > 3 ? tr(L"接通左侧黄灯", L"Light the left signal")
@@ -81,6 +89,8 @@ Str Game::objective() const {
 }
 Str Game::title() const {
     switch (page) {
+    case Page::Salvage:return branchName(branch);
+    case Page::Sidings:return tr(L"零号台   /   封闭支线",L"Dispatch sidings");
     case Page::Fleet:return tr(L"列车编组",L"Train formation");
     case Page::Depot:return tr(L"加挂车厢",L"Attach a car");
     case Page::CarControl:return carName(selected);
@@ -151,6 +161,8 @@ Str Game::title() const {
     }
 }
 Str Game::body() const {
+    if(page==Page::Salvage)return discovery();
+    if(page==Page::Sidings)return tr(L"维修隧道通往旧站。可以补取遗物，也能进入被抹去的无名站。",L"Maintenance tunnels lead back to both sites and the station erased from the map.");
     if(page>=Page::Fleet&&page<=Page::Depot)return fleetBody();
     if(page==Page::Profile||page==Page::Testimony||page==Page::Manifest)return crewBody();
     auto num = [](int n) { return to_wstring(n); };

@@ -327,6 +327,7 @@ static void yard(Canvas &c, int cam, const Game &g, float t) {
     }
     signal(c, 68 - cam, Ground, false);
     c.micro(68 - cam, 181, "07", Pearl, Align::Center);
+    if(r.relay){int u=951-cam;c.rect(u-29,202,58,72,0x0b0c16);c.oval(u,202,29,24,0x0b0c16);c.ring(u,203,27,23,0x917466);c.rect(u-25,203,50,71,0x0b0c16);c.glow(u,250,48,Teal,137);c.light(u,197,Ice);c.text(u,213,(r.station==5?g.tr(L"支线",L"Spur"):r.station<3?g.tr(L"矿井",L"Mine"):g.tr(L"泵房",L"Pump")),Bone,12,Align::Center);}
     if (!r.looted)
         fixture(c, g.cacheX() - cam, Ground, 0, t);
     if (!g.finalStop()) {
@@ -370,11 +371,13 @@ void world(Canvas &c, const Game &g, float t) {
         focus=g.carX(id)+125;
     }
     if(!r.outside&&(g.page==Page::Profile||g.page==Page::Testimony))focus=ir(r.staff[g.guest].x);
-    int cam=inspection?g.carX(Coach)-430:clampi(focus-(live?320:465),0,g.cameraMax());
+    bool deck=!r.outside&&(g.page==Page::Fleet||g.page==Page::CarControl||g.page==Page::Depot);
+    int cam=inspection?g.carX(Coach)-430:clampi(focus-(live?320:465),deck?-335:0,g.cameraMax());
     float scroll = cam + r.distance * .13f;
     int zone = r.driving ? r.dest : r.station;
-    landscape(c, t, scroll, zone, false);
-    if (r.outside && !inspection)
+    if(!g.branch||inspection)landscape(c,t,scroll,zone,false);
+    if(g.branch&&!inspection)underground(c,g,cam,t);
+    else if (r.outside && !inspection)
         yard(c, cam, g, t);
     else {
         track(c, cam + int(r.distance), 309);
@@ -414,6 +417,15 @@ void world(Canvas &c, const Game &g, float t) {
             int a = i / 4;
             c.wash(x + p.face * (i + 12), y - 20 - a, 1, 2 * a + 1, 0xffd188, (130 - i) / 3);
         }
+    if (r.outside&&g.helper(Scout)&&g.page!=Page::Recruit){
+        int id=g.helper(Scout);int u=std::max(36,ir(p.x)-41);
+        if(g.branch==3&&u>385&&u<625)u=ir(p.x)<520?371:651;
+        bool diving=g.branch==2&&!r.pump&&u>=145;
+        int foot=diving?std::max(172,y):Ground;
+        if(g.branch==2&&u>737&&u<775)foot=132;
+        if(g.branch==1&&u>=573&&u<600&&r.wall<3)u=558;
+        actor(c,u-cam,foot,1,abs(p.vx)>3?sin(t*15):0,id,diving?4:0,t);
+    }
     if (!live)
         actor(c, x, y, g.page == Page::Recruit ? 1 : p.face, 0, 0, 0, t);
     else if (!r.inv || (r.inv / 7) % 2 == 0)
@@ -422,7 +434,7 @@ void world(Canvas &c, const Game &g, float t) {
               : abs(p.vx) > 6 ? sin(t * 19)
                               : 0,
               0,
-              r.attack > 25 ? 1
+              g.swim?4:g.climb?3:r.attack > 25 ? 1
               : r.dodge     ? 2
                             : 0,
               t);
@@ -432,6 +444,10 @@ void world(Canvas &c, const Game &g, float t) {
     }
     if (live && r.inv > 82)
         c.wash(0, 0, W, H, Blood, 29);
+    if(g.branch){
+        if(g.branch==2&&!r.pump)underwater(c,cam,t);
+        return;
+    }
     if (r.outside) {
         for (int i = 0; i < 60; i++) {
             int u = i * 22 - 2 * cam;

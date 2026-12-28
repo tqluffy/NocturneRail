@@ -30,7 +30,7 @@ int Game::next(int row) const {
 void Game::start() {
     r = Run{};
     guide = 1080;
-    clean = false;
+    clean = false;branch=0;
     r.mode = mode;
     r.seed = editSeed;
     if (mode == Hard) {
@@ -220,11 +220,12 @@ void Game::board() {
 void Game::complete() {
     r.relay = 1;
     r.cleared = 1;
+    if(r.station==5)r.finds|=8;
     r.fuel += 5;
     r.food += 1;
     r.scrap += 1;
     sound(Cue::Bell);
-    notify(label(Map) + tr(L" 返回列车 · 油 +5  粮 +1  零件 +1", L" to board. +5 fuel, +1 food, +1 part."),
+    notify(label(Map) + tr(L" 返车 · 油 +5  粮 +1  零件 +1 · 右侧有支路", L" board. +5 fuel, +1 food, +1 part. Siding to the right."),
            480);
 }
 void Game::finish(int option) {
@@ -344,6 +345,7 @@ void Game::tick(Input in) {
         sound(Cue::Item);
     }
     if (in.tap(Map)) {
+        if(branch){leaveBranch();return;}
         if (r.outside && r.relay) {
             board();
             return;
@@ -361,6 +363,11 @@ void Game::tick(Input in) {
         interact();
         if (page != Page::Play)
             return;
+    }
+    if(branch){
+        sideStep(in);
+        if(r.hp<=0)open(Page::Loss);
+        return;
     }
     walk(in);
     if (r.driving)

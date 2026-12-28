@@ -17,6 +17,10 @@ void Game::action(int delta) {
         return true;
     };
     switch (page) {
+    case Page::Sidings:
+        if(i<3)enterBranch(i+1);else open(Page::Play);
+        break;
+    case Page::Salvage:open(Page::Play);break;
     case Page::Title:
         if (!i)
             open(Page::Slots, slot);
@@ -124,8 +128,11 @@ void Game::action(int delta) {
             open(Page::Trade);
         if (i == 6)
             open(Page::Retrofit);
-        if (i == 7)
-            open(Page::Play);
+        if(i==7){
+            if(r.tools&1||!online(Works))lack();
+            else if(spend(3))r.tools|=1;
+        }
+        if(i==8)open(Page::Play);
         break;
     case Page::Retrofit:
         if (i == 5)

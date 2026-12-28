@@ -88,6 +88,10 @@ inline int replay(Display &display, Canvas &c) {
             test.cue = Cue::None;
         }
         if (prev != test.page) {
+            if(test.page==Page::Fleet&&test.r.count==5)shot(L"fleet");
+            if(test.page==Page::Profile)shot(L"profile");
+            if(test.page==Page::Depot)shot(L"depot");
+            if(test.page==Page::Testimony)shot(L"talk");
             shot(L"menu" + to_wstring(int(test.page)));
             if (test.page != Page::Play) {
                 render(c, test, ticks * Step);
@@ -105,11 +109,24 @@ inline int replay(Display &display, Canvas &c) {
                 render(c, preview, ticks * Step);
                 capture(L"pause", c);
             }
+            auto& r=test.r;
+            if(r.fire>=0)shot(L"fire");
+            if(!r.outside&&r.count>4&&abs(r.p.x-test.carX(Clinic)-125)<8)shot(L"clinic");
+            if(test.branch==1){
+                if(test.climb&&r.p.y<205)shot(L"mine");
+                if(r.p.x>535)shot(L"rescue");
+                if(r.tools&1&&r.p.x<540)shot(L"spool");
+            }
+            if(test.branch==2){
+                if(!r.pump&&r.p.x>=399)shot(L"dive");
+                if(r.pump&&r.p.x>696)shot(L"pump");
+            }
+            if(test.branch==3&&r.p.x>468)shot(L"blank");
             if (test.danger())
                 shot(L"hazard");
             if (!test.r.outside)
                 shot(test.r.driving ? L"drive" : L"cab");
-            if (test.r.outside && test.r.p.x > 390)
+            if (!test.branch && test.r.outside && test.r.p.x > 390)
                 shot(L"field" + to_wstring(test.r.station));
             if (test.activeBoss() && test.r.p.x > 560)
                 shot(L"inspector");

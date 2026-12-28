@@ -67,7 +67,7 @@ enum class Page {
     Relay,
     Relic,
     Bag,
-    Medals, Fleet, CarControl, Depot, Profile, Testimony, Salvage
+    Medals, Fleet, CarControl, Depot, Profile, Testimony, Salvage, Sidings
 };
 enum class Cue {
     None,
@@ -192,6 +192,15 @@ struct Game {
         choice = row;
     }
     int selected=0,guest=1,branch=0,air=1200,climb=0,swim=0;
+    int phase=0,storyBeat=0;
+    Str branchGoal()const;
+    Str branchName(int id)const;
+    Str discovery()const;
+    void enterBranch(int id);
+    void leaveBranch();
+    Spot branchSpot()const;
+    void sideStep(Input in);
+    void branchUse();
     int carIndex(int id)const;
     int carX(int id)const;
     int carAt(float x)const;

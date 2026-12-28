@@ -133,7 +133,11 @@ static void inventory(Canvas &c, const Game &g) {
          Str(g.tr(L"遗物    ", L"Relic    ")) + g.relicName(r.relic) +
              g.tr(L"      模块   ", L"      Modules   ") + to_wstring(std::popcount(unsigned(r.gear))),
          warm, 14);
-    type(c, 48, 235, g.tr(L"种子    ", L"Seed    ") + to_wstring(r.seed), mist, 12);
+    auto gear=g.tr(L"种子    ",L"Seed    ")+to_wstring(r.seed);
+    if(r.tools&1)gear+=g.tr(L"   攀爬绳",L"   Rope");
+    if(r.tools&2)gear+=g.tr(L"   呼吸器",L"   Respirator");
+    if(r.tools&4)gear+=g.tr(L"   发电芯",L"   Rotor");
+    type(c,48,235,gear,mist,12);
 }
 static void notes(Canvas &c, const Game &g, float t, Layout l) {
     Page p = g.page;

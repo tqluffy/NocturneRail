@@ -59,7 +59,7 @@ static void moveTo(int x, bool strike = true) {
         }
         step((dx > 0 ? Right : Left) | (strike ? Strike : 0));
     }
-    check(false, "walk");
+    printf("walk target %d area %d\\n",x,g.branch);check(false, "walk");
 }
 static void jumpTo(int x) {
     tap(Jump);
@@ -67,7 +67,41 @@ static void jumpTo(int x) {
     for (int j = 0; j < 110 && !g.r.coyote; j++)
         step(Strike);
 }
-static void journey(int branch, int end, int passengers = 1) {
+static void hold(unsigned key,int n){for(int i=0;i<n;++i)step(key);}
+static void extraArea(int leg){
+    moveTo(951,false);
+    check(g.nearby()==Spot::Tunnel,"siding access");
+    tap();
+    if(!leg){
+        check(g.branch==1,"mine");
+        moveTo(192,false);hold(Up,147);moveTo(265,false);
+        check(g.nearby()==Spot::Winch,"winch");tap();
+        moveTo(565,false);
+        hold(Strike,136);check(g.r.wall>=3,"wood");
+        moveTo(712,false);tap();check(g.r.survivor,"keeper");tap();
+        moveTo(925,false);tap();check(g.r.tools&1,"rope");tap();
+        moveTo(485,false);hold(Up,168);moveTo(522,false);tap();check(g.r.tools&2,"respirator");tap();
+    }else if(leg==1){
+        check(g.branch==2,"flood");
+        moveTo(288,false);hold(Up,93);hold(Down,103);
+        moveTo(581,false);tap();check(g.r.pump,"pump drained");
+        moveTo(683,false);hold(Up,168);moveTo(913,false);
+        tap();check(g.r.tools&4,"rotor");tap();
+    }else{
+        check(g.page==Page::Sidings,"sidings");choose(2);
+        check(g.branch==3,"blank platform");
+        tap(Lamp);moveTo(345,false);tap(Lamp);jumpTo(362);jumpTo(465);jumpTo(572);jumpTo(666);
+        tap(Lamp);moveTo(918,false);tap();check(g.r.finds&4,"nameplate");tap();
+    }
+    tap(Map);check(g.branch==0&&g.r.outside,"return to junction");
+}
+static void duty(int id){
+    tap(Log);choose(1);choose(0);check(g.page==Page::Profile,"crew file");
+    if(id==Watch){choose(6);choose(0);check(g.r.staff[1].helped,"personal goal");}
+    choose(id);tap(Back);tap(Back);
+    check(g.r.staff[1].duty==id&&g.page==Page::Play,"assigned");
+}
+static void journey(int branch, int end, int passengers = 1,bool extended=false) {
     g = Game{};
     ticks = 0;
     tap();
@@ -79,7 +113,11 @@ static void journey(int branch, int end, int passengers = 1) {
         tap(Map);
         check(g.page == Page::Route, "map");
         choose(leg < 2 ? branch : 0);
+        if(extended&&leg==1)tap(Up);
+        bool fire=false;
         for (int i = 0; g.page != Page::Arrival && i < 15000; i++) {
+            if(g.r.fire>=0)fire=true;
+            if(extended&&leg==1&&g.page==Page::Play&&fire&&g.r.fire<0&&g.r.throttle==3)tap(Down);
             if (g.page == Page::Inquiry) {
                 choose(3);
                 tap();
@@ -89,6 +127,7 @@ static void journey(int branch, int end, int passengers = 1) {
             else
                 step();
         }
+        if(extended&&leg==1)check(fire&&g.r.staff[1].fatigue>=18,"real fire response");
         check(g.page == Page::Arrival, "train arrival");
         tap();
         check(g.r.outside, "outside");
@@ -132,6 +171,10 @@ static void journey(int branch, int end, int passengers = 1) {
                 choose(2);
             check(g.page == Page::Play, "interlock");
         }
+        if(extended){
+            if(!leg)duty(Scout);
+            extraArea(leg);
+        }
         tap(Map);
         check(!g.r.outside, "return");
         if (!leg) {
@@ -140,8 +183,16 @@ static void journey(int branch, int end, int passengers = 1) {
             check(g.page == Page::Shop, "workshop");
             choose(3);
             choose(0);
-            choose(7);
+            choose(8);
             check(g.r.weapon == 1, "mod");
+            if(extended){
+                duty(Watch);tap(Log);choose(3);choose(4);choose(0);
+                check(g.r.count==5,"clinic");
+                choose(0);choose(3);choose(1);choose(3);
+                check(g.adjacent(Clinic,Coach),"clinic placement");tap(Back);
+                moveTo(g.carX(Clinic)+120,false);tap();check(g.page==Page::CarControl,"physical facility");tap(Back);tap(Back);
+                moveTo(g.carX(Engine)+121,false);
+            }
         }
     }
     for (int phase = 0; phase < 2; phase++) {
@@ -165,8 +216,9 @@ static void journey(int branch, int end, int passengers = 1) {
 int main() {
     try {
         tape.open("journey.txt");
-        journey(0, 3);
+        journey(0, 3,1,true);
         tape.close();
+        journey(0,3);
         check(g.r.ending == 5, "true ending");
         journey(1, 0);
         check(g.r.ending == 0, "dawn");
