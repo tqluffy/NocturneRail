@@ -2,6 +2,8 @@
 namespace rail {
 std::array<Platform, 4> Game::platforms() const {
     switch (r.station) {
+    case Ridge:
+        return {{{218, 223, 108}, {363, 170, 155}, {643, 220, 109}, {1105, 220, 130}}};
     case Hub:
         return {{{224, 150, 477}, {808, 228, 103}, {945, 180, 130}, {1110, 134, 206}}};
     case Salt:
@@ -31,6 +33,8 @@ std::array<Platform, 4> Game::platforms() const {
     }
 }
 int Game::noteX() const {
+    if (r.station == Ridge)
+        return 397;
     if (r.station == Hub)
         return 632;
     if (r.station == Salt)
@@ -56,6 +60,8 @@ Spot Game::nearby() const {
     if (branch)
         return branchSpot();
     auto near = [&](int x, int y = Ground) { return abs(r.p.x - x) < 33 && abs(r.p.y - y) < 29; };
+    if (r.split)
+        return ridgeSpot();
     if (!r.outside) {
         if (r.fire >= 0 && carAt(r.p.x) == r.fire)
             return Spot::Smoke;
@@ -81,6 +87,8 @@ Spot Game::nearby() const {
             return Spot::Return;
         if (!r.looted && near(cacheX()))
             return Spot::Cache;
+        if (r.station == Ridge)
+            return ridgeSpot();
         if (r.station == Hub)
             return hubSpot();
         if (southern())
@@ -123,7 +131,7 @@ void Game::explore() {
         r.kite = (r.station == 3 || r.station == 4 || r.station == 5) ? (r.mode == Hard ? 6 : 4) : 0;
         for (auto &m : r.mobs)
             m = Enemy{};
-        if (r.station != Hub && !finalStop() && !northern() && !east() && !southern()) {
+        if (r.station != Ridge && r.station != Hub && !finalStop() && !northern() && !east() && !southern()) {
             Dice d{mix(r.seed + r.step)};
             for (int i = 0; i < (r.mode == Hard || r.station == 5 ? 3 : 2); i++) {
                 auto &m = r.mobs[i];
@@ -132,6 +140,11 @@ void Game::explore() {
                 m.kind = (i + r.station + int(d.get() % 2)) % 3;
             }
         }
+    }
+    if (r.station == Ridge) {
+        rescue = Rescue{};
+        notify(tr(L"向右找分车，按线路键可撤回前车", L"Go east. Use the route key to retreat."));
+        return;
     }
     if (r.station == Hub) {
         elevator = liftTo = Ground;
@@ -176,6 +189,16 @@ void Game::interact() {
         return;
     }
     switch (nearby()) {
+    case Spot::BrakePost:
+    case Spot::Ramp:
+    case Spot::RearHatch:
+    case Spot::Evacuate:
+    case Spot::Tow:
+    case Spot::Luggage:
+    case Spot::Traverse:
+    case Spot::CableCar:
+        ridgeUse();
+        break;
     case Spot::Lift:
     case Spot::Routing:
     case Spot::Reserve:
@@ -327,7 +350,8 @@ void Game::walk(Input in) {
                    r.station == 4 && r.outside ? 5.f : 23.f);
     if (r.dodge)
         p.vx = p.face * 372.f;
-    p.x = clampf(p.x + p.vx * Step, 36, float(limit()));
+    p.x = clampf(p.x + p.vx * Step, (!r.outside && r.split && !r.rear) ? float(junctionX() + 18) : 36.f,
+                 float(limit()));
     float prev = p.y;
     p.vy += 875 * Step;
     p.y += p.vy * Step;

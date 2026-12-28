@@ -12,6 +12,23 @@ Str Game::relicName(int i) const {
 Str Game::prompt() const {
     const wchar_t *text = L"";
     switch (nearby()) {
+    case Spot::BrakePost:
+        return tr(L"升起落石闸", L"Raise gate");
+    case Spot::Ramp:
+        return tr(L"离开前车", L"Leave front");
+    case Spot::RearHatch:
+        return tr(L"进入后车", L"Board rear");
+
+    case Spot::Tow:
+        return tr(L"操作牵引绞车", L"Operate winch");
+    case Spot::Evacuate:
+        return tr(L"解救乘客", L"Free passenger");
+    case Spot::Luggage:
+        return tr(L"搬出储备", L"Recover stores");
+    case Spot::Traverse:
+        return tr(L"沿绳索攀升", L"Climb rope");
+    case Spot::CableCar:
+        return tr(L"搭乘检修车", L"Ride trolley");
     case Spot::Lift:
         return tr(L"乘升降机", L"Ride lift");
     case Spot::Routing:
@@ -128,6 +145,8 @@ Str Game::prompt() const {
     return text;
 }
 Str Game::objective() const {
+    if (r.split)
+        return ridgeGoal();
     if (branch)
         return branchGoal();
     if (r.driving)
@@ -139,6 +158,8 @@ Str Game::objective() const {
                    ? label(Map) + tr(L" 下车搜寻   ·   日志可管理车厢", L" disembark  /  Manage cars via log")
                    : label(Map) + tr(L" 选线  ·  ", L" routes   ") + label(Left) + L"/" + label(Right) +
                          tr(L" 移动   ·   日志可管理车厢", L" move  /  Manage cars via log");
+    if (r.station == Ridge)
+        return ridgeGoal();
     if (r.station == Hub)
         return hubGoal();
     if (southern())
@@ -159,6 +180,8 @@ Str Game::objective() const {
            tr(L" 跳跃   ·   登上右侧高台扳动道岔", L" jump   /   Throw the points on the right platform");
 }
 Str Game::title() const {
+    if (page >= Page::WinchDesk)
+        return rescueTitle();
     if (page >= Page::Points)
         return hubTitle();
     if (page >= Page::Dispatch)
@@ -253,6 +276,8 @@ Str Game::title() const {
     }
 }
 Str Game::body() const {
+    if (page >= Page::WinchDesk)
+        return rescueBody();
     if (page >= Page::Points)
         return hubBody();
     if (page >= Page::Dispatch)
@@ -304,6 +329,9 @@ Str Game::body() const {
         if (r.station == 5)
             return tr(L"驻地有电缆故障。中央枢纽可回访错过的支站。",
                       L"Expect a fault on the fort line. Central offers rescue shuttles.");
+        if (r.station == Hub)
+            return tr(L"断脊隧道有塌方风险。先检查车尾的客人与货物。",
+                      L"Rockslide warning at Spine Tunnel. Check the rear cars.");
         if (r.station == Salt || r.station == 8 || r.station == 3 || r.station == 4)
             return tr(L"盐海热风会使引擎过热，建议开启自动喷淋。",
                       L"Hot desert winds. Arm auto flush for the salt line.");
@@ -317,6 +345,8 @@ Str Game::body() const {
                tr(L" km    选线后自动发车。手动调速可改变油耗与磨损。",
                   L" km   Choose a line to depart. Manual speed affects fuel and wear.");
     case Page::Arrival:
+        if (r.station == Ridge)
+            return rescueBody();
         if (r.station == Hub)
             return hubBody();
         if (r.station == Salt)
@@ -402,6 +432,10 @@ Str Game::body() const {
     case Page::Loss:
         return tr(L"可以从最近一次停车记录重新出发。", L"Return to your last checkpoint.");
     case Page::Terminal:
+        if (tidefall())
+            return tr(L"你带回了站牌、日志和失联的乘客。祁远在签名处等你，石辛已经取出了最后一颗道钉。",
+                      L"The sign, the logs and a missing passenger are back. Qi waits at the signature line. "
+                      L"Shi holds the last spike.");
         if (r.broadcast == 1)
             return trueSignal() ? tr(L"哨兵接起话筒，计时员按住秒针。那两声回答还在等你发出。",
                                      L"The sentry lifts the microphone. The timekeeper holds the second hand. "

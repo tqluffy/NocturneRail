@@ -462,6 +462,8 @@ void world(Canvas &c, const Game &g, float t) {
         landscape(c, t, scroll, zone, false);
     if (g.branch && !inspection)
         underground(c, g, cam, t);
+    else if (r.outside && r.station == Ridge && !inspection)
+        ridgeScene(c, g, cam, t);
     else if (r.outside && r.station == Hub && !inspection)
         hubScene(c, g, cam, t);
     else if (r.outside && g.southern() && !inspection)
@@ -476,7 +478,19 @@ void world(Canvas &c, const Game &g, float t) {
         track(c, cam + int(r.distance), 309);
         for (int i = 0; i < r.count; i++) {
             int id = r.order[i];
+            if (r.split && g.behind(id) != bool(r.rear))
+                continue;
             coach(c, g.carX(id) - cam, id, g, t);
+        }
+        if (r.split) {
+            int x = g.junctionX() - cam;
+            c.rect(x - 7, 249, 14, 27, Black);
+            c.oval(x, 257, 9, 9, 0x755150);
+            c.ring(x, 257, 6, 6, Gold);
+            c.chain(x, 259, x + (r.rear ? 46 : -46), 307, 4, Black, 0x966547);
+            c.light(x, 246, Blood, 220 + ir(60 * sin(t * 7)));
+            if (r.rear)
+                c.micro(x - 30, 201, "E", Gold, Align::Center, 1, 2);
         }
         if (r.cut) {
             int u = g.faultX() - cam;
@@ -493,10 +507,18 @@ void world(Canvas &c, const Game &g, float t) {
         for (int j = 1; j <= CrewLimit; j++)
             if (!inspection && g.aboard(j)) {
                 auto &staff = r.staff[j];
+                if (r.split && g.stranded(j) != bool(r.rear))
+                    continue;
                 int x = ir(staff.x) - cam;
-                int dx = g.carX(g.post(j)) + 30 + 21 * j - ir(staff.x);
+                int dx = g.carX(g.post(j)) + 21 + 17 * j - ir(staff.x);
                 if (r.cut && j == 4 && g.working(4))
                     dx = g.faultX() - ir(staff.x);
+                if (r.split)
+                    dx = 0;
+                if (g.stranded(j)) {
+                    c.light(x, 222, Blood, 212 + ir(68 * sin(t * 6)));
+                    c.text(x, 200, g.person(j), Pearl, 12, Align::Center);
+                }
                 actor(c, x, Ground, dx > 0 ? 1 : -1, abs(dx) > 2 ? sin(t * 14) : 0, j,
                       staff.duty == Rest ? 2 : 0, t);
                 if (abs(dx) < 3 && staff.duty == Rest)

@@ -17,6 +17,8 @@ int Game::next(int row) const {
     if (r.station == r.charter && r.charter)
         return Hub;
     if (r.mode == Endless) {
+        if (r.station == Hub && row)
+            return Ridge;
         if (!row && r.step % 6 == 5 && r.station != Hub && r.station != Salt && r.station != Fort)
             return Hub;
         if (r.station == Salt && !row)
@@ -52,6 +54,8 @@ int Game::next(int row) const {
     if (r.station == 5 && row == 2)
         return Hub;
     if (r.station == Hub)
+        return row == 2 ? Ridge : row ? 6 : Fort;
+    if (r.station == Ridge)
         return row ? 6 : Fort;
     if (r.station == 5 && row)
         return Fort;
@@ -113,6 +117,8 @@ void Game::embark(int id) {
                   ? 1
                   : (r.step == 0 ? 0 : 2 + int(mix(r.seed + 31 * r.step) % 4));
     // The fort's power surge is this leg's incident. Keep the aisle playable during repairs.
+    if (id == Ridge)
+        r.event = 0;
     if (id == Fort || id == Salt || id == Fair)
         r.event = 0;
     if (id == Fair)
@@ -375,6 +381,8 @@ void Game::arrive() {
     hist.best = std::max(hist.best, r.step);
     dirty = true;
     r.p = Body{float(doorX()), Ground};
+    if (r.station == Ridge)
+        divide();
     r.arrival = 1;
     open(Page::Arrival);
     sound(Cue::Brake);
@@ -384,7 +392,8 @@ void Game::board() {
     combat = {};
     lab = {};
     r.outside = 0;
-    r.p = Body{float(doorX()), Ground};
+    r.rear = 0;
+    r.p = Body{float(r.split ? junctionX() + 65 : doorX()), Ground};
     r.inv = 0;
     r.attack = r.dodge = 0;
     open(Page::Play);
@@ -413,6 +422,8 @@ void Game::finish(int option) {
         id = 6;
     if (option == 5 && beacon())
         id = 7;
+    if (option == 6 && tidefall())
+        id = 8;
     if (id == 5 || id == 6)
         medal(5);
     r.ending = id;
@@ -426,6 +437,8 @@ void Game::tick(Input in) {
         --replyTicks;
     if (tipFrames > 0)
         --tipFrames;
+    if (page == Page::Capstan)
+        rescue.wind = (rescue.wind + 1) % 240;
     if (page != Page::Play) {
         if (!in.press && in.hover < 0)
             return;
@@ -452,6 +465,10 @@ void Game::tick(Input in) {
             case Page::Confirm:
             case Page::Setup:
                 open(Page::Slots, slot);
+                break;
+            case Page::Sacrifice:
+            case Page::Capstan:
+                open(Page::WinchDesk);
                 break;
             case Page::Knock:
             case Page::Coupler:
@@ -560,6 +577,17 @@ void Game::tick(Input in) {
         --r.kits;
         sound(Cue::Item);
     }
+    if (in.tap(Map) && r.split) {
+        if (r.rear) {
+            r.rear = 0;
+            r.outside = 1;
+            r.p = Body{1445, Ground};
+        } else if (r.outside)
+            board();
+        else
+            explore();
+        return;
+    }
     if (in.tap(Map)) {
         if (branch) {
             leaveBranch();
@@ -591,6 +619,12 @@ void Game::tick(Input in) {
     }
     if (r.outside)
         combatStep(in);
+    if (r.outside && r.station == Ridge) {
+        ridgeWalk(in);
+        if (!r.hp)
+            open(Page::Loss);
+        return;
+    }
     if (r.outside && r.station == Hub) {
         hubStep(in);
         return;

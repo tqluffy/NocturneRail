@@ -3,6 +3,10 @@
 #include <bit>
 namespace rail {
 void Game::action(int delta) {
+    if (page >= Page::WinchDesk) {
+        rescueAction();
+        return;
+    }
     if (page >= Page::Points) {
         hubAction(delta);
         return;
@@ -241,7 +245,7 @@ void Game::action(int delta) {
             int who = recruitId();
             r.crew |= 1 << who;
             r.staff[who] = Passenger{};
-            r.staff[who].x = float(doorX());
+            r.staff[who].x = float(r.split ? junctionX() + 60 : doorX());
             hist.rescued |= r.crew;
             dirty = true;
             r.trust++;
@@ -441,6 +445,15 @@ void Game::action(int delta) {
             open(Page::Title);
         break;
     case Page::Terminal:
+        if (r.gridLive && i == tideIndex()) {
+            if (tidefall())
+                finish(6);
+            else
+                notify(tr(L"需要站牌、双站日志、接回乘客和两人心愿，且整列归来",
+                          L"Need sign, both logs, rescued rider, intact train and favours."),
+                       440);
+            break;
+        }
         if (r.ticket && i == returnOption()) {
             if (beacon())
                 finish(5);

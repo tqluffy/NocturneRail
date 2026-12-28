@@ -4,10 +4,11 @@
 namespace rail {
 Layout layout(const Game &g) {
     int n = int(g.rows().size());
+    if(g.page==Page::Archive)return {39,122,390,17,n};
     if (g.page == Page::Fleet && n >= 10)
         return {39, 109, 389, n > 12 ? 14 : 16, n};
-    if((g.page==Page::Manifest||g.page==Page::Survivors||g.page==Page::Berths)&&n>=9)
-        return {39,138,386,std::min(17,176/n),n};
+    if ((g.page == Page::Manifest || g.page == Page::Survivors || g.page == Page::Berths) && n >= 9)
+        return {39, 138, 386, std::min(17, 176 / n), n};
     if (g.page == Page::Points)
         return {39, 160, 320, 21, n};
     if (g.page == Page::Journal)
@@ -47,7 +48,10 @@ static bool exterior(const Game &g) {
 static void backdrop(Canvas &c, const Game &g, float t) {
     auto p = g.page;
     if ((p == Page::Ending || p == Page::Review || p == Page::Survivors || p == Page::Epilogue) &&
-        (p == Page::Review ? g.review : g.r.ending) == 7)
+        (p == Page::Review ? g.review : g.r.ending) == 8)
+        tideStation(c, g, t);
+    else if ((p == Page::Ending || p == Page::Review || p == Page::Survivors || p == Page::Epilogue) &&
+             (p == Page::Review ? g.review : g.r.ending) == 7)
         desertEnding(c, g, t);
     else if ((p == Page::Ending || p == Page::Review || p == Page::Survivors || p == Page::Epilogue) &&
              ((p == Page::Review ? g.review : g.r.ending) == 6)) {
@@ -247,6 +251,8 @@ static void notes(Canvas &c, const Game &g, float t, Layout l) {
         haze(c, 481, 98, 68, 72, 39, 147);
         type(c, 481, 89, g.carName(g.post(g.guest)), warm, 14, Align::Center);
     }
+    if (p == Page::Capstan)
+        winchGauge(c, g, t);
     if (p == Page::Points)
         pointsDiagram(c, g, t);
     if (p == Page::Dispatch || p == Page::Reservoir)

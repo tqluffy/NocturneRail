@@ -146,3 +146,39 @@ void pointsDiagram(Canvas &c, const Game &g, float t) {
     ui::node(c, 610, 214, (lit & 32) && (g.gridMask(5) & 2), t, Ice);
 }
 } // namespace rail
+namespace rail {
+void tideStation(Canvas &c, const Game &g, float t) {
+    landscape(c, t, 0, StationCount, true);
+    for (int i = 0; i < 6; i++) {
+        int u = 118 * i;
+        c.rect(u, 62, 7, 216, Black);
+        for (int k = 0; k < 3; k++)
+            c.curve(u, 111 + k * 4, u + 57, 14 + k * 5, u + 118, 111 + k * 4, 0x1a1a26, 255, 3);
+    }
+    c.rect(0, 0, W, 48, 0x0a1122);
+    c.h(0, 47, W, Gold);
+    for (int x = 0; x < W; x += 11)
+        c.line(x, 46, x + 9, 37, 0x432533);
+    c.chain(419, 32, 419, 81, 2, Black, Amber);
+    c.chain(566, 32, 566, 81, 2, Black, Amber);
+    c.rect(397, 76, 195, 49, Black);
+    c.box(399, 78, 191, 45, Gold);
+    c.text(495, 85, g.tr(L"归 潮", L"TIDEFALL"), Pearl, 25, Align::Center, 3);
+    c.glow(497, 115, 192, Gold, 51, 90);
+    track(c, 0, 266);
+    clockFace(c, 312, 113, 43, .314f);
+    if (g.page == Page::Epilogue)
+        actor(c, 485, 266, -1, 0, g.reportId, 0, t);
+    else {
+        actor(c, 403, 266, 1, 0, Dispatcher, 0, t);
+        actor(c, 590, 266, -1, 0, Linesman, 0, t);
+        actor(c, 468, 266, 1, 0, 0, 0, t);
+        actor(c, 518, 266, -1, 0, 5, 0, t);
+        c.glow(513, 230, 70, Gold, 128);
+    }
+    for (int j = 0; j < 77; j++) {
+        int x = int(j * 87 + t * 13) % 664, y = int(j * 31 + t * 8) % 310;
+        c.dot(x, y, Pearl, 145);
+    }
+}
+} // namespace rail

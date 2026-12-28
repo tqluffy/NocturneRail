@@ -147,7 +147,8 @@ static void decisions() {
                 auto b = layout(g);
                 WrappedText text;
                 text.append(g.body().c_str(), 14, 340);
-                if(text.overflow||75+20*text.count>b.y+5)printf("lang %d id %d page %d lines %d top %d\\n",lang,id,int(p),text.count,b.y);
+                if (text.overflow || 75 + 20 * text.count > b.y + 5)
+                    printf("lang %d id %d page %d lines %d top %d\n", lang, id, int(p), text.count, b.y);
                 expect(!text.overflow && 75 + 20 * text.count <= b.y + 5, "full-crew bilingual menu");
                 expect(b.y + b.n * b.spacing <= 316, "menu bottom");
             }

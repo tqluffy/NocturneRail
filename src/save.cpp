@@ -63,6 +63,11 @@ bool valid(const fs::path &f, Run &r) {
             return false;
         mask |= 1 << id;
     }
+    if ((r.trapped & ~r.crew) != 0 || (r.trapped && !r.split))
+        return false;
+    if (r.split < 0 || r.split >= r.count || (r.split && r.station != Ridge) || (!r.split && r.rear) ||
+        r.charter < 0 || r.charter > 4)
+        return false;
     if ((mask & 15) != 15 || r.fire != -1 || r.missing < 0 || r.missing > CrewLimit || r.wing < 0 || r.wing > 3)
         return false;
     for (int j = 1; j <= CrewLimit; j++) {
@@ -117,6 +122,8 @@ bool Store::load(Game &g) {
     if (backup && !valid(p.wstring() + L".bak", s))
         return false;
     g.r = s;
+    g.rescue = {};
+    g.liftTo = g.elevator = Ground;
     g.combat = {};
     g.lab = {};
     g.sand = {};

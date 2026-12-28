@@ -174,6 +174,13 @@ void hud(Canvas &c, const Game &g, float t) {
         for (int j = 0; j < 3; j++)
             node(c, 439 + j * 25, 39, j >= g.r.bands, t, Gold);
     }
+    if (g.r.outside && g.r.station == Ridge && g.r.bridge && g.r.rock < 2) {
+        const auto &a = g.rescue;
+        haze(c, 320, 31, 65, 46, 36, 183);
+        type(c, 320, 13, g.tr(L"听轨者", L"Rail Eater"), Pearl, 15, Align::Center);
+        c.h(257, 35, 126, 0x44393b);
+        c.h(257, 35, ir(126 * (a.lock ? a.lock / 112.f : a.alarm / 100.f)), a.lock ? Blood : Gold);
+    }
     if (g.activeBoss())
         encounter(c, g, t);
     if (g.r.outside && g.r.station == 8 && g.r.wing < 3) {

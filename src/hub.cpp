@@ -187,7 +187,9 @@ Str Game::hubBody() const {
                   L"Unvisited stops only. Board to depart. Return with a passenger for 22 fuel, 9 food, 6 "
                   L"parts and hull repairs.");
     }
-    Str s;
+    Str s = tr(
+        L"归潮复线：取回无名站牌，保存两站日志，接回失联乘客，整列通过隧道。",
+        L"Restore Tidefall. Find the lost sign and both logs, recover a passenger and save the whole train. ");
     for (int i = 1; i <= 4; i++) {
         s += person(i) + L"  ";
         s += aboard(i)                ? tr(L"在车", L"aboard")

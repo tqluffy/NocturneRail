@@ -146,11 +146,25 @@ constexpr Station stops[] = {
       L"Switch log / The lost stop was called Tidefall. Yin removed it from the grid so the train could escape "
       L"that second. Qi signed the order."},
      {L"升降机 · 联络专车", L"Lift / rescue shuttles"},
-     8}};
-constexpr Text endings[] = {{L"黎明", L"First Light"},         {L"空车", L"Empty Car"},
-                            {L"永动", L"Perpetual Motion"},    {L"归巢", L"Homecoming"},
-                            {L"末班车", L"Last Train"},        {L"最后的司机", L"The Last Driver"},
-                            {L"第十三秒", L"Second Thirteen"}, {L"回程灯火", L"Lights on the Return"}};
+     8},
+    {{L"断脊隧道", L"Spine Tunnel"},
+     {L"石辛", L"Shi Xin"},
+     {L"巡道工", L"Track walker"},
+     {L"听轨者只听脚步。你把车拖回去，我来照看轮组。",
+      L"The Rail Eater hears footfalls. Get the train together and I'll tend the wheels."},
+     {L"断钩日志｜塌方前两秒，轨道上出现了另一列七号车。它的车钩没有断，车里却一个人都没有。",
+      L"Two seconds before the collapse, another No. 7 appeared. Couplings intact. Every seat empty."},
+     {L"分车事故 · 救援", L"Split train / rescue"},
+     12}};
+constexpr Text endings[] = {{L"黎明", L"First Light"},
+                            {L"空车", L"Empty Car"},
+                            {L"永动", L"Perpetual Motion"},
+                            {L"归巢", L"Homecoming"},
+                            {L"末班车", L"Last Train"},
+                            {L"最后的司机", L"The Last Driver"},
+                            {L"第十三秒", L"Second Thirteen"},
+                            {L"回程灯火", L"Lights on the Return"},
+                            {L"归潮", L"Tidefall"}};
 constexpr Text epilogues[] = {
     {L"舱门打开。暖意只够覆盖一个月台。有人把一盆泥放在光里，说要种一棵梨树。你把退休证折成了花盆的托盘。",
      L"Warmth reaches just one platform. Someone sets a pot of soil in the light and promises pears. You fold "
@@ -177,7 +191,11 @@ constexpr Text epilogues[] = {
     {L"你把终端的光接进沿线的求救电台。沙霁念出六个名字，罗絮把九号舱的票根剪成了六张车票。窗外，一座接一座的水"
      L"塔亮了起来。这趟车向西开。",
      L"You feed the light into every distress beacon. Sha reads six names. Luo cuts six tickets from the cabin "
-     L"stub. Water towers light up one by one. This train heads west."}};
+     L"stub. Water towers light up one by one. This train heads west."},
+    {L"祁远翻过那块空白站牌，石辛把它钉回站台。车门开了。第一个从正午走出来的人是程音。她看了看手表，问你怎么晚"
+     L"了三分钟。",
+     L"Qi turns the blank sign over. Shi nails it back to the platform. Yin is the first to step out of noon. "
+     L"She checks her watch and asks why you are three minutes late."}};
 static_assert(std::size(stops) == StationCount && std::size(endings) == EndingCount &&
               std::size(epilogues) == EndingCount);
 } // namespace rail

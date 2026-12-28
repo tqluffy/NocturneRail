@@ -103,7 +103,12 @@ enum class Page {
     Points,
     Excursions,
     HubStock,
-    Ledger
+    Ledger,
+    WinchDesk,
+    Sacrifice,
+    Capstan,
+    Extraction,
+    CargoLift
 };
 enum class Cue {
     None,
@@ -180,14 +185,25 @@ enum class Spot {
     Reserve,
     Registry,
     LinkLine,
-    HubExit
+    HubExit,
+    BrakePost,
+    Ramp,
+    RearHatch,
+    Evacuate,
+    Tow,
+    Luggage,
+    Traverse,
+    CableCar
 };
 enum Mode { Story, Hard, Endless, Challenge };
-constexpr int Actions = 19, CrewLimit = 10, StationCount = 14, EndingCount = 8;
+constexpr int Actions = 19, CrewLimit = 11, StationCount = 15, EndingCount = 9;
+constexpr int Ridge = 14, Linesman = 11;
 constexpr int Hub = 13, Dispatcher = 10;
 constexpr int Salt = 11, Fair = 12, Guide = 8, Rigger = 9;
 constexpr int Fort = 9, Institute = 10, Sentry = 6, Physicist = 7;
 constexpr int home(int id) {
+    if (id == Linesman)
+        return Ridge;
     return id == Dispatcher  ? Hub
            : id == Guide     ? Salt
            : id == Rigger    ? Fair
@@ -252,6 +268,9 @@ struct Run {
     int crane = 0, magnet = 0, dispatched = 0, receipt = 0, wing = 0, tunnelSeal = 0, interviewed = 0;
     int arrival = 0, grid[6]{}, gridLive = 0, gridTurns = 0, hubGrant = 0, charter = 0, reunions = 0,
         stamps = 0, firstDock = 0;
+    int abandoned = 0;
+    int split = 0, rear = 0, trapped = 0, evacuated = 0, bridge = 0, rock = 0, shortcut = 0, recovered = 0,
+        savedStock = 0;
     Passenger staff[CrewLimit + 1]{};
     int bonds[CrewLimit + 1][CrewLimit + 1]{};
     int flares = 3, magazine = 6, ranged = 0, guns = 1;
@@ -286,7 +305,30 @@ struct Dunes {
     int clock = 0, car = -1, deflected = 0, attack = 0, lock = 0, lash = 0, stagger = 0, blink = 0;
     float target = 0, level = 0;
 };
+struct Rescue {
+    int clock = 0, alarm = 0, lock = 0, stun = 0, point = 0, attack = 0, wind = 0, teeth = 0, selected = 0;
+    float beast = 907;
+};
 struct Game {
+    Rescue rescue;
+    int junctionX() const { return r.split ? carX(r.order[r.split]) : 0; }
+    bool stranded(int i) const { return (r.trapped & (1 << i)) != 0; }
+    bool behind(int car) const { return r.split && carIndex(car) >= 0 && carIndex(car) < r.split; }
+    bool tidefall() const;
+    int tideIndex() const { return 4 + int(r.broadcast == 1) + int(r.ticket != 0); }
+    bool canShed() const;
+    int ropeMeter() const;
+    int winchCost() const;
+    void divide();
+    void rejoin(int method);
+    void ridgeWalk(Input in);
+    void ridgeUse();
+    void rescueAction();
+    Spot ridgeSpot() const;
+    Str ridgeGoal() const;
+    Str rescueTitle() const;
+    Str rescueBody() const;
+    std::vector<Str> rescueRows() const;
     int elevator = Ground, liftTo = Ground;
     int gridMask(int n) const;
     int litGrid() const;
@@ -331,6 +373,8 @@ struct Game {
     int bindRows() const { return std::min(8, Actions - 8 * bank); }
     bool east() const { return r.station == Fort || r.station == Institute; }
     int recruitId() const {
+        if (r.station == Ridge)
+            return Linesman;
         if (r.station == Hub)
             return Dispatcher;
         return r.station == Salt        ? Guide
@@ -436,8 +480,12 @@ struct Game {
     int carIndex(int id) const;
     int carX(int id) const;
     int carAt(float x) const;
-    int limit() const { return r.outside ? (r.station == Hub ? 1390 : 1012) : carX(Cab) + 182; }
-    int cameraMax() const { return limit() - 602; }
+    int limit() const {
+        if (r.outside)
+            return r.station == Ridge ? 1550 : r.station == Hub ? 1390 : 1012;
+        return r.split && r.rear ? junctionX() - 18 : carX(Cab) + 182;
+    }
+    int cameraMax() const { return std::max(0, limit() - 602); }
     int viewX() const {
         if (r.outside && r.station == Fair && r.bands < 3 && r.p.x > 280)
             return clampi(ir((r.p.x - 280) * 1.75f), 0, 260);

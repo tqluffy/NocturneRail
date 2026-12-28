@@ -83,7 +83,7 @@ void Game::circuits() {
     }
 }
 bool Game::online(int id) const {
-    return carIndex(id) >= 0 && !isolated(id) && !(r.offline & (1 << id)) && r.fire != id &&
+    return !behind(id) && carIndex(id) >= 0 && !isolated(id) && !(r.offline & (1 << id)) && r.fire != id &&
            r.condition[id] > 0 && r.power > 0;
 }
 int Game::tonnes() const {
@@ -145,6 +145,8 @@ std::vector<Str> Game::fleetRows() const {
                 state = tr(L"断路", L"Cut");
             if (r.hook[id] <= 40 && r.fire != id)
                 state = tr(L"钩裂", L"Cracked");
+            if (behind(id))
+                state = tr(L"分离", L"Detached");
             out.push_back(to_wstring(r.count - i) + L"    " + carName(id) + L"      " +
                           to_wstring(r.condition[id]) + L"%     " + state);
         }
@@ -176,6 +178,11 @@ std::vector<Str> Game::fleetRows() const {
     return out;
 }
 void Game::fleetAction() {
+    if (r.split) {
+        notify(tr(L"分车救援期间编组锁定", L"Formation locked until recovery."));
+        open(Page::Play);
+        return;
+    }
     if (choice == int(fleetRows().size()) - 1) {
         if (page == Page::Fleet)
             open(Page::Play);

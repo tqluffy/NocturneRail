@@ -7,6 +7,8 @@ int Game::routes() const {
     if (r.mode != Endless && r.station == 5)
         return 3;
     if (r.station == Hub)
+        return r.mode == Endless ? 2 : 3;
+    if (r.station == Ridge)
         return 2;
     if (r.mode != Endless && (r.station == 3 || r.station == 4))
         return 3;

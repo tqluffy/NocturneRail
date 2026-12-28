@@ -28,7 +28,9 @@ constexpr Text lives[] = {
      L"Luo stretched the last cable over the salt ravine. The stranded visitors could finally leave."},
     {L"祁远把失联站名亲手写回地图。新的时刻表从此留出等人的三分钟。",
      L"Qi put the missing name back on the map. Every timetable now allows three minutes to wait for "
-     L"someone."}};
+     L"someone."},
+    {L"石辛在山口铺下第三根钢轨。此后每一列车，都有一条可以退回去的路。",
+     L"Shi laid a third rail at the pass. Every train now has a way back."}};
 static_assert(std::size(lives) == CrewLimit);
 int original(const Run &r) {
     return int(mix(r.seed + 93 * r.missing) % 2);
@@ -45,6 +47,7 @@ void Game::removePerson(int id, bool deceased) {
             other.fatigue = std::min(100, other.fatigue + grief);
         }
     r.crew &= ~(1 << id);
+    r.trapped &= ~(1 << id);
     r.staff[id].bed = -1;
     if (deceased)
         r.dead |= 1 << id;
@@ -60,6 +63,10 @@ void Game::removePerson(int id, bool deceased) {
     r.trust--;
 }
 Str Game::outcome(int i) const {
+    if (r.abandoned & (1 << i))
+        return tr(L"最后一次听到这个名字，是在隧道深处的断车里。此后的客票上，那一格一直空着。",
+                  L"That name was last heard in a carriage stranded in the tunnel. The seat has been empty "
+                  L"ever since.");
     if (r.dead & (1 << i))
         return tr(L"名册上只剩一行铅笔字。相邻的座位一直没人坐。",
                   L"A pencil entry in the roll. Nobody ever took the seat beside it.");

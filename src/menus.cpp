@@ -2,6 +2,8 @@
 #include "story.hpp"
 namespace rail {
 std::vector<Str> Game::rows() const {
+    if (page >= Page::WinchDesk)
+        return rescueRows();
     if (page >= Page::Points)
         return hubRows();
     if (page >= Page::Dispatch)
@@ -55,7 +57,7 @@ std::vector<Str> Game::rows() const {
         return rows;
     case Page::Arrival:
         rows = {tr(L"下车探索", L"Explore station"), tr(L"留在车内", L"Stay aboard")};
-        if (r.station != Hub && !finalStop() && !northern() && !east() && !southern())
+        if (r.station != Ridge && r.station != Hub && !finalStop() && !northern() && !east() && !southern())
             rows.push_back(tr(L"强行通过   /   车况 -5，信任 -1", L"Force passage   /   Hull -5, trust -1"));
         return rows;
     case Page::Shop:
@@ -157,6 +159,8 @@ std::vector<Str> Game::rows() const {
         if (r.ticket)
             rows.push_back(
                 tr(L"把光送往沿线电台   /   车队与九号舱", L"Power the beacons   /   Convoy and cabin nine"));
+        if (r.gridLive)
+            rows.push_back(tr(L"把归潮站写回路网", L"Restore Tidefall to the network"));
         return rows;
     case Page::Ending:
         if (r.crew | r.left | r.dead | r.lost)

@@ -58,7 +58,12 @@ constexpr Bio profiles[] = {
      {L"从联络线接回一名乘客", L"Bring one passenger back by shuttle"},
      {L"十年前我从地图上刮掉了一个名字。那个站每晚仍报到两次，像在等我纠正。",
       L"I scraped a name off the map. The station still checks in twice a night, waiting for me to correct "
-      L"it."}}};
+      L"it."}},
+    {42,
+     {L"每站修复驾驶室轮组", L"Repairs cab wheels at each stop"},
+     {L"找回断钩日志，整列拖回", L"Recover the log and tow every car"},
+     {L"我一生听着车轮数人。塌方前，明明有两列车在一条轨道上。",
+      L"I count people by wheelbeats. Before the slide, two trains were on the same track."}}};
 static_assert(std::size(profiles) == CrewLimit);
 } // namespace
 Str Game::dutyName(int d) const {
@@ -91,7 +96,7 @@ int Game::member(int row) const {
 }
 bool Game::working(int i, int duty) const {
     auto &p = r.staff[i];
-    return aboard(i) && i != r.intruder && p.duty == duty && p.health >= 30 && p.hunger < 80 &&
+    return !stranded(i) && aboard(i) && i != r.intruder && p.duty == duty && p.health >= 30 && p.hunger < 80 &&
            p.fatigue < 85 && p.trust >= 20;
 }
 int Game::helper(int d) const {
@@ -124,6 +129,7 @@ int Game::post(int i) const {
         return online(Still) ? Still : Coach;
     case Rigger:
         return r.order[0];
+    case Linesman:
     case Sentry:
         return Works;
     case Physicist:
@@ -133,6 +139,8 @@ int Game::post(int i) const {
     }
 }
 void Game::duties() {
+    if (r.split)
+        return;
     for (int i = 1; i <= CrewLimit; i++)
         if (aboard(i)) {
             auto &p = r.staff[i];
@@ -174,6 +182,8 @@ void Game::settle() {
     }
     if (working(Rigger))
         r.hook[r.order[0]] = std::min(100, r.hook[r.order[0]] + 24);
+    if (working(Linesman))
+        r.condition[Cab] = std::min(100, r.condition[Cab] + 18);
     if (working(Dispatcher))
         r.scrap++;
     if (working(Sentry))
@@ -319,7 +329,7 @@ Str Game::crewBody() const {
             s += r.echo == 1 ? tr(L"  B 的手是热的。", L" B had warm hands.")
                              : tr(L"  A 的手是热的。", L" A had warm hands.");
         for (int i = 1; i <= CrewLimit; i++)
-            if(i!=guest&&aboard(i)&&std::abs(r.bonds[guest][i])>=2)
+            if (i != guest && aboard(i) && std::abs(r.bonds[guest][i]) >= 2)
                 s += L"    " + person(i) + L" " +
                      (r.bonds[guest][i] >= 2    ? tr(L"信赖", L"close")
                       : r.bonds[guest][i] <= -2 ? tr(L"不和", L"strained")
@@ -337,7 +347,7 @@ std::vector<Str> Game::crewRows() const {
         for (int i = 1; i <= CrewLimit; i++)
             if (aboard(i))
                 items.push_back(person(i) + L"    " + tr(stops[home(i)].work) + L"    " +
-                                dutyName(r.staff[i].duty));
+                                (stranded(i) ? Str(tr(L"受困", L"Trapped")) : dutyName(r.staff[i].duty)));
         if (r.caseState == 1)
             items.push_back(tr(L"复查重号票", L"Review duplicate"));
     } else if (page == Page::Profile) {
@@ -359,6 +369,10 @@ void Game::cardAction() {
     if (page == Page::Manifest) {
         int who = member(choice);
         if (who) {
+            if (stranded(who)) {
+                notify(tr(L"此人在后车等候救援", L"Awaiting rescue in the rear."));
+                return;
+            }
             guest = who;
             open(Page::Profile);
         } else if (choice == crewCount() && r.caseState == 1)
@@ -379,6 +393,7 @@ void Game::cardAction() {
                   : guest == 4          ? (r.tools & 4)
                   : guest == Guide      ? r.rescued
                   : guest == Rigger     ? (r.ticket && (r.notes & (1 << Fair)))
+                  : guest == Linesman   ? (r.recovered == 1 && (r.notes & (1 << Ridge)))
                   : guest == Dispatcher ? r.reunions > 0
                   : guest == Sentry     ? ((r.notes & (1 << Fort)) && aboard(Physicist))
                   : guest == Physicist  ? (r.broadcast == 1 && (r.notes & (1 << Institute)))
