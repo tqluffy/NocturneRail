@@ -2,6 +2,8 @@
 #include "story.hpp"
 namespace rail {
 std::vector<Str> Game::rows() const {
+    if(page>=Page::Fleet&&page<=Page::Depot)return fleetRows();
+    if(page==Page::Profile||page==Page::Testimony||page==Page::Manifest)return crewRows();
     auto back = tr(L"返回", L"Back");
     auto on = [this](int v) { return Str(v ? tr(L"开", L"On") : tr(L"关", L"Off")); };
     std::vector<Str> rows;
@@ -69,14 +71,13 @@ std::vector<Str> Game::rows() const {
                 back};
     case Page::Power:
         return {tr(L"照明    ", L"Lights    ") + on(r.lights), tr(L"暖气    ", L"Heat    ") + on(r.heater),
-                tr(L"更换电池 +45   /   1 零件", L"Replace cell +45   /   1 part"), back};
-    case Page::Manifest:
+                tr(L"更换电池 +45   /   1 零件", L"Replace cell +45   /   1 part"),tr(L"列车编组",L"Formation"), back};
     case Page::Note:
     case Page::Review:
         return {back};
     case Page::Inquiry:
         return {tr(L"隔离 A", L"Isolate A"), tr(L"隔离 B", L"Isolate B"), tr(L"暂时信任两人", L"Let both stay"),
-                tr(L"调取热敏验票记录", L"Inspect thermal ticket log")};
+                tr(L"调取热敏验票记录", L"Inspect thermal ticket log"),tr(L"询问乘客",L"Interview passengers")};
     case Page::Evidence:
         return {tr(L"返回查票", L"Compare tickets")};
     case Page::Recruit:
@@ -95,7 +96,7 @@ std::vector<Str> Game::rows() const {
         return {back};
     case Page::Journal:
         return {tr(L"翻阅站点记录    <  > ", L"Browse records    <  >"), tr(L"核对乘客", L"Check manifest"),
-                tr(L"行囊和装备", L"Inventory"), back};
+                tr(L"行囊和装备", L"Inventory"), tr(L"列车编组与供电",L"Train & circuits"), back};
     case Page::Pause:
         return {tr(L"继续", L"Resume"), tr(L"保存行程", L"Save journey"), tr(L"设置", L"Settings"),
                 tr(L"返回标题", L"Return to title")};

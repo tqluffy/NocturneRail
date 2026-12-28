@@ -12,6 +12,8 @@ Str Game::relicName(int i) const {
 Str Game::prompt() const {
     const wchar_t *text = L"";
     switch (nearby()) {
+    case Spot::Smoke:return tr(L"使用灭火器",L"Extinguish fire");
+    case Spot::Service:return carName(carAt(r.p.x));
     case Spot::Cab:
         text = r.driving                 ? tr(L"切换自动驾驶", L"Toggle autopilot")
                : r.cleared || !r.station ? tr(L"选择东行线路", L"Set route")
@@ -63,9 +65,9 @@ Str Game::objective() const {
                to_wstring(ir(r.meters)) + L" m";
     if (!r.outside)
         return r.station && !r.cleared
-                   ? label(Map) + tr(L" 下车搜寻   ·   向左进入工坊", L" disembark  /  Workshop to the left")
+                   ? label(Map) + tr(L" 下车搜寻   ·   日志可管理车厢", L" disembark  /  Manage cars via log")
                    : label(Map) + tr(L" 选线  ·  ", L" routes   ") + label(Left) + L"/" + label(Right) +
-                         tr(L" 移动   ·   左侧工坊可维修", L" move  /  Workshop to the left");
+                         tr(L" 移动   ·   日志可管理车厢", L" move  /  Manage cars via log");
     if (r.relay)
         return label(Map) + tr(L" 返回列车", L" board train");
     if (activeBoss())
@@ -79,6 +81,11 @@ Str Game::objective() const {
 }
 Str Game::title() const {
     switch (page) {
+    case Page::Fleet:return tr(L"列车编组",L"Train formation");
+    case Page::Depot:return tr(L"加挂车厢",L"Attach a car");
+    case Page::CarControl:return carName(selected);
+    case Page::Profile:return person(guest)+L"    /    "+tr(stops[guest].work);
+    case Page::Testimony:return tr(L"夜班谈话",L"Night shift");
     case Page::Slots:
         return tr(L"行车档案", L"Journey files");
     case Page::Confirm:
@@ -144,6 +151,8 @@ Str Game::title() const {
     }
 }
 Str Game::body() const {
+    if(page>=Page::Fleet&&page<=Page::Depot)return fleetBody();
+    if(page==Page::Profile||page==Page::Testimony||page==Page::Manifest)return crewBody();
     auto num = [](int n) { return to_wstring(n); };
     switch (page) {
     case Page::Slots:
@@ -184,16 +193,6 @@ Str Game::body() const {
         return Str(tr(L"电池 ", L"Cell ")) + num(ir(r.power)) +
                tr(L"%   熄灯会放任重影破坏设施。停暖会在冻湖受伤。",
                   L"%   Echoes damage unlit cars. No heat means frostbite at Frost Relay.");
-    case Page::Manifest: {
-        Str s = tr(L"司机程砚", L"Driver Yan Cheng");
-        for (int i = 1; i < 6; i++)
-            if (r.crew & (1 << i))
-                s += L"   /   " + person(i) + L" · " + tr(stops[i].work);
-        s += tr(L"    信任 ", L"    Trust ") + num(r.trust);
-        if (r.job)
-            s += tr(L"    护送至零号台，奖励 5 零件和 1 药箱。", L"    Escort to Zero for 5 parts and a kit.");
-        return s;
-    }
     case Page::Inquiry:
         return person((r.crew & 2) ? 1 : 2) +
                tr(L" 的票用了两次。监控里 A 彻夜未眠，B 睡了七小时。领餐本上只有一个签名。谁是重影？",

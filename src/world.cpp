@@ -71,7 +71,7 @@ void coach(Canvas &c, int x, int car, const Game &g, float t) {
     int w = car == 3 ? 210 : car == 0 ? 315 : 250;
     if (x > W + 25 || x + w < 0)
         return;
-    bool on = g.r.lights != 0;
+    bool on = g.r.lights && g.online(car);
     c.rect(x - 12, 210, w + 18, 64, 0x0a101a);
     c.rect(x, 153, w, 135, Black);
     c.grad(x + 4, 166, w - 8, 106, 0x141621, 0x4a3332);
@@ -138,6 +138,36 @@ void coach(Canvas &c, int x, int car, const Game &g, float t) {
         c.box(x + 188, 182, 40, 90, 0x94785e);
         c.rect(x + 193, 191, 30, 35, 0x28455b);
         c.h(x + 213, 239, 10, Gold);
+    }else if(car==Clinic){
+        for(int u:{x+23,x+147}){
+            steel(c,u,255,76,10);c.rect(u+2,250,71,7,0xb3cbc4);c.rect(u+7,247,18,5,Bone);
+            for(int j:{4,66})c.rect(u+j,265,4,9,Black);
+            c.v(u+59,214,38,Bone);c.h(u+48,214,12,Bone);c.rect(u+46,216,9,15,0x419995);
+            c.curve(u+50,232,u+38,244,u+43,252,Dim);
+        }
+        c.rect(x+99,193,43,38,0x243747);c.rect(x+116,199,10,25,0xe56b59);c.rect(x+108,207,26,9,0xe56b59);
+    }else if(car==Kitchen){
+        steel(c,x+19,238,212,36);
+        for(int i=0;i<7;i++){
+            int u=x+34+i*30;
+            c.v(u,177,21,Black);c.oval(u,199,6,8,0x9b5b42);c.ring(u,198,6,8,Gold);
+            c.oval(u,247,4,4,Black);c.dot(u+1,245,Amber);
+        }
+        for(int u:{x+42,x+95}){
+            c.oval(u,235,21,4,Amber);c.oval(u,224,18,10,0x59626c);
+            c.h(u-21,220,42,Bone);c.glow(u,235,26,Amber,on?112:0);
+            if(on)for(int j=0;j<7;j++){int a=int(t*15+j*6)%36;c.oval(u+ir(5*sin(t*3+j)),217-a,3+a/7,4,0xbddede,90-2*a);}
+        }
+        for(int i=0;i<6;i++)c.oval(x+160+9*i,233,6,5,i%2?0xce5627:0xe4ae51);
+    }else if(car==Bunk){
+        for(int u:{x+24,x+142}){
+            c.rect(u,189,4,85,Black);c.rect(u+81,189,4,85,Black);
+            for(int h:{216,253}){
+                steel(c,u,h,86,10);c.rect(u+4,h-6,77,7,0x476281);c.rect(u+5,h-10,20,8,Bone);
+                c.rect(u+41,h-9,35,12,0x93423e);c.h(u+41,h-5,35,Gold);
+            }
+            for(int j=0;j<7;j++)c.h(u+69,220+j*8,14,0x86604c);
+        }
     } else {
         console(c, x + 115, 229, 85, t);
         c.rect(x + 48, 232, 9, 38, 0x683939);
@@ -171,8 +201,9 @@ void coach(Canvas &c, int x, int car, const Game &g, float t) {
         int u = x + w / 2;
         c.rect(u - 33, 153, 66, 14, Black);
         c.box(u - 32, 154, 64, 12, 0x82523c);
-        const char *codes[] = {"04 PWR", "03 FIX", "02 PAX", "01 CAB"};
-        c.micro(u, 158, codes[car], Gold, Align::Center);
+        const char *codes[] = {"PWR","FIX","PAX","CAB","MED","GAL","SLP"};
+        auto n=std::string("0")+std::to_string(g.r.count-g.carIndex(car))+" "+codes[car];
+        c.micro(u,158,n.c_str(),g.online(car)?Gold:Dim,Align::Center);
     }
     c.curve(x + 2, 165, x + w / 2, 209, x + w - 3, 167, Black, 231, 2);
     for (int z = x + 14; z < x + w - 12; z += 12)
@@ -212,6 +243,17 @@ void coach(Canvas &c, int x, int car, const Game &g, float t) {
         lamp(c, x + w - 55, 173, Gold);
     } else
         c.wash(x, 162, w, 111, 0x010512, 151);
+    if(g.r.condition[car]<60)c.light(x+17,173,Blood);
+    if(g.r.fire==car){
+        Dice d{91};int u=x+w/2;
+        for(int j=0;j<28;j++){
+            int rise=int(t*70+j*31)%105;
+            int a=u+ir(sin(t*7+j)*18)+d.range(-28,28);
+            c.oval(a,252-rise,7+rise/11,12,0x171b27,194-rise);
+            if(rise<68)c.oval(a,255-rise,12-rise/6,21-rise/5,rise<28?0xffd36a:0xe94324,245-rise*2);
+        }
+        c.glow(u,233,125,0xff4713,170);c.glow(u,252,57,Gold,152);
+    }
 }
 static void yard(Canvas &c, int cam, const Game &g, float t) {
     auto &r = g.r;
@@ -322,7 +364,13 @@ void world(Canvas &c, const Game &g, float t) {
     auto &p = r.p;
     bool live = g.page == Page::Play;
     bool inspection = g.page == Page::Inquiry || g.page == Page::Evidence;
-    int cam = inspection ? 145 : clampi(ir(p.x) - (live ? 320 : 465), 0, 410);
+    int focus=ir(p.x);
+    if(!r.outside&&(g.page==Page::CarControl||g.page==Page::Fleet)){
+        int id=g.page==Page::Fleet&&g.choice<r.count?r.order[g.choice]:g.selected;
+        focus=g.carX(id)+125;
+    }
+    if(!r.outside&&(g.page==Page::Profile||g.page==Page::Testimony))focus=ir(r.staff[g.guest].x);
+    int cam=inspection?g.carX(Coach)-430:clampi(focus-(live?320:465),0,g.cameraMax());
     float scroll = cam + r.distance * .13f;
     int zone = r.driving ? r.dest : r.station;
     landscape(c, t, scroll, zone, false);
@@ -330,17 +378,19 @@ void world(Canvas &c, const Game &g, float t) {
         yard(c, cam, g, t);
     else {
         track(c, cam + int(r.distance), 309);
-        for (int i = 0; i < 4; i++)
-            coach(c, (i ? 320 + (i - 1) * 255 : 0) - cam, i, g, t);
-        int n = 0;
-        for (int j = 1; j <= 5; j++)
-            if (!inspection && (r.crew & (1 << j))) {
-                float a = sin(t * .83f + j);
-                actor(c, 605 + n * 43 - cam + ir(10 * a), Ground, cos(t * .83f + j) > 0 ? 1 : -1, a, j, 0, t);
-                n++;
-            }
-        if (!inspection && r.caseState == 1)
-            actor(c, 730 - cam, Ground, -1, 0, (r.crew & 2) ? 1 : 2, 0, t);
+        for(int i=0;i<r.count;i++){
+            int id=r.order[i];
+            coach(c,g.carX(id)-cam,id,g,t);
+        }
+        for(int j=1;j<=5;j++)if(!inspection&&g.aboard(j)){
+            auto& staff=r.staff[j];
+            int x=ir(staff.x)-cam;
+            int dx=g.carX(g.post(j))+36+24*j-ir(staff.x);
+            actor(c,x,Ground,dx>0?1:-1,abs(dx)>2?sin(t*14):0,j,staff.duty==Rest?2:0,t);
+            if(abs(dx)<3&&staff.duty==Rest)c.micro(x,226,"ZZ",Dim,Align::Center);
+            if(abs(dx)<3&&staff.duty==Watch)c.light(x-6,252,Amber,114);
+        }
+        if(!inspection&&r.caseState==1)actor(c,g.carX(Coach)+155-cam,Ground,-1,0,(r.crew&2)?1:2,0,t);
         if (live && r.driving) {
             int u = 670 - int(r.distance * .31f) % 810;
             c.rect(u, 19, 8, 307, Black);

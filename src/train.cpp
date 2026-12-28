@@ -99,6 +99,7 @@ void Game::checkpoint() {
         notify(tr(L"平稳通过 · 回收零件 +2，信任 +1", L"Clear passage. Salvage +2, trust +1."));
     } else if (ice()) {
         r.integrity -= fitted(3) ? 2 : 8;
+        int tail=r.order[0];r.condition[tail]=std::max(0,r.condition[tail]-15);
         sound(Cue::Hurt);
         notify(tr(L"压坏道岔 · 车体受损", L"Points buckled. Hull damaged."));
     } else {
@@ -119,13 +120,13 @@ void Game::travel(Input in) {
         if (r.autoDrive)
             r.throttle = 2;
     }
-    float load = 1 + .05f * crewCount();
+    float load = tonnes()/100.f;
     float accel = 25.f / load, brake = 36.f / load;
     // Time compression applies to line distance. Braking uses the same conversion.
     float stopping = r.speed * r.speed / (2 * brake) * 9.f;
     if (r.autoDrive)
         r.throttle = (r.meters <= stopping + 42) ? 0 : 2;
-    if (r.autoDrive && danger() && fitted(4))
+    if (r.autoDrive && danger() && fitted(4) && online(Cab))
         r.throttle = ice() ? 1 : 3;
     if (r.meters < 60 && r.autoDrive && r.speed < 12)
         r.throttle = 1;
@@ -145,10 +146,9 @@ void Game::travel(Input in) {
         r.meters = 0;
     if (!r.hazard && r.meters < r.track * .64f)
         checkpoint();
-    r.heat = clampf(r.heat + (r.throttle == 3 ? 8.f : -3.f) * Step, 0, 100);
-    r.power = clampf(r.power + Step * ((r.speed > 45 ? 1.5f : 0) + (fitted(0) ? .95f : 0) +
-                                       (r.crew & 16 ? 1 : 0) - r.lights * 1.35f - r.heater * .9f),
-                     0, 100);
+    r.heat = clampf(r.heat + (r.throttle == 3 ? (adjacent(Engine,Works)&&online(Works)?6.f:8.f) : -4.f) * Step, 0, 100);
+    fireStep();
+    r.power=clampf(r.power+balance()*Step,0,100);
     if (r.power == 0 && (r.lights || r.heater)) {
         r.lights = 0;
         r.heater = 0;
@@ -156,7 +156,7 @@ void Game::travel(Input in) {
     }
     if (r.fuel <= 0)
         r.integrity -= dx * .0014f;
-    r.fuel = std::max(0.f, r.fuel - dx * .001f * load * (fitted(2) ? .78f : 1.f) *
+    r.fuel = std::max(0.f, r.fuel - dx * .001f * load * (fitted(2)&&online(Engine) ? .78f : 1.f) *
                                         (.47f + r.speed * .004f + (r.throttle == 3 ? .23f : 0)));
     r.integrity -= dx * (r.speed > 85 ? .00085f : .00024f);
     if (r.event && !r.handled && r.meters < r.track * .57f) {
@@ -186,26 +186,12 @@ void Game::arrive() {
     r.driving = 0;
     r.looted = r.refused = r.read = r.signal = 0;
     r.heat = 0;
-    if (fitted(1))
+    if(r.fire>=0){r.condition[r.fire]=std::max(0,r.condition[r.fire]-20);r.offline|=1<<r.fire;r.fire=-1;r.blaze=0;}
+    r.tripped=0;
+    if(fitted(1)&&online(Coach))
         r.food += 2;
-    if (r.crew & 2)
-        r.hp = std::min(100, r.hp + 14);
-    if (r.crew & 4)
-        r.integrity = std::min(100.f, r.integrity + 8);
-    if (r.crew & 8)
-        r.food += 1;
-    if (r.crew & 32)
-        r.power = std::min(100.f, r.power + 18);
-    if (!r.heater && r.station == 4)
-        injure(20);
-    int need = 1 + crewCount() + (r.caseState == 1);
-    r.food -= need;
-    if (r.food < 0) {
-        r.hp = std::max(1, r.hp + r.food * 7);
-        r.food = 0;
-        --r.trust;
-    }
-    if (!r.lights && r.caseState == 1)
+    settle();
+    if ((!r.lights||!online(Coach)) && r.caseState == 1)
         r.integrity -= 12;
     if (r.job && r.station == 5) {
         medal(2);
@@ -216,20 +202,20 @@ void Game::arrive() {
     hist.km = std::max(r.km, hist.km);
     hist.best = std::max(hist.best, r.step);
     dirty = true;
-    r.p = Body{755, Ground};
+    r.p = Body{float(doorX()), Ground};
     open(Page::Arrival);
     sound(Cue::Brake);
     saveRequest = true;
 }
 void Game::board() {
     r.outside = 0;
-    r.p = Body{755, Ground};
+    r.p = Body{float(doorX()), Ground};
     r.inv = 0;
     r.attack = r.dodge = 0;
     open(Page::Play);
     saveRequest = true;
     sound(Cue::Bell);
-    notify(label(Map) + tr(L" 选线   |   向左前往工坊", L" for routes or go left to the workshop."));
+    notify(label(Map) + tr(L" 选线   |   日志内可派工与编组", L" routes  /  Log for duties and cars."));
 }
 void Game::complete() {
     r.relay = 1;
@@ -281,6 +267,9 @@ void Game::tick(Input in) {
             case Page::Setup:
                 open(Page::Slots, slot);
                 break;
+            case Page::Depot:case Page::CarControl:openFleet();break;
+            case Page::Profile:open(Page::Manifest);break;
+            case Page::Testimony:open(Page::Profile);break;
             case Page::Keys:
                 open(Page::Options, 9);
                 break;
@@ -334,6 +323,7 @@ void Game::tick(Input in) {
         open(Page::Pause);
         return;
     }
+    if(!r.outside)duties();
     if (in.tap(Log)) {
         tab = r.station;
         open(Page::Journal);

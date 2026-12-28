@@ -95,7 +95,7 @@ static void interact(Canvas &c, const Game &g, float t) {
     Str key = g.label(Use);
     int keyW = std::max(17, measure(key.c_str(), 13) + 8);
     int w = keyW + 7 + measure(text.c_str(), 14);
-    int anchor = ir(p.x) - clampi(ir(p.x) - 320, 0, 410);
+    int anchor = ir(p.x) - clampi(ir(p.x) - 320, 0, g.cameraMax());
     int x = clampi(anchor, w / 2 + 12, W - w / 2 - 12);
     int y = std::max(72, ir(p.y) - 68);
     int left = x - w / 2;
@@ -122,6 +122,13 @@ void hud(Canvas &c, const Game &g, float t) {
         encounter(c, g, t);
     interact(c, g, t);
     Str goal = g.objective();
+    if(g.r.fire>=0&&!g.r.outside){
+        int id=g.r.fire;
+        Str fire=g.tr(L"起火  ",L"FIRE  ")+g.carName(id);
+        fire+=g.carAt(g.r.p.x)==id?L"   "+g.label(Use):g.carX(id)<g.r.p.x?L"   <<<":L"   >>>";
+        haze(c,320,21,80,40,27,136);
+        type(c,320,13,fire,0xff9374,15,Align::Center);
+    }
     if (!g.r.outside && !g.r.driving && !g.r.station && g.nearby() == Spot::Cab)
         goal = g.label(Left) + L" / " + g.label(Right) + g.tr(L"   沿车厢移动", L"   walk through the cars");
     int size = measure(goal.c_str(), 13) > 426 ? 12 : 13;

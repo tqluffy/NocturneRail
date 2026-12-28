@@ -6,6 +6,7 @@ Layout layout(const Game &g) {
     int n = int(g.rows().size());
     if (g.page == Page::Title)
         return {43, 156, 153, 28, n};
+    if(g.page==Page::Profile)return {39,143,390,21,n};
     int spacing = n > 11 ? 19 : n > 8 ? 21 : n > 6 ? 24 : n > 4 ? 26 : 29;
     int bottom = n > 8 ? 310 : n > 4 ? 309 : n == 1 ? 288 : 302;
     int width = g.page == Page::Options || g.page == Page::Keys ? 309 : 390;
@@ -151,6 +152,30 @@ static void notes(Canvas &c, const Game &g, float t, Layout l) {
         haze(c, 286, 75 + body.count * 10, 75, 86, 30 + body.count * 12, 82);
     for (int j = 0; j < body.count; j++)
         type(c, 47, 75 + j * 20, body.lines[j], moon, 14);
+    if(p==Page::Fleet||p==Page::CarControl||p==Page::Depot){
+        auto& r=g.r;
+        int start=500-r.count*16;
+        haze(c,500,68,100,55,46,160);
+        for(int i=0;i<r.count;i++){
+            int id=r.order[i],x=start+32*i;
+            bool lit=g.online(id);
+            bool mark=p==Page::Fleet?g.choice==i:p==Page::CarControl&&id==g.selected;
+            c.line(x,78,x+31,78,mist,142);
+            c.rect(x,62,28,12,dusk);c.h(x+1,61,26,mark?Gold:mist);
+            for(int j=3;j<24;j+=6)c.rect(x+j,65,4,5,lit?0xe59951:0x364158);
+            for(int j:{5,21})c.oval(x+j,75,3,2,Black);
+            if(id==Cab)c.light(x+28,67,Gold);
+            if(mark||id==r.fire)node(c,x+13,52,true,t,id==r.fire?Blood:warm);
+        }
+        if(p==Page::Depot&&g.choice<3){
+            const Text effects[]={{L"靠近客车，加倍治疗",L"Double healing beside coach"},{L"靠近动力车，多做热餐",L"More meals beside power car"},{L"远离动力车，改善休息",L"Quieter away from engine"}};
+            type(c,48,133,g.tr(effects[g.choice]),warm,14);
+        }
+    }
+    if(p==Page::Profile) {
+        haze(c,481,98,68,72,39,147);
+        type(c,481,89,g.carName(g.post(g.guest)),warm,14,Align::Center);
+    }
     if (p == Page::Pause) {
         const auto &r = g.r;
         auto pack = Str(g.tr(L"口粮 ", L"Food ")) + to_wstring(r.food) + g.tr(L"     零件 ", L"     Parts ") +

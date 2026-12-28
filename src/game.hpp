@@ -67,7 +67,7 @@ enum class Page {
     Relay,
     Relic,
     Bag,
-    Medals
+    Medals, Fleet, CarControl, Depot, Profile, Testimony, Salvage
 };
 enum class Cue {
     None,
@@ -101,7 +101,7 @@ enum class Spot {
     Return,
     West,
     East,
-    Core
+    Core, Smoke, Service, Tunnel, ExitTunnel, Winch, Locker, Valve, Breaker, Rescue
 };
 enum Mode { Story, Hard, Endless, Challenge };
 struct Settings {
@@ -191,6 +191,35 @@ struct Game {
         page = p;
         choice = row;
     }
+    int selected=0,guest=1,branch=0,air=1200,climb=0,swim=0;
+    int carIndex(int id)const;
+    int carX(int id)const;
+    int carAt(float x)const;
+    int limit()const{return r.outside?1012:carX(Cab)+182;}
+    int cameraMax()const{return limit()-602;}
+    bool online(int id)const;
+    bool adjacent(int a,int b)const;
+    int tonnes()const;
+    float balance()const;
+    void fireStep();
+    void extinguish(int by);
+    Str carName(int id)const;
+    Str fleetBody()const;
+    std::vector<Str> fleetRows()const;
+    void fleetAction();
+    void openFleet();
+    void cardAction();
+    int member(int row)const;
+    bool aboard(int id)const{return (r.crew&(1<<id))!=0;}
+    bool working(int id,int duty=Profession)const;
+    int post(int id)const;
+    void duties();
+    void settle();
+    void bond(int a,int b,int delta);
+    Str crewBody()const;
+    std::vector<Str> crewRows()const;
+    Str dutyName(int d)const;
+    int helper(int duty)const;
     void tick(Input in);
     void action(int delta = 0);
     void start();
@@ -216,7 +245,7 @@ struct Game {
     int height(int x) const;
     int cacheX() const { return 172 + int(mix(r.seed + r.station) % 64); }
     int noteX() const;
-    int doorX() const { return 755; }
+    int doorX() const { return carX(Coach)+180; }
     int bossLamp() const { return r.boss > 3 ? 470 : 816; }
     int bossPeriod() const { return r.boss > 3 ? 340 : 255; }
     bool activeBoss() const { return r.station == 6 && r.outside && r.boss > 0; }

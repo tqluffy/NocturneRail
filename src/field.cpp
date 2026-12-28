@@ -29,16 +29,17 @@ int Game::height(int x) const {
 Spot Game::nearby() const {
     auto near = [&](int x, int y = Ground) { return abs(r.p.x - x) < 33 && abs(r.p.y - y) < 29; };
     if (!r.outside) {
-        if (near(930))
-            return Spot::Cab;
-        if (near(755) && !r.driving && r.station)
+        if(r.fire>=0&&carAt(r.p.x)==r.fire)return Spot::Smoke;
+        if (near(carX(Cab)+100))return Spot::Cab;
+        if (near(doorX()) && !r.driving && r.station)
             return Spot::Door;
-        if (near(516))
+        if (near(carX(Works)+196))
             return Spot::Workbench;
-        if (near(178))
+        if (near(carX(Engine)+178))
             return Spot::Switch;
-        if (near(652))
+        if (near(carX(Coach)+77))
             return Spot::Seats;
+        for(int id=Clinic;id<Cars;id++)if(carIndex(id)>=0&&near(carX(id)+125))return Spot::Service;
     } else {
         if (near(68))
             return Spot::Return;
@@ -92,6 +93,8 @@ void Game::explore() {
 }
 void Game::interact() {
     switch (nearby()) {
+    case Spot::Smoke:extinguish(0);break;
+    case Spot::Service:selected=carAt(r.p.x);open(Page::CarControl);break;
     case Spot::Cab:
         if (!r.station || r.cleared)
             open(Page::Route);
@@ -186,7 +189,7 @@ void Game::walk(Input in) {
                    r.station == 4 && r.outside ? 5.f : 23.f);
     if (r.dodge)
         p.vx = p.face * 372.f;
-    p.x = clampf(p.x + p.vx * Step, 36, 1012);
+    p.x = clampf(p.x + p.vx * Step, 36, float(limit()));
     float prev = p.y;
     p.vy += 875 * Step;
     p.y += p.vy * Step;
