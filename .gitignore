@@ -1,0 +1,10 @@
+.build/
+.output/
+.tmp/
+.logs/
+.vs/
+*.sav
+*.bak
+*.user
+*.tmp
+__pycache__/
