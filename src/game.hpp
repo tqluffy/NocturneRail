@@ -122,7 +122,8 @@ struct Enemy {
     float x = 0, home = 0;
     int hp = 0, stun = 0, wind = 0, kind = 0;
 };
-struct Run {
+// Frozen prefix read by the v1 importer. Do not append new fields here.
+struct RunV1 {
     unsigned seed = 1;
     int mode = 0, step = 0, station = 0, dest = 0, km = 0, visited = 0, notes = 0, crew = 0, echo = 0,
         caseState = 0, trust = 0;
@@ -137,6 +138,21 @@ struct Run {
     int event = 0, handled = 0, hazard = 0, evidence = 0, ending = -1, job = 0, gear = 0, lamps = 0, relic = 0,
         pulse = 0;
     float distance = 0;
+};
+enum Car { Engine, Works, Coach, Cab, Clinic, Kitchen, Bunk, Cars };
+enum Duty { Profession, Watch, Scout, Rest };
+struct Passenger {
+    int duty=Profession, health=100, fatigue=0, hunger=0, trust=55, helped=0;
+    float x=655;
+};
+struct Run:RunV1 {
+    int count=4;
+    int order[Cars]={Engine,Works,Coach,Cab,-1,-1,-1};
+    int condition[Cars]={100,100,100,100,100,100,100};
+    int offline=0, fire=-1, blaze=0, tripped=0;
+    Passenger staff[6]{};
+    int bonds[6][6]{};
+    int tools=0, finds=0, wall=0, pump=0, mineSwitch=0, survivor=0;
 };
 struct Platform {
     int x, y, w;

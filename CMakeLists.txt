@@ -42,6 +42,7 @@ install(FILES assets/night.pcm DESTINATION .)
 
 
 if(BUILD_TESTING)
+    configure_file(tests/legacy-v1.bin legacy-v1.bin COPYONLY)
     add_executable(journey tests/journey.cpp)
     target_link_libraries(journey PRIVATE rail)
     add_test(NAME journey COMMAND journey)

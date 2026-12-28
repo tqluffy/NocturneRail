@@ -201,6 +201,16 @@ int main() {
         check(s.save(g), "repaired");
         check(s.load(g) && g.r.food == 1, "reload");
         puts("backup recovery passed");
+        auto legacy=s.dir/"line2.sav";
+        std::filesystem::copy_file("legacy-v1.bin",legacy,std::filesystem::copy_options::overwrite_existing);
+        g.slot=1;
+        check(s.load(g)&&g.r.km==12&&g.r.seed==256&&g.r.food==1&&g.r.count==4,"legacy import");
+        g.r.staff[1].trust=84;g.r.bonds[1][4]=11;g.r.condition[Works]=51;
+        check(s.save(g)&&std::filesystem::file_size(legacy)==636,"migration write");
+        check(s.load(g)&&g.r.staff[1].trust==84&&g.r.bonds[4][1]==11&&g.r.condition[Works]==51,"extension read");
+        std::ofstream(legacy)<<"bad";
+        check(s.load(g)&&g.r.km==12&&g.r.staff[1].trust==55,"legacy backup");
+        puts("v1 checkpoint migration, v2 roundtrip and legacy recovery passed");
         g = Game{};
         g.open(Page::Keys);
         tap();
