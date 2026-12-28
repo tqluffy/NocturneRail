@@ -405,6 +405,10 @@ static void yard(Canvas &c, int cam, const Game &g, float t) {
             fixture(c, g.noteX() - cam, g.height(g.noteX()), 1, t);
         if (!r.relay)
             fixture(c, 824 - cam, g.height(824), 2, t);
+        if (r.station == 4 && r.relay) {
+            c.light(824 - cam, 195, Ice);
+            c.text(824 - cam, 166, g.tr(L"冰原", L"Icefield"), Ice, 12, Align::Center);
+        }
         signal(c, 887 - cam, g.height(824), !r.relay);
         if (!((r.crew | r.dead | r.left | r.lost) & (1 << r.station)) && !r.refused) {
             if (g.page == Page::Recruit) {
@@ -460,7 +464,9 @@ void world(Canvas &c, const Game &g, float t) {
     int zone = r.driving ? r.dest : r.station;
     if (!g.branch || inspection)
         landscape(c, t, scroll, zone, false);
-    if (g.branch && !inspection)
+    if (g.branch == 4 && !inspection)
+        icefield(c, g, cam, t);
+    else if (g.branch && !inspection)
         underground(c, g, cam, t);
     else if (r.outside && r.station == Ridge && !inspection)
         ridgeScene(c, g, cam, t);

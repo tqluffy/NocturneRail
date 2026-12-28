@@ -113,7 +113,7 @@ float Game::balance() const {
         if (id >= Clinic)
             rate -= .22f;
         if (r.heater && (id == Coach || sleeper(id)))
-            rate -= id == Coach ? .9f : .25f;
+            rate -= (id == Coach ? .9f : .25f) * (r.insulated ? .5f : 1.f);
     }
     return rate;
 }

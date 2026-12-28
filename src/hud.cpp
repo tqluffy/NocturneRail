@@ -155,6 +155,16 @@ void hud(Canvas &c, const Game &g, float t) {
     if (g.clean)
         return;
     instruments(c, g, t);
+    if (g.branch == 4) {
+        auto &l = g.lake;
+        Str s = g.tr(L"体温 ", L"Warmth ") + to_wstring(100 - l.cold / 10) + L"%  " +
+                (g.warm()        ? g.tr(L"取暖", L"Warm")
+                 : l.storm()     ? g.tr(L"白风", L"Storm")
+                 : l.clock > 410 ? g.tr(L"风暴将至", L"Storm soon")
+                                 : g.tr(L"风弱", L"Calm"));
+        haze(c, 320, 26, 76, 40, 24, 140);
+        type(c, 320, 16, s, l.cold > 650 ? Blood : Ice, 13, Align::Center);
+    }
     if (g.branch == 2 && !g.r.pump && g.swim) {
         type(c, 320, 15, (Str(g.tr(L"氧气   ", L"Air   ")) + to_wstring(g.air / 12) + L"%"),
              g.air < 320 ? Blood : Ice, 14, Align::Center);

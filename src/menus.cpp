@@ -100,7 +100,9 @@ std::vector<Str> Game::rows() const {
                     to_wstring(r.station == 4 ? 2 : 1),
                 back};
     case Page::Power:
-        return {tr(L"照明    ", L"Lights    ") + on(r.lights), tr(L"暖气    ", L"Heat    ") + on(r.heater),
+        return {tr(L"照明    ", L"Lights    ") + on(r.lights),
+                tr(L"暖气    ", L"Heat    ") + on(r.heater) +
+                    (r.insulated ? tr(L"   防冻毡 · 耗电减半", L"   Insulated / half draw") : L""),
                 tr(L"更换电池 +45   /   1 零件", L"Replace cell +45   /   1 part"),
                 tr(L"列车编组", L"Formation"), back};
     case Page::Note:

@@ -1,4 +1,4 @@
-NOCTURNE RAIL    v0.1.5    Development build
+NOCTURNE RAIL    v0.1.6    Development build
 Created by 风风风风风子    support@zhtianqi.cn
 
 The sun has vanished.
@@ -6,6 +6,12 @@ As long as the train keeps moving, humanity has hope.
 After every stop, count the passengers again.
 
 Extract the archive. Keep night.pcm beside NocturneRail.exe and run the executable. The game runs offline. Use the first option in Settings to change language.
+
+v0.1.6    Whitewater Icefield
+
+  Start fresh. Choose Frost Relay for the second stop. Clear the line on the eastern platform and press E again to enter the icefield. The lower passage still leads to Floodworks.
+  Run and jump over cracks between red lights. Use E at each of three heaters and shelter there during storms. Press E again at the east end to hook up the gondola. Lead it west, wait for it to arrive, then press E to rescue the keeper. Storms halt the gondola. Retreating with M resets it but keeps heaters lit.
+  Thermal felt halves heating costs in the coach and sleepers. Check the power car to confirm installation.
 
 v0.1.5    Tidefall
 

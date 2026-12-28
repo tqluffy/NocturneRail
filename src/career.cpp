@@ -28,7 +28,7 @@ constexpr Text lessons[][2] = {
 int Game::earned() const {
     int points = 1 + std::popcount(unsigned(r.notes)) / 2 + std::popcount(unsigned(r.stamps)) +
                  int(r.rescued != 0) + int(r.rescuedId != 0) + std::popcount(unsigned(r.evacuated)) +
-                 int(r.survivor != 0) + r.deliveries / 2;
+                 int(r.survivor != 0) + r.insulated + r.deliveries / 2;
     for (int i = 1; i <= CrewLimit; i++)
         points += r.staff[i].helped;
     return std::min(6, points);

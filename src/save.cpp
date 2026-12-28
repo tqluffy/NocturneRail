@@ -56,6 +56,8 @@ bool valid(const fs::path &f, Run &r) {
     for (int n = r.crane; n; n /= 10)
         if (n % 10 > 3)
             return false;
+    if (r.poles < 0 || r.poles > 7 || r.insulated < 0 || r.insulated > 1 || (r.insulated && r.poles != 7))
+        return false;
     if (r.project < 0 || r.project > TeamCount || r.projectReport < -TeamCount || r.projectReport > TeamCount ||
         (r.projectReport && !r.arrival))
         return false;

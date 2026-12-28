@@ -1,6 +1,8 @@
 #include "game.hpp"
 namespace rail {
 Str Game::branchName(int area) const {
+    if (area == 4)
+        return tr(L"白潮冰原", L"Whitewater Icefield");
     if (area == 1)
         return tr(L"乌铜矿井", L"Umber Mine");
     if (area == 2)
@@ -8,6 +10,8 @@ Str Game::branchName(int area) const {
     return tr(L"无名站", L"Nameless");
 }
 Str Game::branchGoal() const {
+    if (branch == 4)
+        return lakeGoal();
     auto &p = r.p;
     if (branch == 1) {
         if (!r.mineSwitch)
@@ -40,6 +44,8 @@ Str Game::branchGoal() const {
     return label(Map) + tr(L" 返回站台", L" return to platform");
 }
 void Game::enterBranch(int id) {
+    lake = {};
+    combat = {};
     branch = id;
     climb = swim = phase = 0;
     air = 1200;
@@ -51,8 +57,9 @@ void Game::enterBranch(int id) {
     notify(label(Map) + tr(L" 可随时返回站台 · 返车后保存", L" to retreat at any time. Board to save."), 336);
 }
 void Game::leaveBranch() {
+    bool ice = branch == 4;
     branch = swim = climb = phase = 0;
-    r.p = Body{949, Ground};
+    r.p = ice ? Body{824, float(height(824))} : Body{949, Ground};
     r.inv = 115;
     r.dodge = r.gun = r.attack = 0;
     sound(Cue::StepOn);
@@ -60,6 +67,8 @@ void Game::leaveBranch() {
     notify(label(Map) + tr(L" 登车，或再次进入支线", L" board or enter the siding again."));
 }
 Spot Game::branchSpot() const {
+    if (branch == 4)
+        return lakeSpot();
     auto near = [&](int x, int y) { return abs(r.p.x - x) < 32 && abs(r.p.y - y) < 32; };
     if (near(60, Ground))
         return Spot::ExitTunnel;
@@ -84,6 +93,10 @@ Spot Game::branchSpot() const {
     return Spot::None;
 }
 void Game::branchUse() {
+    if (branch == 4) {
+        lakeUse();
+        return;
+    }
     switch (branchSpot()) {
     case Spot::ExitTunnel:
         leaveBranch();
@@ -150,10 +163,17 @@ Str Game::discovery() const {
          L"the housing."},
         {L"你拂去站牌背面的灰。『程音值守，禁止停车。』你的指纹也在上面。信任 +2，油 +12。",
          L"On the back of the sign, 'Yin on duty. No stopping.' Your fingerprints are there too. Trust +2, "
-         L"fuel +12."}};
+         L"fuel +12."},
+        {L"守线人把防冻毡送给你。客车与卧铺供暖耗电减半，口粮 +4。吊舱底下刻着一行小字：妈妈，学校的灯亮了。",
+         L"The keeper gives you thermal felt and four rations. Coach and sleeper heating now uses half power. "
+         L"A child carved this under the gondola. Mum, the lights are on at school."}};
     return tr(notes[storyBeat]);
 }
 void Game::sideStep(Input in) {
+    if (branch == 4) {
+        lakeStep(in);
+        return;
+    }
     auto &p = r.p;
     phase = (phase + 1) % 420;
     float lastX = p.x, lastY = p.y;

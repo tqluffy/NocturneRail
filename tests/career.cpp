@@ -246,12 +246,81 @@ static void projects() {
         }
     puts("six partnerships, early use, completion and interrupted shifts passed");
 }
+static void ice() {
+    g = Game{};
+    auto &r = g.r;
+    r.station = 4;
+    g.explore();
+    r.p = Body{824, float(g.height(824))};
+    tap();
+    check(r.relay && g.nearby() == Spot::IceTrail, "upper turnoff");
+    tap();
+    check(g.branch == 4, "ice branch");
+    hold(Right, 95);
+    check(r.hp < 100 && r.p.x < 100, "fall and tether");
+    hold(0, 42);
+    auto cross = [&](int crack, int dest, int sign) {
+        unsigned dir = sign > 0 ? Right : Left;
+        for (int i = 0; i < 200 && (crack - r.p.x) * sign > 56; i++)
+            step(dir);
+        step(dir | Jump, Jump);
+        for (int i = 0; i < 220 && (dest - r.p.x) * sign > 22; i++)
+            step(dir);
+        hold(0, 42);
+        check(abs(r.p.x - dest) < 10, "cross ice");
+    };
+    for (int i = 0; i < 3; i++) {
+        cross(Lake::gaps[i], Lake::poles[i], 1);
+        tap();
+        check(g.warm(), "active heat");
+        hold(0, 50);
+    }
+    tap();
+    check(g.lake.towing, "hook gondola");
+    auto c = std::make_unique<Canvas>();
+    render(*c, g, 1.4f);
+    auto frost = g;
+    frost.lake.clock = 560;
+    frost.r.p = Body{848, Ground};
+    frost.r.inv = 0;
+    int hp = frost.r.hp;
+    for (int n = 0; n < 250; n++)
+        frost.tick({});
+    check(frost.lake.car == 920 && frost.r.hp < hp && frost.warm(), "storm locks cable and causes cold damage");
+    frost.tick({Map, Map});
+    frost.tick({Use, Use});
+    check(frost.branch == 4 && !frost.lake.towing && frost.r.poles == 7, "retreat keeps poles only");
+    for (int i = 2; i >= 0; i--) {
+        cross(Lake::gaps[i], i ? Lake::poles[i - 1] : 68, -1);
+        hold(0, 70);
+    }
+    hold(0, 940);
+    check(g.nearby() == Spot::HomeLift, "cable return");
+    auto old = g.balance();
+    int food = r.food;
+    tap();
+    check(r.insulated && g.page == Page::Salvage && r.food == food + 4 && g.balance() > old, "insulation");
+    tap();
+    tap(Map);
+    check(!g.branch && g.nearby() == Spot::IceTrail, "return to ledge");
+    tap(Map);
+    Store store;
+    store.dir = "career-store";
+    std::filesystem::create_directories(store.dir);
+    check(store.save(g) && store.load(g) && r.insulated, "saved thermal felt");
+    g.explore();
+    r.p = Body{951, Ground};
+    tap();
+    check(g.branch == 2, "pump entrance intact");
+    puts("icefield out and back, gondola and heating passed");
+}
 int main() {
     try {
         training();
         powers();
         projects();
         meal();
+        ice();
         puts("driver careers, parcels and delivery checkpoints passed");
         return 0;
     } catch (...) {

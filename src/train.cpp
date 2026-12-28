@@ -426,6 +426,11 @@ void Game::complete() {
     r.food += 1;
     r.scrap += 1;
     sound(Cue::Bell);
+    if (r.station == 4) {
+        notify(label(Use) + tr(L" 在此进入冰原救援 · 下层通往泵房", L" here for ice rescue / Pumps below."),
+               400);
+        return;
+    }
     notify(label(Map) + tr(L" 返车 · 油 +5  粮 +1  零件 +1 · 右侧有支路",
                            L" board. +5 fuel, +1 food, +1 part. Siding to the right."),
            480);

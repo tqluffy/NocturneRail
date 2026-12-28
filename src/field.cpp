@@ -106,6 +106,8 @@ Spot Game::nearby() const {
             if (near(930))
                 return Spot::Core;
         } else {
+            if (r.relay && r.station == 4 && near(824, height(824)))
+                return Spot::IceTrail;
             if (r.relay && near(951))
                 return Spot::Tunnel;
             if (!r.read && near(noteX(), height(noteX())))
@@ -237,6 +239,9 @@ void Game::interact() {
     case Spot::LostDoor:
         northUse();
         break;
+    case Spot::IceTrail:
+        enterBranch(4);
+        return;
     case Spot::Tunnel:
         if (r.station == 5)
             open(Page::Sidings);

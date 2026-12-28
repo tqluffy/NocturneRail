@@ -12,6 +12,14 @@ Str Game::relicName(int i) const {
 Str Game::prompt() const {
     const wchar_t *text = L"";
     switch (nearby()) {
+    case Spot::IceTrail:
+        return tr(L"前往白潮冰原", L"Whitewater Icefield");
+    case Spot::BeaconPole:
+        return tr(L"接通暖灯", L"Light heater");
+    case Spot::IceLift:
+        return tr(L"接上救援吊舱", L"Hook up gondola");
+    case Spot::HomeLift:
+        return tr(L"接应守线人", L"Receive keeper");
     case Spot::Parcel:
         return tr(L"查看封存救援箱", L"Inspect sealed crate");
     case Spot::BrakePost:
@@ -170,6 +178,8 @@ Str Game::objective() const {
         return eastGoal();
     if (northern())
         return northGoal();
+    if (r.station == 4 && r.relay && !r.insulated)
+        return label(Map) + tr(L" 返车 · 上层冰原，下层泵房", L" board / Icefield above, pumps below");
     if (r.relay)
         return label(Map) + tr(L" 返回列车    ·    向右探索支路", L" board   /   Optional siding to the right");
     if (activeBoss())

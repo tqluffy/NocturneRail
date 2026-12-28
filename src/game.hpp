@@ -145,6 +145,10 @@ enum class Cue {
 enum class Spot {
     None,
     Parcel,
+    IceTrail,
+    BeaconPole,
+    IceLift,
+    HomeLift,
     Cab,
     Door,
     Workbench,
@@ -253,6 +257,7 @@ struct Passenger {
 constexpr int TeamCount = 6;
 enum Skill { Engineer, Medic, Fighter, Survey };
 struct Run {
+    int poles = 0, insulated = 0;
     int shared = 0, project = 0, projectReport = 0, completed = 0, improvised = 0;
     int rank[4]{}, boxes = 0, parcel = 0, deliveries = 0, brakeUsed = 0, revived = 0;
     unsigned seed = 1;
@@ -320,7 +325,21 @@ struct Rescue {
     int clock = 0, alarm = 0, lock = 0, stun = 0, point = 0, attack = 0, wind = 0, teeth = 0, selected = 0;
     float beast = 907;
 };
+struct Lake {
+    static constexpr int poles[] = {310, 610, 920}, gaps[] = {202, 475, 775};
+    int clock = 0, cold = 0, checkpoint = 68;
+    bool towing = false;
+    float car = 920;
+    bool storm() const { return clock >= 560; }
+};
 struct Game {
+    Lake lake;
+    bool warm() const;
+    int pole() const;
+    Spot lakeSpot() const;
+    Str lakeGoal() const;
+    void lakeStep(Input in);
+    void lakeUse();
     int course = 0;
     int teamFor(int id) const;
     bool onProject(int i) const;
