@@ -1,6 +1,15 @@
 #include "audio.hpp"
+#include <fstream>
 namespace rail{
+void Audio::loadMusic(){
+    wchar_t path[32768]{};GetModuleFileName(nullptr,path,32768);
+    std::ifstream f(std::filesystem::path(path).parent_path()/L"night.pcm",std::ios::binary);
+    if(!f)return;
+    theme.resize(45*32000*2);
+    if(!f.read(reinterpret_cast<char*>(theme.data()),theme.size()*2))theme.clear();
+}
 bool Audio::init(){
+    loadMusic();
     WAVEFORMATEX fmt{WAVE_FORMAT_PCM,2,32000,128000,4,16,0};
     if(waveOutOpen(&dev,WAVE_MAPPER,&fmt,0,0,CALLBACK_NULL)!=MMSYSERR_NOERROR){dev=nullptr;return false;}
     for(auto& b:queue){
@@ -33,9 +42,9 @@ void Audio::play(Cue cue,float pan){
     default:hit(318,.13f,.42f,.3f,-.002f);
     }
 }
-void Audio::synth(short* dest,const Game& g,bool active){
+void Audio::synth(short* dest,const Game& g,bool active,int count){
     const auto& r=g.r;float speed=r.speed*.01f;
-    for(int j=0;j<frames;j++){
+    for(int j=0;j<count;j++){
         float noise=rand.unit()*2-1;
         lp+=.039f*(noise-lp);wind+=.004f*(lp-wind);
         phase+=(34+speed*29)/32000;phase-=floorf(phase);
@@ -51,7 +60,17 @@ void Audio::synth(short* dest,const Game& g,bool active){
             l+=a*(1-v.pan);h+=a*(1+v.pan);v.amp*=v.decay;
         }
         float gain=active?g.cfg.volume*2900.f:0;
-        *dest++=short(clampf((bg+l*g.cfg.effects*.1f)*gain,-32760,32760));*dest++=short(clampf((bg+h*g.cfg.effects*.1f)*gain,-32760,32760));
+        float ml=0,mr=0;
+        if(!theme.empty()){
+            float level=(g.page==Page::Title||g.page==Page::Ending||g.page==Page::Intro)?.93f:
+                g.activeBoss()?.12f:r.outside?.22f:.52f;
+            musicLevel+=(level-musicLevel)*.00008f;
+            float k=musicLevel*g.cfg.music/(10*32768.f);
+            ml=k*theme[at++];mr=k*theme[at++];
+            if(at>=theme.size())at=0;
+        }
+        *dest++=short(clampf((ml+bg+l*g.cfg.effects*.1f)*gain,-32760,32760));
+        *dest++=short(clampf((mr+bg+h*g.cfg.effects*.1f)*gain,-32760,32760));
     }
 }
 void Audio::pump(const Game& g,bool active){

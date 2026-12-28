@@ -20,26 +20,6 @@ Input in;
 int mx=-1,my=-1;
 bool mouse=false,active=true,fullscreen=false;
 RECT last{};
-unsigned key(WPARAM k){
-    switch(k){
-    case 'A':case VK_LEFT:return Left;
-    case 'D':case VK_RIGHT:return Right;
-    case 'W':case VK_UP:return Up;
-    case 'S':case VK_DOWN:return Down;
-    case VK_RETURN:case 'E':return Use;
-    case VK_SPACE:return Jump;
-    case 'J':return Strike;
-    case 'K':return Shot;
-    case VK_SHIFT:return Dash;
-    case VK_TAB:return Log;
-    case 'M':return Map;
-    case 'F':return Lamp;
-    case 'H':return Heal;
-    case VK_F5:return Save;
-    case VK_ESCAPE:return Back;
-    default:return 0;
-    }
-}
 void windowMode(HWND w){
     if(fullscreen==bool(game.cfg.full))return;
     fullscreen=!fullscreen;
@@ -89,11 +69,12 @@ static LRESULT CALLBACK proc(HWND w,UINT msg,WPARAM k,LPARAM l){
         RECT* r=reinterpret_cast<RECT*>(l);SetWindowPos(w,nullptr,r->left,r->top,r->right-r->left,r->bottom-r->top,SWP_NOZORDER|SWP_NOACTIVATE);return 0;}
     case WM_KEYDOWN:
         if(!(l&(1L<<30))){
+            if(game.waiting){game.bind(int(k));in={};return 0;}
             if(k==VK_F11){game.cfg.full^=1;game.dirty=true;}
-            in.press|=key(k);in.held|=key(k);game.pad=mouse=false;
+            in.press|=game.key(int(k));in.held|=game.key(int(k));game.pad=mouse=false;
         }
         return 0;
-    case WM_KEYUP:in.held&=~key(k);return 0;
+    case WM_KEYUP:in.held&=~game.key(int(k));return 0;
     case WM_MOUSEMOVE:case WM_LBUTTONDOWN:case WM_RBUTTONDOWN:{
         auto& a=screen.area;if(a.right<=a.left||a.bottom<=a.top)return 0;
         int x=(GET_X_LPARAM(l)-a.left)*W/(a.right-a.left),y=(GET_Y_LPARAM(l)-a.top)*H/(a.bottom-a.top);
@@ -148,7 +129,7 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,PWSTR args,int show){
         auto now=Clock::now();acc+=std::min(.1,std::chrono::duration<double>(now-before).count());before=now;
         while(acc>=Step){
             unsigned p=controller();if(p&~prior){game.pad=true;mouse=false;}
-            game.tick({in.held|p,in.press|(p&~prior),in.hover});prior=p;
+            if(!game.waiting)game.tick({in.held|p,in.press|(p&~prior),in.hover});prior=p;
             in.press=0;in.hover=-1;
             if(game.copy)clipboard(w);
             store.update(game);windowMode(w);
@@ -171,4 +152,3 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,PWSTR args,int show){
     timeEndPeriod(1);return 0;
 #endif
 }
-

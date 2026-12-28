@@ -17,7 +17,7 @@ static void step(unsigned held=0,unsigned press=0){
     if(tape.is_open())tape<<held<<" "<<press<<"\n";
     g.tick({held,press});ticks++;
     if(pages.insert(int(g.page)).second||press){
-        for(int en:{0,1}){
+        int savedLanguage=g.cfg.en;for(int en:{0,1}){
             g.cfg.en=en;
             auto layoutInfo=layout(g);WrappedText text;text.append(g.body().c_str(),14,397);
             if(g.page!=Page::Play&&g.page!=Page::Title){
@@ -25,7 +25,7 @@ static void step(unsigned held=0,unsigned press=0){
                 for(auto& row:g.rows())check(measure(row.c_str(),11)<=layoutInfo.w-34,"row width");
             }
         }
-        g.cfg.en=0;
+        g.cfg.en=savedLanguage;
     }
     check(g.page!=Page::Loss,"death");
 }
@@ -43,13 +43,13 @@ static void jumpTo(int x){
     tap(Jump);moveTo(x);
     for(int j=0;j<110&&!g.r.coyote;j++)step(Strike);
 }
-static void journey(int branch,int end){
+static void journey(int branch,int end,int passengers=1){
     g=Game{};ticks=0;
     tap();tap();choose(2);tap();check(g.page==Page::Play,"start");
     for(int leg=0;leg<4;leg++){
         tap(Map);check(g.page==Page::Route,"map");choose(leg<2?branch:0);
         for(int i=0;g.page!=Page::Arrival&&i<15000;i++){
-            if(g.page==Page::Inquiry)choose(g.r.echo-1);
+            if(g.page==Page::Inquiry){choose(3);tap();choose(passengers==2?2:g.r.echo-1);}
             else if(g.page==Page::Incident)choose(1);else step();
         }
         check(g.page==Page::Arrival,"train arrival");tap();
@@ -66,11 +66,11 @@ static void journey(int branch,int end){
         }
         check(g.nearby()==Spot::Archive,"climb to document");tap();tap();
         for(int j=0;j<90;j++)step(Down|Strike);
-        moveTo(623);check(g.nearby()==Spot::Person,"survivor");tap();tap();
+        moveTo(623);check(g.nearby()==Spot::Person,"survivor");tap();choose(passengers?0:1);
         moveTo(821);jumpTo(824);check(g.nearby()==Spot::Key,"switch");tap();tap(Map);
         check(!g.r.outside,"return");
         if(!leg){
-            moveTo(516,false);tap();check(g.page==Page::Shop,"workshop");choose(3);choose(0);choose(6);
+            moveTo(516,false);tap();check(g.page==Page::Shop,"workshop");choose(3);choose(0);choose(7);
             check(g.r.weapon==1,"mod");
         }
     }
@@ -86,6 +86,10 @@ static void journey(int branch,int end){
 int main(){
     try{
         tape.open("journey.txt");journey(0,3);tape.close();check(g.r.ending==5,"true ending");journey(1,0);check(g.r.ending==0,"dawn");
+        journey(0,0,0);check(g.r.ending==1,"empty");
+        journey(1,0,2);check(g.r.ending==3,"echo");
+        journey(1,1);check(g.r.ending==2,"motion");
+        journey(0,2);check(g.r.ending==4,"last train");
         for(int i=1;i<=256;i++){
             g=Game{};g.mode=Challenge;g.editSeed=i;g.start();g.embark(g.next(i%2));
             for(int j=0;g.r.driving&&j<11000;j++)g.travel({});
@@ -97,6 +101,18 @@ int main(){
         std::ofstream("test-store/line1.sav")<<"invalid";check(s.load(g)&&g.r.food==1,"backup");
         check(s.save(g),"repaired");check(s.load(g)&&g.r.food==1,"reload");
         puts("backup recovery passed");
+        g=Game{};g.open(Page::Keys);tap();g.bind('D');check(g.waiting&&g.cfg.keys[0][0]=='A',"conflict");
+        g.bind('Q');check(!g.waiting&&g.key('Q')==Left,"rebind");
+        g.open(Page::Options,0);tap();check(g.cfg.en,"instant language");
+        g.open(Page::Retrofit);g.r.scrap=10;tap();check(g.fitted(0)&&g.r.scrap==6,"module");
+        tap();check(g.r.scrap==6,"duplicate module");
+        g.mode=Endless;g.start();
+        for(int i=0;i<2000;i++){
+            int a=g.next(0),b=g.next(1);check(a!=b&&a!=g.r.station&&b!=g.r.station&&a>0&&b<=5,"endless branch");
+            g.r.station=a;++g.r.step;
+        }
+        puts("bindings, language, upgrades and endless graph passed");
         return 0;
     }catch(...){return 1;}
 }
+

@@ -19,11 +19,12 @@ struct Input{
     bool down(unsigned key)const{return (held&key)!=0;}
 };
 enum class Page {Title,Slots,Setup,Intro,Play,Route,Arrival,Shop,Power,Manifest,Inquiry,Recruit,Note,
-    Journal,Pause,Options,About,Loss,Report,Terminal,Ending,Archive,Review,Incident,Trade,Confirm};
+    Journal,Pause,Options,About,Loss,Report,Terminal,Ending,Archive,Review,Incident,Trade,Confirm,Retrofit,Evidence,Keys};
 enum class Cue {None,Move,Click,Start,Brake,StepOn,Leap,Swing,Hurt,Hit,Item,Wire,Warning,Bell,Shot,Whisper};
 enum class Spot {None,Cab,Door,Workbench,Switch,Seats,Cache,Archive,Person,Key,Return,West,East,Core};
 enum Mode{Story,Hard,Endless,Challenge};
-struct Settings{int en=0,volume=8,ambient=7,effects=8,sync=1,fps=60,full=0,snow=2,assist=0;};
+struct Settings{int en=0,volume=8,music=6,ambient=7,effects=8,sync=1,fps=60,full=0,snow=2,assist=0;
+    int keys[15][2]={{'A',37},{'D',39},{'W',38},{'S',40},{32,0},{'E',13},{'J',0},{16,0},{27,0},{9,0},{'M',0},{'H',0},{116,0},{'F',0},{'K',0}};};
 struct History{unsigned endings=0,notes=0,rescued=0;int km=0,best=0,kills=0;};
 struct Body{float x=0,y=Ground,vx=0,vy=0;int face=1;};
 struct Enemy{float x=0,home=0;int hp=0,stun=0,wind=0,kind=0;};
@@ -37,7 +38,7 @@ struct Run{
     Body p{927,Ground}; Enemy mobs[3]{};
     int attack=0,dodge=0,recover=0,inv=0,jump=0,coyote=0,gun=0,lamp=1;
     int boss=6,expose=0,cycle=0,pattern=0,bossHit=0;
-    int event=0,handled=0,routeA=0,routeB=0,ending=-1,job=0,gear=0,deal=0;
+    int event=0,handled=0,hazard=0,evidence=0,ending=-1,job=0,gear=0,deal=0;
     float distance=0;
 };
 struct Platform{int x,y,w;};
@@ -45,6 +46,11 @@ struct Game{
     Run r;Settings cfg;History hist;
     Page page=Page::Title,previous=Page::Title;
     int choice=0,slot=0,mode=0,editSeed=71,review=0,tipFrames=0,tab=0;
+    int column=0,bank=0;
+    bool waiting=false;
+    unsigned key(int vk)const;
+    void bind(int vk);
+    std::vector<Str> bindings()const;
     bool quit=false,saveRequest=false,loadRequest=false,dirty=false,copy=false,pad=false;
     int files[3]{},progress[3]{};
     Str toast;
@@ -71,6 +77,10 @@ struct Game{
     void complete();
     int next(int row)const;
     int crewCount()const;
+    bool danger() const {return r.driving&&!r.hazard&&r.meters<r.track*.91f;}
+    bool ice()const{return r.dest==1||r.dest==4||r.dest==5;}
+    bool fitted(int module)const{return (r.gear&(1<<module))!=0;}
+    void checkpoint();
     int height(int x)const;
     int cacheX()const{return 172+int(mix(r.seed+r.station)%64);}
     int noteX()const;

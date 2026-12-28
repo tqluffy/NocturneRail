@@ -21,14 +21,23 @@ inline int replay(Display& display,Canvas& c){
     std::vector<double> times;
     auto shot=[&](Str name){
         if(!seen.insert(name).second)return;
-        for(int en:{0,1}){test.cfg.en=en;render(c,test,ticks*Step);capture(name+(en?L"-en":L""),c);}
+        for(int en:{0,1}){test.cfg.en=en;int savedTip=test.tipFrames;if(en)test.tipFrames=0;render(c,test,ticks*Step);capture(name+(en?L"-en":L""),c);test.tipFrames=savedTip;}
         test.cfg.en=0;
     };
-    shot(L"title");auto prev=test.page;
-    auto videoFrame=[&](int n){if(video)for(int j=0;j<n;j++)film.write(reinterpret_cast<const char*>(c.pix.data()),W*H*4);};
+    shot(L"title");
+    test.open(Page::Options);shot(L"options");test.open(Page::Keys);shot(L"keys");test.open(Page::About);shot(L"about");test.open(Page::Title);auto prev=test.page;
+    Audio mix;std::ofstream music;
+    if(video){mix.loadMusic();music.open("demo.pcm",std::ios::binary);}
+    auto videoFrame=[&](int n){
+        if(video)for(int j=0;j<n;j++){
+            film.write(reinterpret_cast<const char*>(c.pix.data()),W*H*4);
+            short data[3200];mix.synth(data,test,true,1600);
+            music.write(reinterpret_cast<char*>(data),sizeof(data));
+        }
+    };
     render(c,test,0);videoFrame(42);
     while(tape>>keys.held>>keys.press){
-        test.tick(keys);ticks++;
+        test.tick(keys);ticks++;if(video){mix.play(test.cue,test.pan);test.cue=Cue::None;}
         if(prev!=test.page){
             shot(L"menu"+to_wstring(int(test.page)));
             if(test.page!=Page::Play){render(c,test,ticks*Step);videoFrame(32);}

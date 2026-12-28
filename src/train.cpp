@@ -26,13 +26,25 @@ void Game::start(){
 void Game::embark(int id){
     r.dest=id;r.track=stops[id].km*1000.f;r.meters=r.track;r.driving=1;r.speed=0;r.throttle=2;r.handled=0;
     r.event=(r.step==1&&r.crew&&r.caseState==0)?1:(r.step==0?0:2+int(mix(r.seed+31*r.step)%4));
-    r.relay=0;r.cleared=0;r.deal=0;
+    r.relay=0;r.cleared=0;r.deal=0;r.hazard=0;
     open(Page::Play);sound(Cue::Start);
 }
 void Game::injure(int n){
     if(r.inv>0||r.dodge>0||cfg.assist==2)return;
     r.hp=std::max(0,r.hp-std::max(1,(n+(r.mode==Hard?6:0)-r.armor*3)/(cfg.assist?2:1)));
     r.inv=98;sound(Cue::Hurt);
+}
+void Game::checkpoint(){
+    r.hazard=1;
+    bool safe=ice()?r.speed<=50:r.speed>=88;
+    if(safe){r.scrap+=2;r.trust++;sound(Cue::Bell);notify(tr(L"平稳通过 · 回收零件 +2，信任 +1",L"Clear passage. Salvage +2, trust +1."));}
+    else if(ice()){
+        r.integrity-=fitted(3)?2:8;
+        sound(Cue::Hurt);notify(tr(L"压坏道岔 · 车体受损",L"Points buckled. Hull damaged."));
+    }else{
+        r.power=std::max(0.f,r.power-14);r.food=std::max(0,r.food-1);
+        sound(Cue::Whisper);notify(tr(L"影子追上了车尾 · 电 -14，粮 -1",L"Shadows reached the tail. Cell -14, food -1."));
+    }
 }
 void Game::travel(Input in){
     if(in.tap(Up|Down)){
@@ -45,6 +57,7 @@ void Game::travel(Input in){
     // Time compression applies to line distance. Braking uses the same conversion.
     float stopping=r.speed*r.speed/(2*brake)*9.f;
     if(r.autoDrive)r.throttle=(r.meters<=stopping+42)?0:2;
+    if(r.autoDrive&&danger()&&fitted(4))r.throttle=ice()?1:3;
     if(r.meters<60&&r.autoDrive&&r.speed<12)r.throttle=1;
     float target=r.throttle*38.f;
     if(r.fuel<=0)target=std::min(target,24.f);
@@ -54,16 +67,17 @@ void Game::travel(Input in){
     float dx=r.speed*9.f*Step;
     r.distance+=dx;r.meters-=dx;
     if(r.meters<0)r.meters=0;
+    if(!r.hazard&&r.meters<r.track*.64f)checkpoint();
     r.heat=clampf(r.heat+(r.throttle==3?8.f:-3.f)*Step,0,100);
-    r.power=clampf(r.power+Step*((r.speed>45?1.5f:0)+(r.crew&16?1:0)-r.lights*1.35f-r.heater*.9f),0,100);
-    if(r.power==0){r.lights=0;r.heater=0;notify(tr(L"保险丝跳闸 · 可在动力车重新供电",L"Breaker tripped. Restore circuits in the power car."));}
+    r.power=clampf(r.power+Step*((r.speed>45?1.5f:0)+(fitted(0)?.95f:0)+(r.crew&16?1:0)-r.lights*1.35f-r.heater*.9f),0,100);
+    if(r.power==0&&(r.lights||r.heater)){r.lights=0;r.heater=0;notify(tr(L"保险丝跳闸 · 可在动力车重新供电",L"Breaker tripped. Restore circuits in the power car."));}
     if(r.fuel<=0)r.integrity-=dx*.0014f;
-    r.fuel=std::max(0.f,r.fuel-dx*.001f*load*(.47f+r.speed*.004f+(r.throttle==3?.23f:0)));
+    r.fuel=std::max(0.f,r.fuel-dx*.001f*load*(fitted(2)?.78f:1.f)*(.47f+r.speed*.004f+(r.throttle==3?.23f:0)));
     r.integrity-=dx*(r.speed>85?.00085f:.00024f);
     if(r.event&&!r.handled&&r.meters<r.track*.57f){
         r.handled=1;
         if(r.event==1){
-            r.echo=1+int(mix(r.seed+56)%2);r.caseState=1;open(Page::Inquiry);sound(Cue::Whisper);
+            r.echo=1+int(mix(r.seed+56)%2);r.caseState=1;open(Page::Inquiry,3);sound(Cue::Whisper);
         }else{open(Page::Incident);sound(Cue::Warning);}
         return;
     }
@@ -73,9 +87,10 @@ void Game::arrive(){
     if(r.speed>43)r.integrity-=r.speed*.11f;
     r.km+=stops[r.dest].km;r.station=r.dest;r.visited|=1<<r.station;r.step++;
     r.speed=0;r.driving=0;r.looted=r.refused=r.read=r.signal=0;r.heat=0;
+    if(fitted(1))r.food+=2;
     if(r.crew&2)r.hp=std::min(100,r.hp+14);
     if(r.crew&4)r.integrity=std::min(100.f,r.integrity+8);
-    if(r.crew&8)r.food+=2;
+    if(r.crew&8)r.food+=1;
     if(r.crew&32)r.power=std::min(100.f,r.power+18);
     if(!r.heater&&r.station==4)injure(20);
     int need=1+crewCount()+(r.caseState==1);
@@ -90,13 +105,13 @@ void Game::arrive(){
 void Game::board(){
     r.outside=0;r.p=Body{755,Ground};r.inv=0;r.attack=r.dodge=0;
     open(Page::Play);saveRequest=true; sound(Cue::Bell);
-    notify(tr(L"已登车 · M 选线   |   向左前往工坊",L"Aboard. M for routes or go left to the workshop."));
+    notify(label(Map)+tr(L" 选线   |   向左前往工坊",L" for routes or go left to the workshop."));
 }
 void Game::complete(){
     r.relay=1;r.cleared=1;
-    r.fuel+=8;r.food+=2;r.scrap+=2;
+    r.fuel+=5;r.food+=1;r.scrap+=1;
     sound(Cue::Bell);
-    notify(tr(L"道岔已解锁 · 油 +8  粮 +2  零件 +2   |   M 返回列车",L"Points unlocked. +8 fuel, +2 food, +2 parts. M to board."),480);
+    notify(label(Map)+tr(L" 返回列车 · 油 +5  粮 +1  零件 +1",L" to board. +5 fuel, +1 food, +1 part."),480);
 }
 void Game::finish(int option){
     int id=option==1?2:option==2?4:option==3?5:r.caseState==1?3:!r.crew?1:0;
@@ -114,13 +129,15 @@ void Game::tick(Input in){
             case Page::About:case Page::Archive:case Page::Slots:open(Page::Title);break;
             case Page::Review:open(Page::Archive,review);break;
             case Page::Confirm:case Page::Setup:open(Page::Slots,slot);break;
+            case Page::Keys:open(Page::Options,9);break;
             case Page::Options:open(previous);break;
             case Page::Intro:case Page::Incident:case Page::Ending:case Page::Loss:case Page::Arrival:break;
-            case Page::Trade:open(Page::Shop);break;
+            case Page::Retrofit:case Page::Trade:open(Page::Shop);break;
+            case Page::Evidence:open(Page::Inquiry);break;
             case Page::Title:choice=n-1;break;
             default:open(Page::Play);break;
             }
-        }else if(in.tap(Left|Right)&&(page==Page::Setup||page==Page::Options||page==Page::Journal))action(in.tap(Right)?1:-1);
+        }else if(in.tap(Left|Right)&&(page==Page::Setup||page==Page::Keys||page==Page::Options||page==Page::Journal))action(in.tap(Right)?1:-1);
         else if(in.tap(Use|Jump)||(page==Page::Journal&&in.tap(Log))){sound(Cue::Click);action();}
         return;
     }
@@ -146,4 +163,3 @@ void Game::tick(Input in){
     if(r.hp<=0||r.integrity<=0){saveRequest=false;open(Page::Loss);sound(Cue::Whisper);}
 }
 }
-

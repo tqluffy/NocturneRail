@@ -2,19 +2,6 @@
 #include "story.hpp"
 #include <bit>
 namespace rail {
-Str Game::label(unsigned k)const{
-    switch(k){
-    case Use:return pad?L"B":L"E";
-    case Jump:return pad?L"A":tr(L"空格",L"Space");
-    case Strike:return pad?L"X":L"J";
-    case Dash:return pad?L"Y":L"Shift";
-    case Shot:return pad?L"RB":L"K";
-    case Map:return pad?L"View":L"M";
-    case Log:return pad?L"LB":L"Tab";
-    case Back:return pad?L"Start":L"Esc";
-    default:return L"";
-    }
-}
 Str Game::prompt()const{
     const wchar_t* text=L"";
     switch(nearby()){
@@ -35,9 +22,9 @@ Str Game::prompt()const{
     return L"[ "+label(Use)+L" ]  "+text;
 }
 Str Game::objective()const{
-    if(r.driving)return (r.autoDrive?tr(L"自动驾驶",L"Auto"):tr(L"手动驾驶",L"Manual"))+Str(tr(L"   W / S 换挡   ·   ",L"   W / S throttle    "))+name(r.dest)+L"   "+to_wstring(ir(r.meters))+L" m";
+    if(r.driving)return (r.autoDrive?tr(L"自动驾驶",L"Auto"):tr(L"手动驾驶",L"Manual"))+Str(L"   ")+label(Up)+L"/"+label(Down)+tr(L" 换挡   ·   ",L" throttle    ")+name(r.dest)+L"   "+to_wstring(ir(r.meters))+L" m";
     if(!r.outside)return r.station&&!r.cleared?label(Map)+tr(L" 下车搜寻   ·   向左进入工坊",L" disembark  /  Workshop to the left"):
-        label(Map)+tr(L" 选择线路   ·   A / D 移动   ·   左侧工坊可维修",L" routes  /  A D move  /  Workshop to the left");
+        label(Map)+tr(L" 选线  ·  ",L" routes   ")+label(Left)+L"/"+label(Right)+tr(L" 移动   ·   左侧工坊可维修",L" move  /  Workshop to the left");
     if(r.relay)return label(Map)+tr(L" 返回列车",L" board train");
     if(activeBoss())return r.expose?tr(L"攻击中央红心！",L"Hit the red heart!"):r.boss>3?tr(L"接通左侧黄灯",L"Light the left signal"):tr(L"接通右侧黄灯",L"Light the right signal");
     if(finalStop())return tr(L"向右走，接入母钟",L"Access the clock to the right");
@@ -52,6 +39,8 @@ Str Game::title()const{
     case Page::Route:return tr(L"东行线路图",L"Eastbound lines");
     case Page::Arrival:return name(r.station)+tr(L"   ·   到站",L"   /   Arrived");
     case Page::Power:return tr(L"动力车   /   配电",L"Power car");
+    case Page::Retrofit:return tr(L"车厢改造",L"Retrofit cars");
+    case Page::Evidence:return tr(L"读票机   /   热印记录",L"Thermal ticket reader");
     case Page::Shop:return tr(L"工务车   /   修造",L"Workshop");
     case Page::Trade:return tr(L"站台交换",L"Platform barter");
     case Page::Manifest:return tr(L"乘客名册",L"Passenger roll");
@@ -60,6 +49,7 @@ Str Game::title()const{
     case Page::Note:return name(r.station)+tr(L"   /   记录",L"   /   Record");
     case Page::Journal:return tr(L"行车日志",L"Rail log");
     case Page::Pause:return tr(L"行程暂停",L"Paused");
+    case Page::Keys:return tr(L"按键   /   左右切换主键和备用键",L"Keys   /   Left or right for alternate");
     case Page::Options:return tr(L"设置",L"Settings");
     case Page::About:return tr(L"关于作者",L"About the author");
     case Page::Loss:return r.integrity<=0?tr(L"列车脱轨",L"Derailment"):tr(L"灯灭了",L"Lights out");
@@ -83,7 +73,7 @@ Str Game::body()const{
     case Page::Intro:return Str(tr(stops[0].record))+L"  "+tr(L"「东行线路已恢复。终点站仍有日光。请尽可能携带乘客。不要在没有名字的车站停车。」",L"Eastbound line restored. Daylight at the terminus. Bring as many as you can. Never stop at a nameless station.");
     case Page::Route:return name(r.station)+L"   /   "+num(r.km)+tr(L" km    选线后自动发车。手动调速可改变油耗与磨损。",L" km   Choose a line to depart. Manual speed affects fuel and wear.");
     case Page::Arrival:return Str(tr(stops[r.station].brief))+tr(L"。停车后请清点乘客。高处藏有旧记录。",L". Count heads after each stop. Look up for records.");
-    case Page::Shop:case Page::Trade:return Str(tr(L"零件 ",L"Parts "))+num(r.scrap)+tr(L"    车况 ",L"   Hull ")+num(ir(r.integrity))+tr(L"    粮 ",L"   Food ")+num(r.food)+tr(L"    油 ",L"   Fuel ")+num(ir(r.fuel));
+    case Page::Retrofit:case Page::Shop:case Page::Trade:return Str(tr(L"零件 ",L"Parts "))+num(r.scrap)+tr(L"    车况 ",L"   Hull ")+num(ir(r.integrity))+tr(L"    粮 ",L"   Food ")+num(r.food)+tr(L"    油 ",L"   Fuel ")+num(ir(r.fuel));
     case Page::Power:return Str(tr(L"电池 ",L"Cell "))+num(ir(r.power))+tr(L"%   熄灯会放任重影破坏设施。停暖会在冻湖受伤。",L"%   Echoes damage unlit cars. No heat means frostbite at Frost Relay.");
     case Page::Manifest:{
         Str s=tr(L"司机程砚",L"Driver Yan Cheng");
@@ -91,7 +81,8 @@ Str Game::body()const{
         s+=tr(L"    信任 ",L"    Trust ")+num(r.trust);
         if(r.job)s+=tr(L"    护送至零号台，奖励 5 零件和 1 药箱。",L"    Escort to Zero for 5 parts and a kit.");
         return s;}
-    case Page::Inquiry:return Str(tr(L"同名同座，摄像头拍到两个人。热敏票只认活人体温。监控显示 A 彻夜未眠，B 正常休息。验票机记录  ",L"Two faces, one seat. Only living warmth punches a ticket. A stayed awake. B slept. The reader says  "))+ (r.echo==1?tr(L"A 无孔，B 有热孔。",L"A blank, B warm punch."):tr(L"A 有热孔，B 无孔。",L"A warm punch, B blank."))+tr(L"隔离哪位？",L" Who is the echo?");
+    case Page::Inquiry:return person((r.crew&2)?1:2)+tr(L" 的票用了两次。监控里 A 彻夜未眠，B 睡了七小时。领餐本上只有一个签名。谁是重影？",L" used one ticket twice. A never slept. B slept seven hours. Only one signed for food. Which is the echo?")+(r.evidence?(r.echo==1?tr(L"  A 无孔，B 有孔。",L"  A blank, B punched."):tr(L"  A 有孔，B 无孔。",L"  A punched, B blank.")):L"");
+    case Page::Evidence:return Str(tr(L"路务署验票规程：热敏票只认活人体温。值夜班、发烧和失眠不会影响验票结果。读票机记录  ",L"Only living warmth punches a ticket. A night shift, a fever or sleeplessness will not affect the result. Reader log  "))+ (r.echo==1?tr(L"A 无孔，B 有热孔。",L"A blank, B warm punch."):tr(L"A 有热孔，B 无孔。",L"A warm punch, B blank."))+tr(L"隔离哪位？",L" Who is the echo?");
     case Page::Recruit:return Str(tr(stops[r.station].line))+tr(L"   每站消耗 1 口粮。",L"   Costs one ration per stop.");
     case Page::Note:return tr(stops[r.station].record);
     case Page::Journal:return name(tab)+L"    "+(!tab||r.notes&(1<<tab)?tr(stops[tab].record):tr(L"记录尚未找到。",L"Record missing."))+L"    "+objective();

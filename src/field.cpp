@@ -43,12 +43,12 @@ void Game::explore(){
             Dice d{mix(r.seed+r.step)};
             for(int i=0;i<(r.mode==Hard||r.station==5?3:2);i++){
                 auto& m=r.mobs[i];m.x=m.home=float(340+i*205+d.range(-38,20));
-                m.hp=r.station==2?4:3;m.kind=(i+r.station+int(d.get()%2))%3;
+                m.hp=r.station==2?5:3;m.kind=(i+r.station+int(d.get()%2))%3;
             }
         }
     }
-    notify(finalStop()?tr(L"黄灯破盾 · 红线跳起，竖线闪避",L"Light amber to break shields. Jump low beams, dash past pillars."):
-        tr(L"空格跳跃 · 按住 J 挥击 · K 射击 · Shift 闪避 · H 治疗",L"Space jump / Hold J to strike / K shoot / Shift dash / H heal"),450);
+    Str hints=label(Jump)+tr(L" 跳跃   ",L" jump   ")+label(Strike)+tr(L" 挥击   ",L" strike   ")+label(Shot)+tr(L" 射击   ",L" shoot   ")+label(Dash)+tr(L" 闪避   ",L" dash   ")+label(Heal)+tr(L" 治疗",L" heal");
+    notify(finalStop()?Str(tr(L"黄灯破盾 · 红线跳起，竖线闪避",L"Light amber to break shields. Jump low beams, dash past pillars.")):hints,450);
 }
 void Game::interact(){
     switch(nearby()){
@@ -60,7 +60,7 @@ void Game::interact(){
     case Spot::Seats:open(r.caseState==1?Page::Inquiry:Page::Manifest);break;
     case Spot::Return:board();break;
     case Spot::Cache:
-        r.looted=1;r.scrap+=r.station==2?6:3;r.kits+=r.station==1?2:1;r.food+=r.station==3?5:2;r.fuel+=7;r.ammo+=3;
+        r.looted=1;r.scrap+=r.station==2?5:2;r.kits+=r.station==1?2:1;r.food+=r.station==3?3:1;r.fuel+=4;r.ammo+=2;
         if(r.station==4)r.power=100;
         sound(Cue::Item);notify(tr(L"已搜到零件、燃料、口粮、药与子弹",L"Salvaged parts, fuel, rations, medicine and rounds."));break;
     case Spot::Archive:r.read=1;r.notes|=1<<r.station;hist.notes|=r.notes;dirty=true;open(Page::Note);sound(Cue::Wire);break;
@@ -105,9 +105,12 @@ void Game::fight(Input in){
         if(m.hp<=0)continue;
         float dx=p.x-m.x;int dir=dx>0?1:-1;
         if(hits(m.x)&&p.y>219){
+            if(m.kind==2&&m.wind==0&&!bullet&&m.stun==0){
+                m.wind=29;sound(Cue::Warning);continue;
+            }
             m.hp-=1+r.weapon+int(bullet);m.stun=38;m.wind=0;m.x=clampf(m.x-dir*14.f,165,985);
             sound(Cue::Hit,-dx/260);
-            if(m.hp<=0){r.scrap++;hist.kills++;dirty=true;}
+            if(m.hp<=0){if(m.kind!=1)r.scrap++;hist.kills++;dirty=true;}
             continue;
         }
         if(m.stun){--m.stun;continue;}
@@ -122,6 +125,10 @@ void Game::fight(Input in){
         if(abs(dx)<34&&p.y>230){m.wind=45;sound(Cue::Warning,-dx/160);}
         else if((sense&&abs(dx)<208)||abs(dx)<70)m.x+=dir*Step*(m.kind==2?84:61);
         else if(abs(m.x-m.home)>2)m.x+=m.x<m.home?.25f:-.25f;
+    }
+    if(r.station==3&&r.lamp&&p.x>438&&p.x<561&&p.y>220){
+        injure(8);
+        if(r.inv==98)notify(label(Lamp)+tr(L" 关闭手电躲避孢子，或从高处越过",L" torch off to evade spores, or cross above."));
     }
     if(!activeBoss()||p.x<328)return;
     if(r.expose>0){

@@ -68,7 +68,11 @@ void coach(Canvas& c,int x,int car,const Game& g,float t){
         for(int j=0;j<3;j++){c.curve(x+187,244,x+252,270,x+243+j*4,177,Black,255,3);}
         steel(c,x+218,213,68,57);for(int j=0;j<10;j++)c.h(x+226,222+j*4,50,Black);
     }else if(car==1){
-        for(int j=0;j<3;j++)fixture(c,x+37+j*43,272,0,t);
+        for(int j=0;j<3;j++){
+            int u=x+17+j*42;
+            steel(c,u,248,39,25);c.rect(u+2,250,35,19,0x644332);
+            c.line(u+3,250,u+34,268,Gold);c.line(u+3,268,u+34,250,0x997257);
+        }
         steel(c,x+139,240,94,10);c.rect(x+144,250,5,24,Black);c.rect(x+223,250,5,24,Black);
         for(int j=0;j<4;j++)c.chain(x+151+j*15,169,x+151+j*15,200+j*6,3,Black,0x926744);
         c.rect(x+181,228,27,12,0x254557);c.h(x+181,227,28,Gold);
@@ -86,6 +90,26 @@ void coach(Canvas& c,int x,int car,const Game& g,float t){
         c.poly({{x+w,189},{x+w+22,228},{x+w+22,279},{x+w,279}},0x351f2a);
         c.light(x+w+20,242,Gold,413);
     }
+    // Riveted nameplates, brake piping and roof vents.
+    for(int j=0;j<2;j++){
+        int u=x+24+j*(w-85);
+        c.rect(u,145,37,8,0x151729);c.h(u-2,144,41,0x665863);
+        for(int k=2;k<34;k+=4)c.v(u+k,146,6,0x484353);
+    }
+    if(car==3){
+        c.rect(x+114,125,24,28,Black);c.rect(x+110,123,32,6,0x28222a);
+        c.h(x+110,123,32,0xb68969);c.v(x+116,129,16,0x584b4d);
+        for(int j=0;j<30;j++){
+            float f=fmodf(t*10+j*1.7f,34.f);
+            c.oval(x+126-ir(f*2+sin(f)*3),121-ir(1.25f*f),5+ir(f*.56f),4+ir(f*.22f),0x101726,96-ir(f*2));
+        }
+    }
+    {int u=x+w/2;
+    c.rect(u-33,153,66,14,Black);c.box(u-32,154,64,12,0x82523c);
+    const char* codes[]={"04 PWR","03 FIX","02 PAX","01 CAB"};
+    c.micro(u,158,codes[car],Gold,Align::Center);}
+    c.curve(x+2,165,x+w/2,209,x+w-3,167,Black,231,2);
+    for(int z=x+14;z<x+w-12;z+=12)c.dot(z,180,0x92765a);
     for(int u:{x+6,x+w-10}){c.rect(u-3,166,8,106,Black);c.v(u,173,92,0x75544a);}
     for(int u:{x+49,x+w-43}){
         c.rect(u-31,284,63,13,Black);
@@ -93,6 +117,11 @@ void coach(Canvas& c,int x,int car,const Game& g,float t){
         c.h(u-19,297,39,0x706057);
     }
     steel(c,x,274,w,14);c.rect(x+1,278,w-2,4,0x943a32);c.h(x,278,w,0xf19955);
+    if(car==0&&g.fitted(0)){c.light(x+247,238,Ice,296);c.glow(x+247,238,48,Ice,92);}
+    if(car==3&&g.fitted(4)){c.rect(x+64,208,34,20,Black);c.micro(x+81,215,"AUTO",Ice,Align::Center);}
+    if(car==2&&g.fitted(1))for(int j=0;j<15;j++){
+        int a=x+24+8*j,b=228-j%4*2;c.v(a,b,233-b,Bone);c.oval(a,b,4,2,0x80bc82);
+    }
     if(on){lamp(c,x+65,173,Gold);lamp(c,x+w-55,173,Gold);}
     else c.wash(x,162,w,111,0x010512,151);
 }
@@ -116,6 +145,14 @@ static void yard(Canvas& c,int cam,const Game& g,float t){
             c.line(u,274,u+d.range(-6,6),274-d.range(4,29),r.station==3?0x742638:0x152033);
         }
     }
+    if(r.station==1||r.station==5){
+        for(int k=0;k<4;k++){
+            int x=104+k*475-cam;
+            c.rect(x,93,74,28,Black);c.box(x+2,95,70,24,0xb49059);
+            c.v(x+8,68,25,Black);c.v(x+66,68,25,Black);
+            c.text(x+37,100,g.name(r.station).c_str(),Gold,12,Align::Center);
+        }
+    }
     track(c,cam,Ground);steel(c,-cam,Ground,1050,16);
     for(int i=0;i<14;i++){
         int x=i*80-cam;
@@ -127,6 +164,12 @@ static void yard(Canvas& c,int cam,const Game& g,float t){
         for(int u:{x+9,x+a.w-12}){c.rect(u,a.y+12,4,Ground-a.y-12,Black);c.v(u,a.y+15,Ground-a.y-15,0x765350);}
         c.line(x+13,a.y+41,x+a.w-12,a.y+12,Black);
         if(r.station==4)for(int j=0;j<13;j++)c.v(x+d.range(0,a.w),a.y+12,d.range(2,17),0x82b9cb);
+    }
+    if(r.station==3){
+        for(int i=0;i<68;i++){
+            int x=438+int(mix(i)%123)-cam,y=270-int(fmodf(t*31+mix(i)%88,81));
+            c.dot(x,y,Blood);if(i%7==0)c.glow(x,y,13,Blood,81);
+        }
     }
     if(r.station==2){c.rect(445-cam,270,50,6,Amber);c.glow(470-cam,266,66,Blood,170);}
     signal(c,68-cam,Ground,false);c.micro(68-cam,181,"07",Pearl,Align::Center);
@@ -179,6 +222,15 @@ void world(Canvas& c,const Game& g,float t){
     if(!r.inv||(r.inv/7)%2==0)actor(c,x,y,p.face,abs(p.vy)>2?.9f:abs(p.vx)>6?sin(t*19):0,0,r.attack>25?1:r.dodge?2:0,t);
     if(r.gun>14){c.line(x,y-21,x+318*p.face,y-22,Gold);c.glow(x+19*p.face,y-21,35,Amber,172);}
     if(r.inv>82)c.wash(0,0,W,H,Blood,29);
+    if(r.outside){
+        for(int i=0;i<60;i++){
+            int u=i*22-2*cam;
+            int h=302+int(mix(i)%17);
+            c.line(u,h,u+10,h-9,0x192135);
+            c.line(u,h,u-5,h-15,Black);
+            c.v(u,h,21,Black);
+        }
+    }
     weather(c,t,g.cfg.snow*(r.outside?113:32),r.speed,zone);
 }
 }

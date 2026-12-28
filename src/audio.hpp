@@ -12,8 +12,12 @@ class Audio{
     Dice rand{407};
     float lp=0,phase=0,wheel=0,clack=0,wind=0;
     int cursor=0;
-    void synth(short* dest,const Game& g,bool active);
+    std::vector<short> theme;
+    size_t at=0;
+    float musicLevel=0;
 public:
+    void synth(short* dest,const Game& g,bool active,int count=frames);
+    void loadMusic();
     bool init();
     void play(Cue cue,float pan);
     void pump(const Game& g,bool active);

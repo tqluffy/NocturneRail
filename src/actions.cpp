@@ -54,11 +54,17 @@ void Game::action(int delta){
         if(i==3){if(r.weapon>=2)lack();else if(spend(4))++r.weapon;}
         if(i==4){if(r.armor>=2)lack();else if(spend(3))++r.armor;}
         if(i==5)open(Page::Trade);
-        if(i==6)open(Page::Play);break;
+        if(i==6)open(Page::Retrofit);
+        if(i==7)open(Page::Play);break;
+    case Page::Retrofit:
+        if(i==5)open(Page::Shop,6);
+        else if(fitted(i))notify(tr(L"该模块已安装",L"Module already fitted."));
+        else if(spend(i==4?6:4))r.gear|=1<<i;
+        break;
     case Page::Trade:
         if(i==0&&spend(r.station==3?1:2))r.food+=4;
         if(i==1&&spend(r.station==2?1:2))r.fuel+=12;
-        if(i==2){if(r.food>=4){r.food-=4;r.scrap+=r.station==4?3:1;}else lack();}
+        if(i==2){if(r.food>=4){r.food-=4;r.scrap+=r.station==4?2:1;}else lack();}
         if(i==3)open(Page::Shop,5);break;
     case Page::Manifest:case Page::Note:open(Page::Play);break;
     case Page::Recruit:
@@ -68,7 +74,9 @@ void Game::action(int delta){
             sound(Cue::Item);
         }else r.refused=1;
         open(Page::Play);break;
+    case Page::Evidence:open(Page::Inquiry);break;
     case Page::Inquiry:
+        if(i==3){r.evidence=1;open(Page::Evidence);break;}
         if(i==2){open(Page::Play);break;}
         if(i+1==r.echo){
             r.trust+=2;r.caseState=2;r.power=std::min(100.f,r.power+20);
@@ -98,9 +106,16 @@ void Game::action(int delta){
         if(i==2){previous=page;open(Page::Options);}
         if(i==3){open(Page::Title);tipFrames=0;}
         break;
+    case Page::Keys:
+        if(delta)column^=1;
+        else if(i<8-bank){waiting=true;notify(tr(L"按新键 · Esc 取消 · Delete 清除备用键",L"Press key / Esc cancels / Delete clears alternate"));}
+        else if(i==8-bank){bank^=1;choice=0;}
+        else if(i==9-bank){Settings defaults;for(int a=0;a<15;a++)for(int b=0;b<2;b++)cfg.keys[a][b]=defaults.keys[a][b];dirty=true;}
+        else open(Page::Options,9);
+        break;
     case Page::Options:{
         auto cycle=[&](int& v,int n){v=(v+n+d)%n;};
-        if(!i)cfg.en^=1;
+        if(!i){cfg.en^=1;tipFrames=0;}
         if(i==1)cycle(cfg.volume,11);
         if(i==2)cycle(cfg.ambient,11);
         if(i==3)cycle(cfg.effects,11);
@@ -109,7 +124,9 @@ void Game::action(int delta){
         if(i==6)cfg.fps=cfg.fps==60?(d>0?120:144):cfg.fps==120?(d>0?144:60):(d>0?60:120);
         if(i==7)cycle(cfg.snow,3);
         if(i==8)cycle(cfg.assist,3);
-        if(i==9&&!delta)open(previous);
+        if(i==9&&!delta){bank=column=0;open(Page::Keys);}
+        if(i==10)cycle(cfg.music,11);
+        if(i==11&&!delta)open(previous);
         dirty=true;break;}
     case Page::About:if(i==3)open(Page::Title);else copy=true;break;
     case Page::Loss:if(!i)loadRequest=true;else open(Page::Title);break;

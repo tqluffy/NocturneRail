@@ -23,19 +23,31 @@ std::vector<Str> Game::rows()const{
         rows={tr(L"下车探索",L"Explore station"),tr(L"留在车内",L"Stay aboard")};
         if(!finalStop())rows.push_back(tr(L"强行通过   /   车况 -5，信任 -1",L"Force passage   /   Hull -5, trust -1"));return rows;
     case Page::Shop:return {tr(L"修复车体 +30     /   2 零件",L"Repair hull +30   /   2 parts"),tr(L"制作药箱     /   2 零件",L"Medical kit   /   2 parts"),tr(L"压制子弹 ×5     /   2 零件",L"Press five rounds   /   2 parts"),
-        tr(L"武器改装   /   4 零件      Lv.",L"Weapon mod   /   4 parts     Lv.")+to_wstring(r.weapon),tr(L"加装护甲   /   3 零件      Lv.",L"Armour   /   3 parts     Lv.")+to_wstring(r.armor),tr(L"物资交换",L"Barter"),back};
-    case Page::Trade:return {tr(L"4 粮   /   零件 × ",L"4 rations   /   parts x ")+to_wstring(r.station==3?1:2),tr(L"12 油   /   零件 × ",L"12 fuel   /   parts x ")+to_wstring(r.station==2?1:2),tr(L"交出 4 粮   /   得零件 × ",L"Give 4 rations   /   parts x ")+to_wstring(r.station==4?3:1),back};
+        tr(L"武器改装   /   4 零件      Lv.",L"Weapon mod   /   4 parts     Lv.")+to_wstring(r.weapon),tr(L"加装护甲   /   3 零件      Lv.",L"Armour   /   3 parts     Lv.")+to_wstring(r.armor),tr(L"物资交换",L"Barter"),tr(L"改造车厢",L"Retrofit cars"),back};
+    case Page::Retrofit:{
+        const Text items[]={
+        {L"动力车   辅助发电机   /   4",L"Power   Auxiliary generator   /   4"},
+        {L"客车   菌床每站 +2 粮   /   4",L"Coach   Fungi +2 food per stop   /   4"},
+        {L"动力车   节油阀 -22%   /   4",L"Power   Fuel valve -22%   /   4"},
+        {L"驾驶室   防撞板   /   4",L"Cab   Impact plate   /   4"},
+        {L"驾驶室   自动识别信号   /   6",L"Cab   Automatic signals   /   6"}};
+        for(int j=0;j<5;j++)rows.push_back((fitted(j)?L"[+]  ":L"[  ]  ")+Str(tr(items[j])));
+        rows.push_back(back);return rows;
+    }
+    case Page::Trade:return {tr(L"4 粮   /   零件 × ",L"4 rations   /   parts x ")+to_wstring(r.station==3?1:2),tr(L"12 油   /   零件 × ",L"12 fuel   /   parts x ")+to_wstring(r.station==2?1:2),tr(L"交出 4 粮   /   得零件 × ",L"Give 4 rations   /   parts x ")+to_wstring(r.station==4?2:1),back};
     case Page::Power:return {tr(L"照明    ",L"Lights    ")+on(r.lights),tr(L"暖气    ",L"Heat    ")+on(r.heater),tr(L"更换电池 +45   /   1 零件",L"Replace cell +45   /   1 part"),back};
     case Page::Manifest:case Page::Note:case Page::Review:return {back};
-    case Page::Inquiry:return {tr(L"隔离 A",L"Isolate A"),tr(L"隔离 B",L"Isolate B"),tr(L"暂时信任两人",L"Let both stay")};
+    case Page::Inquiry:return {tr(L"隔离 A",L"Isolate A"),tr(L"隔离 B",L"Isolate B"),tr(L"暂时信任两人",L"Let both stay"),tr(L"调取热敏验票记录",L"Inspect thermal ticket log")};
+    case Page::Evidence:return {tr(L"返回查票",L"Compare tickets")};
     case Page::Recruit:return {tr(L"接纳",L"Welcome aboard"),tr(L"谢绝",L"Decline")};
     case Page::Journal:return {tr(L"翻阅站点记录    <  > ",L"Browse records    <  >"),tr(L"核对乘客",L"Check manifest"),back};
     case Page::Pause:return {tr(L"继续",L"Resume"),tr(L"保存行程",L"Save journey"),tr(L"设置",L"Settings"),tr(L"返回标题",L"Return to title")};
+    case Page::Keys:return bindings();
     case Page::Options:return {tr(L"语言      简体中文   /   English",L"Language    English / 简体中文"),
         tr(L"主音量     ",L"Master    ")+to_wstring(cfg.volume),tr(L"环境声     ",L"Ambience    ")+to_wstring(cfg.ambient),tr(L"音效     ",L"Effects    ")+to_wstring(cfg.effects),
         tr(L"全屏     ",L"Fullscreen    ")+on(cfg.full),tr(L"垂直同步     ",L"VSync    ")+on(cfg.sync),tr(L"帧率上限     ",L"Frame limit    ")+to_wstring(cfg.fps),
         tr(L"天气粒子     ",L"Weather    ")+to_wstring(cfg.snow),
-        Str(tr(L"辅助     ",L"Assist    "))+(cfg.assist==2?tr(L"战斗免伤",L"No combat damage"):cfg.assist?tr(L"伤害减半",L"Half damage"):tr(L"关",L"Off")),back};
+        Str(tr(L"辅助     ",L"Assist    "))+(cfg.assist==2?tr(L"战斗免伤",L"No combat damage"):cfg.assist?tr(L"伤害减半",L"Half damage"):tr(L"关",L"Off")),tr(L"按键设置",L"Key bindings"),tr(L"音乐     ",L"Music    ")+to_wstring(cfg.music),back};
     case Page::About:return {L"support@zhtianqi.cn",L"https://zhtianqi.cn",L"https://github.com/tqluffy",back};
     case Page::Loss:return {tr(L"读取停车记录",L"Load checkpoint"),tr(L"返回标题",L"Title")};
     case Page::Terminal:return {tr(L"打开站门",L"Open the gate"),tr(L"调转车头",L"Keep running"),tr(L"接通母钟",L"Restart the clock"),tr(L"剪断旁路   /   需要双重见证",L"Cut bypass   /   Two witnesses required")};

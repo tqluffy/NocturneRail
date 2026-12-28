@@ -29,11 +29,13 @@ if(CMAKE_CXX_CL_SHOWINCLUDES_PREFIX MATCHES "^娉")
 endif()
 add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
 include_directories(src data)
-add_library(rail STATIC src/paint.cpp src/scene.cpp src/train.cpp src/actions.cpp src/field.cpp src/save.cpp src/text.cpp src/menus.cpp src/sprites.cpp src/world.cpp src/ui.cpp src/audio.cpp)
+add_library(rail STATIC src/paint.cpp src/scene.cpp src/train.cpp src/actions.cpp src/field.cpp src/save.cpp src/text.cpp src/menus.cpp src/sprites.cpp src/world.cpp src/ui.cpp src/audio.cpp src/bindings.cpp)
 target_link_libraries(rail PUBLIC gdi32 user32 winmm shell32)
 add_executable(NocturneRail WIN32 src/main.cpp src/display.cpp)
 target_link_libraries(NocturneRail PRIVATE rail d3d11 d3dcompiler xinput9_1_0)
+configure_file(assets/night.pcm night.pcm COPYONLY)
 install(TARGETS NocturneRail RUNTIME DESTINATION .)
+install(FILES assets/night.pcm DESTINATION .)
 
 
 

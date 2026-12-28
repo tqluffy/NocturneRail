@@ -3,14 +3,15 @@ namespace rail {
 void tree(Canvas& c,int x,int y,int height,Ink color,int seed){
     Dice d{uint32_t(seed)};
     c.rect(x-height/85,y-height,1+height/45,height,color);
-    for(int j=3;j<height-height/9;++j){
-        int w=(j+d.range(0,height/9))/6;
+    for(int j=2;j<height*8/9;j+=1+height/24){
         for(int side:{-1,1}){
-            int m=d.range(w/3,w+1);
-            int tilt=d.range(1,4);
+            int m=1+(j*2+height/9)*d.range(6,12)/100;
+            int rise=height/28;
             for(int i=0;i<m;i++){
-                int yy=y-height+j+(i*tilt)/5;
-                c.v(x+i*side,yy,d.range(1,2+height/27),color);
+                int yy=y-height+j+i*2/3+rise;
+                int h=1+(m-i)/2+d.range(0,1+height/42);
+                c.v(x+i*side,yy,h,color);
+                if((i+d.seed)%4==0)c.line(x+i*side,yy,x+(i+3)*side,yy-2,color);
             }
         }
     }
@@ -90,10 +91,10 @@ void landscape(Canvas& c,float t,float scroll,int biome,bool title){
                 for(int j=0;j<10;j++) c.h(x+d.range(0,w-2),y+d.range(1,24),2,s.horizon);
             }
         }
-        if(k==2||biome==3){
+        if(k==2){
             for(int i=-1;i<99;i++){
                 int x=i*7-off%7;
-                int h=20+mix(i+off/7+113*k)%29+(biome==3?58:0);
+                int h=20+mix(i+off/7+113*k)%29+(biome==3?int(mix(i+off/7)%66):0);
                 tree(c,x,220,h,col,i+off/7);
             }
         }
@@ -166,6 +167,10 @@ void cover(Canvas& c,float t,bool en){
         tree(c,641-j*6,380,int((24-j)*(7+mix(j)%7)),Black,j);
     }
     signal(c,565,253,true);
+    for(int x=1;x<640;x+=2){
+        int y=328+ir(37*sin(x*.008f))-int(mix(x)%8);
+        c.v(x,y,69,Black);c.v(x+1,y+1,68,Black);
+    }
     for(int x=0;x<340;x++)c.wash(x,0,1,H,0x050a16,clampi(246-x*x/397,0,249));
     weather(c,t,195,8,0);
     c.micro(49,42,"EASTBOUND    /    07",Gold,Align::Left,2);
@@ -175,4 +180,3 @@ void cover(Canvas& c,float t,bool en){
     c.micro(49,330,"V0.1.0",Dim);
 }
 }
-

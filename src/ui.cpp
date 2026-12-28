@@ -4,8 +4,8 @@ const Ink slate=0x111c2a,brass=0x966548;
 Layout layout(const Game& g){
     int n=int(g.rows().size());
     if(g.page==Page::Title)return {46,164,165,28,n};
-    int spacing=n>7?20:n>5?22:25;
-    return {117,302-spacing*n,406,spacing,n};
+    int spacing=n>11?18:n>7?20:n>5?22:25;
+    return {117,(n<=3&&g.page!=Page::Route?285:302)-spacing*n,406,spacing,n};
 }
 static void hud(Canvas& c,const Game& g){
     auto& r=g.r;
@@ -19,13 +19,19 @@ static void hud(Canvas& c,const Game& g){
     auto stats=Str(g.tr(L"粮 ",L"Food "))+to_wstring(r.food)+g.tr(L"    零件 ",L"   Parts ")+to_wstring(r.scrap)+g.tr(L"    弹 ",L"   Ammo ")+to_wstring(r.ammo)+g.tr(L"    药 ",L"   Kits ")+to_wstring(r.kits);
     c.text(621,13,stats.c_str(),Bone,13,Align::Right);
     c.wash(0,319,W,41,Black,227);c.h(0,319,W,brass);
-    c.text(15,331,g.objective().c_str(),Pearl,14);
+    auto goal=g.objective();c.text(15,331,goal.c_str(),Pearl,measure(goal.c_str(),14)>455?12:14);
     Str hint=g.label(Log)+g.tr(L" 日志    ",L" Log   ")+g.label(Back)+g.tr(L" 暂停",L" Pause");
     c.text(622,332,hint.c_str(),Dim,12,Align::Right);
     Str location=g.name(r.station)+L"     /    "+to_wstring(r.km)+L" km";
     c.wash(12,47,measure(location.c_str(),13)+24,23,Black,185);
     c.text(24,52,location.c_str(),Pearl,13);
     if(r.driving){
+        if(g.danger()){
+            c.wash(140,102,360,34,Black,229);
+            Str instruction=g.ice()?g.label(Down)+g.tr(L" 破损道岔 · 降挡至 50 以下",L" Broken points / slow below 50"):g.label(Up)+g.tr(L" 追影区 · 加速至 88 以上",L" Echoes / speed above 88");
+            c.text(320,109,(instruction+L"   /   "+to_wstring(ir(r.meters-r.track*.64f))+L" m").c_str(),Gold,14,Align::Center);
+            c.h(146,131,clampi(ir(348*(r.meters/r.track-.64f)/.27f),0,348),Gold);
+        }
         c.wash(430,47,196,53,Black,217);
         c.text(442,54,(to_wstring(ir(r.speed))+L" km/h").c_str(),Gold,18);
         c.text(614,58,(Str(g.tr(L"挡位 ",L"Gear "))+to_wstring(r.throttle)+L"    "+to_wstring(ir(r.heat))+L" C").c_str(),Bone,12,Align::Right);
@@ -66,6 +72,11 @@ void render(Canvas& c,const Game& g,float t){
             c.micro(518,51,"NR / 07",Gold,Align::Right,2);c.h(118,72,403,brass);
             WrappedText body;body.append(g.body().c_str(),14,397);
             for(int j=0;j<body.count;j++)c.text(119,86+j*20,body.lines[j],Bone,14);
+            if(l.n<=3&&p!=Page::Route&&body.count<=5){
+                for(int j=0;j<55;j++)c.h(118+7*j,192,4,0x434348);
+                for(int j=0;j<24;j++)c.rect(467+j*2,185,1,j%3==0?15:11,0x786353);
+                c.micro(123,201,"EAST  /  07",brass);
+            }
             if(p==Page::Route){
                 for(int i=0;i<l.n-1;i++){
                     Ink ink=i==g.choice?Gold:Dim;
@@ -75,7 +86,7 @@ void render(Canvas& c,const Game& g,float t){
                 c.h(136,168,70,Gold);c.oval(136,168,4,4,Gold);
             }
             c.text(318,307,g.pad?g.tr(L"方向键选择    B 确定    Start 返回",L"D-pad select    B accept    Start back"):
-                g.tr(L"方向键选择    E 确定    Esc 返回",L"Arrows select    E accept    Esc back"),Dim,12,Align::Center);
+                g.tr(L"方向键选择    回车确定    Esc 返回",L"Arrows select    Enter accept    Esc back"),Dim,12,Align::Center);
         }
         for(int j=0;j<l.n;j++){
             int y=l.y+j*l.spacing;bool hot=j==g.choice;
@@ -90,7 +101,7 @@ void render(Canvas& c,const Game& g,float t){
         }
         if(title)c.text(49,303,g.pad?g.tr(L"方向键   /   B 确定",L"D-pad   /   B accept"):g.tr(L"方向键   /   回车确定",L"Arrows   /   Enter"),Dim,12);
     }
-    if(g.tipFrames>0){
+    if(g.tipFrames>0||g.waiting){
         int size=13;while(size>10&&measure(g.toast.c_str(),size)>598)size--;
         int w=measure(g.toast.c_str(),size)+30;int y=p==Page::Play?290:332;
         c.rect(320-w/2,y,w,23,Black);c.text(320,y+4,g.toast.c_str(),Gold,size,Align::Center);
