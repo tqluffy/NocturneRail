@@ -125,6 +125,12 @@ Str Game::prompt() const {
                : r.cleared || !r.station ? tr(L"选择东行线路", L"Set route")
                                          : tr(L"下车搜寻", L"Disembark");
         break;
+    case Spot::NightEntrance:
+        return tr(L"进入夜班候诊室", L"Enter night ward");
+    case Spot::NurseBell:
+        return tr(L"按铃接应", L"Ring for shelter");
+    case Spot::ClaimChart:
+        return tr(L"取回双份病历", L"Take paired chart");
     case Spot::MirrorDoor:
         return tr(L"进入倒悬车厢", L"Enter inverted car");
     case Spot::Seal:
@@ -200,6 +206,8 @@ Str Game::objective() const {
         return eastGoal();
     if (northern())
         return northGoal();
+    if (waitingRoom() && r.p.x < 330 && !r.relay)
+        return tr(L"地面蓝十字可进候诊室   ·   主线向右", L"Blue cross: optional ward / Main line east");
     if (r.station == 3 && r.relay && !r.seedBank)
         return label(Map) + tr(L" 返车 · 高台苗圃，下层泵房", L" board / Nursery above, pumps below");
     if (r.station == 4 && r.relay && !r.insulated)
@@ -389,6 +397,9 @@ Str Game::body() const {
                   L"Eastbound line restored. Daylight at the terminus. Bring as many as you can. Never stop at "
                   L"a nameless station.");
     case Page::Route:
+        if (r.step == 1 && r.crew && carIndex(Ward) >= 0)
+            return tr(L"留观需要持续供电。可在动力车用 1 零件补 45 电。",
+                      L"Isolation needs power. At the engine, trade 1 part for 45 charge.");
         if (firstRun())
             return tr(L"去雨庭接医生，或去钢厂找钳工。选好后自动发车。",
                       L"Pick a medic or a fitter. The train starts automatically.");
@@ -419,6 +430,10 @@ Str Game::body() const {
         if (r.towChoice && r.step == 1)
             return tr(L"下车向右找物资和乘客，再登上右侧高台扳动道岔。",
                       L"Go right for supplies and a survivor. Throw the switch on the high platform.");
+        if (waitingRoom() && r.observing)
+            return tr(
+                L"隔离车里两人报出相同的名字。站台蓝十字后有旧病历。可先调查，也可继续向右开通线路。",
+                L"Both gave the same name. Look behind the blue cross for their chart, or continue east.");
         if (r.station == Ridge)
             return rescueBody();
         if (r.station == Hub)

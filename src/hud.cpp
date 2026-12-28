@@ -91,6 +91,13 @@ static void driving(Canvas &c, const Game &g, float t) {
              Ice, 12);
     }
     Str alert;
+    if ((r.patient || r.observing) && (!g.online(Ward) || r.power < 16)) {
+        haze(c, 516, 69, 95, 38, 24, 152);
+        type(c, 516, 62,
+             g.online(Ward) ? g.tr(L"隔离车电量低", L"Isolation low power")
+                            : g.tr(L"隔离车已停机", L"Isolation offline"),
+             Blood, 12, Align::Center);
+    }
     if (!r.throttle && !r.autoDrive && r.speed < 1)
         alert = g.label(Up) + g.tr(L" 加挡恢复运行", L" throttle to resume");
     else if (r.fuel <= 0)

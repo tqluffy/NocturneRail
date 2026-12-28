@@ -18,7 +18,7 @@ void Game::finishCare() {
     r.careReport = -id;
     if (r.careMetres >= 6000 && online(Ward)) {
         auto &p = r.staff[id];
-        int gain = 30 + (online(Clinic) && adjacent(Clinic, Ward) ? 15 : 0);
+        int gain = 30 + (r.wardCard == 3 ? 15 : 0) + (online(Clinic) && adjacent(Clinic, Ward) ? 15 : 0);
         if (pal) {
             auto &q = r.staff[pal];
             gain += r.bonds[id][pal] >= 2 ? 25 : 15;
@@ -40,7 +40,8 @@ Str Game::wardTitle() const {
         return tr(L"安排休养", L"Admit passenger");
     if (page == Page::Companion)
         return tr(L"选择陪护", L"Choose companion");
-    return tr(L"隔离车   /   夜班记录", L"Isolation   /   Night chart");
+    return r.wardCard == 3 ? tr(L"隔离车   /   强化监护 +15", L"Isolation   /   Monitor +15")
+                           : tr(L"隔离车   /   夜班记录", L"Isolation   /   Night chart");
 }
 Str Game::wardBody() const {
     if (page == Page::Admit)
@@ -49,22 +50,27 @@ Str Game::wardBody() const {
     if (page == Page::Companion)
         return tr(L"陪护暂停岗位，额外疲劳 +12。双方关系 +2，伤员多恢复 15 生命，好友多恢复 25。",
                   L"Off duty, +12 fatigue. Both gain 2 bond. Heal 15 more, or 25 for friends.");
+    Str supply = Str(online(Ward) ? tr(L"供电 ", L"Power ") : tr(L"停机 ", L"Offline ")) +
+                 to_wstring(ir(r.power)) + tr(L"%   入住 +0.65 电/秒   ", L"%   Occupied +0.65/s   ");
+    if (r.wardCard == 1)
+        return supply + tr(L"病历可为留观重影归还记忆，或升级监护仪，今后每次护理多恢复 15 生命。只能用一次。",
+                           L"One chart. Return a separated echo's memory or upgrade care by 15 HP.");
     if (r.observing)
-        return person(r.observing) +
+        return supply + person(r.observing) +
                tr(L" 和重影分室留观。断电后重影会领餐，黑暗中会破坏车体。",
                   L" and echo separated. Power loss restores the extra meal and risk of damage in darkness.");
     if (r.patient)
-        return person(r.patient) + tr(L" 休养    陪护 ", L" resting    Companion ") +
+        return supply + person(r.patient) + tr(L" 休养    陪护 ", L" resting    Companion ") +
                (r.companion ? person(r.companion) : Str(tr(L"无", L"None"))) +
                tr(L"   有效里程 ", L"   Powered ") + to_wstring(std::min(6, int(r.careMetres / 1000))) +
                L"/6 km" + (online(Ward) ? L"" : tr(L"   已停电", L"   Offline"));
     if (r.careReport)
-        return person(abs(r.careReport)) +
+        return supply + person(abs(r.careReport)) +
                (r.careReport > 0
                     ? tr(L" 已完成休养。", L" finished treatment.")
                     : tr(L" 护理中断，检查供电和里程。", L" missed treatment. Check distance and power."));
-    return tr(L"休养和陪护各一席。留观重号乘客时占用两席。入住后额外耗电 0.65/s。",
-              L"One patient and one companion, or a duplicate pair. Occupied draw +0.65 charge/s.");
+    return supply + tr(L"休养和陪护各一席。留观重号乘客占用两席。",
+                       L"Room for a patient and a companion or a duplicate pair.");
 }
 std::vector<Str> Game::wardRows() const {
     std::vector<Str> a;
@@ -79,6 +85,11 @@ std::vector<Str> Game::wardRows() const {
             a.push_back(tr(L"安排乘客休养", L"Admit passenger"));
             if (r.caseState == 1)
                 a.push_back(tr(L"复查重号票", L"Review duplicate"));
+        }
+        if (r.wardCard == 1) {
+            if (r.observing)
+                a.push_back(tr(L"归还记忆   /   保住真乘客", L"Return memory   /   Keep the real passenger"));
+            a.push_back(tr(L"升级监护仪   /   消耗病历", L"Upgrade monitor   /   Use chart"));
         }
     } else {
         for (int i = 1; i <= CrewLimit; i++)
@@ -106,6 +117,36 @@ void Game::wardAction() {
         return;
     }
     if (page == Page::WardDesk) {
+        if (r.wardCard == 1 && choice >= int(wardRows().size()) - 2 - int(r.observing != 0)) {
+            if (!online(Ward)) {
+                notify(tr(L"先恢复隔离车供电", L"Restore isolation power."));
+                return;
+            }
+            if (choice == int(wardRows().size()) - 2) {
+                r.wardCard = 3;
+                open(Page::WardDesk);
+                notify(tr(L"监护仪已升级，护理 +15", L"Monitor upgraded. +15 care."));
+            } else {
+                int id = r.observing;
+                r.returnedVoice = id;
+                r.wardCard = 2;
+                r.observing = 0;
+                r.caseState = 2;
+                r.staff[id].trust = 100;
+                r.staff[id].fatigue = 0;
+                r.trust += 3;
+                medal(1);
+                open(Page::WardDesk);
+                notify(id == 1 ? tr(L"「林葵，今晚换我值班。你睡吧。」玻璃那边只剩一件白衣。",
+                                    L"‘Lin, sleep. I will take tonight.’ A white coat falls.")
+                               : tr(L"「孟秋，螺栓拧紧了。这次我先松手。」回声停了。",
+                                    L"‘Meng, the bolt is tight. This time I let go first.’ Silence."),
+                       560);
+            }
+            saveRequest = true;
+            sound(Cue::Chime);
+            return;
+        }
         if ((r.observing && !choice) || (!r.observing && !r.patient && choice)) {
             open(Page::Inquiry, 3);
             return;

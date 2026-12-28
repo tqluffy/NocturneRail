@@ -158,6 +158,9 @@ enum class Spot {
     MistValve,
     Seeds,
     Family,
+    NightEntrance,
+    NurseBell,
+    ClaimChart,
     MirrorDoor,
     Seal,
     Deck,
@@ -290,6 +293,7 @@ struct Passenger {
 constexpr int TeamCount = 6;
 enum Skill { Engineer, Medic, Fighter, Survey };
 struct Run {
+    int bells = 0;
     int patient = 0, companion = 0, observing = 0, careReport = 0, wardCard = 0, returnedVoice = 0;
     float careMetres = 0;
     int seals = 0, archivePart = 0, voicePlayed = 0;
@@ -372,7 +376,20 @@ struct Lake {
     float car = 920;
     bool storm() const { return clock >= 560; }
 };
+struct Rounds {
+    static constexpr int posts[] = {68, 336, 604, 872};
+    float walker = 68;
+    int clock = 0;
+    bool scanning() const { return clock >= 312; }
+    bool amber() const { return clock >= 228 && clock < 312; }
+};
 struct Game {
+    Rounds rounds;
+    bool waitingRoom() const { return (r.station == 3 || r.station == 4) && !r.wardCard; }
+    Spot roundsSpot() const;
+    void roundsUse();
+    void roundsStep(Input in);
+    Str roundsGoal() const;
     bool wardPage() const { return page == Page::WardDesk || page == Page::Admit || page == Page::Companion; }
     bool inWard(int i) const { return i > 0 && (r.patient == i || r.companion == i || r.observing == i); }
     bool sealed() const { return r.observing && online(Ward); }

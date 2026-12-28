@@ -108,6 +108,8 @@ Spot Game::nearby() const {
             if (near(930))
                 return Spot::Core;
         } else {
+            if (waitingRoom() && near(301))
+                return Spot::NightEntrance;
             if (r.relay && r.step == 1 && !r.archivePart && near(824, height(824)))
                 return Spot::MirrorDoor;
             if (r.relay && r.station == 3 && near(824, height(824)))
@@ -249,6 +251,9 @@ void Game::interact() {
     case Spot::LostDoor:
         northUse();
         break;
+    case Spot::NightEntrance:
+        enterBranch(7);
+        return;
     case Spot::MirrorDoor:
         enterBranch(6);
         return;

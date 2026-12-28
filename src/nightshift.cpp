@@ -93,6 +93,11 @@ Str Game::outcome(int i) const {
     if (i == 3 && r.reunion == 1)
         return tr(L"方禾每过一站就寄回一包种子。后来她收到一张车票，背面画满了发芽的日期。",
                   L"Fang mailed seeds from every stop. A ticket came back with a list of sprouting dates.");
+    if (r.returnedVoice == i)
+        return i == 1 ? tr(L"林葵把两张病历收在一起。她第一次在夜班结束前睡着了。",
+                           L"Lin kept the two charts together. For once, she slept before the shift ended.")
+                      : tr(L"孟秋在车间留了第二把扳手。没有人碰它，螺栓也没有再松过。",
+                           L"Meng kept a second wrench in the shop. Nobody touched it. The bolts held.");
     if (auto story = teamEnding(i); !story.empty())
         return story;
     if (r.staff[i].helped)

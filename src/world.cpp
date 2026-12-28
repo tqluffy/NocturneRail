@@ -384,6 +384,16 @@ static void yard(Canvas &c, int cam, const Game &g, float t) {
             for (int j = 0; j < 13; j++)
                 c.v(x + d.range(0, a.w), a.y + 12, d.range(2, 17), 0x82b9cb);
     }
+    if (g.waitingRoom()) {
+        int v = 301 - cam;
+        c.rect(v - 21, 204, 42, 70, Black);
+        c.grad(v - 17, 208, 34, 64, 0x16333b, 0x486468);
+        c.v(v, 206, 68, Black);
+        c.rect(v - 9, 219, 18, 5, Ice);
+        c.rect(v - 3, 213, 6, 17, Ice);
+        c.glow(v, 221, 43, Ice, 120);
+        c.light(v, 261, Teal);
+    }
     if (r.station == 3) {
         for (int i = 0; i < 68; i++) {
             int x = 438 + int(mix(i) % 123) - cam, y = 270 - int(fmodf(t * 31 + mix(i) % 88, 81));
@@ -505,7 +515,9 @@ void world(Canvas &c, const Game &g, float t) {
     int zone = r.driving ? r.dest : r.station;
     if (!g.branch || inspection)
         landscape(c, t, scroll, zone, false);
-    if (g.branch == 5 && !inspection)
+    if (g.branch == 7 && !inspection)
+        roundsScene(c, g, cam, t);
+    else if (g.branch == 5 && !inspection)
         seedScene(c, g, cam, t);
     else if (g.branch == 4 && !inspection)
         icefield(c, g, cam, t);
@@ -650,8 +662,8 @@ void world(Canvas &c, const Game &g, float t) {
             int a = i / 4;
             c.wash(x + p.face * (i + 12), y - 20 - a, 1, 2 * a + 1, 0xffd188, (130 - i) / 3);
         }
-    if (g.branch != 5 && g.page != Page::Family && r.outside && g.helper(Scout) && g.page != Page::Recruit &&
-        g.sand.car < 0) {
+    if (g.branch != 7 && g.branch != 5 && g.page != Page::Family && r.outside && g.helper(Scout) &&
+        g.page != Page::Recruit && g.sand.car < 0) {
         int id = g.helper(Scout);
         int u = std::max(36, ir(p.x) - 41);
         if (g.branch == 3 && u > 385 && u < 625)

@@ -84,6 +84,9 @@ bool valid(const fs::path &f, Run &r) {
         (r.observing && (r.patient || r.caseState != 1 || r.observing > 2)) || r.careReport < -CrewLimit ||
         r.careReport > CrewLimit || !(r.careMetres >= 0 && r.careMetres < 100000))
         return false;
+    if (r.bells < 0 || r.bells > 3 || r.wardCard < 0 || r.wardCard > 3 || (r.wardCard && r.bells != 3) ||
+        r.returnedVoice < 0 || r.returnedVoice > 2)
+        return false;
     if (r.seals < 0 || r.seals > 3 || r.archivePart < 0 || r.archivePart > 2 || (r.archivePart && r.seals != 3))
         return false;
     if (r.roof < 0 || r.roof > 5 || r.releaseTicks < 0 || r.releaseTicks > 150 || r.answer < 0 ||

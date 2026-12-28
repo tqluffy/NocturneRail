@@ -1,6 +1,8 @@
 #include "game.hpp"
 namespace rail {
 Str Game::branchName(int area) const {
+    if (area == 7)
+        return tr(L"夜班候诊室", L"Night ward");
     if (area == 6)
         return tr(L"倒悬车厢", L"Inverted car");
     if (area == 5)
@@ -14,6 +16,8 @@ Str Game::branchName(int area) const {
     return tr(L"无名站", L"Nameless");
 }
 Str Game::branchGoal() const {
+    if (branch == 7)
+        return roundsGoal();
     if (branch == 6)
         return mirrorGoal();
     if (branch == 5)
@@ -54,30 +58,48 @@ Str Game::branchGoal() const {
 void Game::enterBranch(int id) {
     inverted = false;
     nursery = {};
+    rounds = {};
     lake = {};
     combat = {};
     branch = id;
     climb = swim = phase = 0;
     air = 1200;
     r.p = Body{68, Ground};
+    if (id == 7) {
+        rounds.walker = float(Rounds::posts[r.bells]);
+        r.p.x = rounds.walker + 28;
+    }
     r.inv = 65;
     r.dodge = r.attack = r.gun = 0;
     sound(Cue::Whisper);
     open(Page::Play);
+    if (id == 7) {
+        notify(label(Lamp) +
+                   tr(L" 开灯引路，红光时熄灯躲避。", L" guide with light, go dark during red scans."),
+               340);
+        return;
+    }
     notify(label(Map) + tr(L" 可随时返回站台 · 返车后保存", L" to retreat at any time. Board to save."), 336);
 }
 void Game::leaveBranch() {
     inverted = false;
+    bool ward = branch == 7;
     bool upper = branch >= 4;
     branch = swim = climb = phase = 0;
-    r.p = upper ? Body{824, float(height(824))} : Body{949, Ground};
+    r.p = ward ? Body{301, Ground} : upper ? Body{824, float(height(824))} : Body{949, Ground};
     r.inv = 115;
     r.dodge = r.gun = r.attack = 0;
     sound(Cue::StepOn);
     open(Page::Play);
+    if (ward && !r.relay) {
+        notify(tr(L"继续向右寻找道岔", L"Continue east to the switch."));
+        return;
+    }
     notify(label(Map) + tr(L" 登车，或再次进入支线", L" board or enter the siding again."));
 }
 Spot Game::branchSpot() const {
+    if (branch == 7)
+        return roundsSpot();
     if (branch == 6)
         return mirrorSpot();
     if (branch == 5)
@@ -108,6 +130,10 @@ Spot Game::branchSpot() const {
     return Spot::None;
 }
 void Game::branchUse() {
+    if (branch == 7) {
+        roundsUse();
+        return;
+    }
     if (branch == 6) {
         mirrorUse();
         return;
@@ -172,6 +198,11 @@ void Game::branchUse() {
     open(Page::Salvage);
 }
 Str Game::discovery() const {
+    if (branch == 7)
+        return tr(L"病历夹里压着两行相同的名字。第二行的笔迹突然歪斜：「我记得疼，却没有伤口。」药箱 "
+                  L"+1。带回隔离车可分离重影，或加强今后的护理。",
+                  L"Two identical signatures. The second trails off. ‘I remember the pain but I have no "
+                  L"wound.’ +1 kit. Take this chart to isolation to separate an echo or improve care.");
     if (branch == 5)
         return tr(L"玻璃罐里的灯果种子还活着，水 "
                   L"+2。标签上写着：「姐姐，把果子种出来。沉城水下刻着我们的班次，我在中央枢纽东台等你。」",
@@ -198,6 +229,10 @@ Str Game::discovery() const {
     return tr(notes[storyBeat]);
 }
 void Game::sideStep(Input in) {
+    if (branch == 7) {
+        roundsStep(in);
+        return;
+    }
     if (branch == 6) {
         mirrorStep(in);
         return;

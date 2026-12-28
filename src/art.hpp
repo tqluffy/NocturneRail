@@ -7,6 +7,7 @@ struct Layout {
 };
 Layout layout(const Game &g);
 void render(Canvas &c, const Game &g, float t);
+void roundsScene(Canvas &, const Game &, int, float);
 void wardCar(Canvas &, const Game &, int, float);
 void gardenCar(Canvas &, const Game &, int, float);
 void seedScene(Canvas &, const Game &, int, float);

@@ -79,12 +79,133 @@ static void care() {
         step(Map);
     check(r.careReport == 3 && r.staff[3].health == 71 && r.bonds[1][3] >= 2 && g.working(3),
           "rest and companionship");
+    g.r.patient = 3;
+    g.r.staff[3].health = 10;
+    g.r.wardCard = 3;
+    g.r.careMetres = 6000;
+    g.finishCare();
+    check(g.r.staff[3].health == 55, "upgraded monitor");
     puts("ward duty, power and stop treatment passed");
+}
+static void drawScene() {
+    auto c = std::make_unique<Canvas>();
+    render(*c, g, 2.4f);
+}
+static void toStop() {
+    for (int i = 0; i < 10000 && g.page == Page::Play; i++)
+        step(Map);
+}
+static void escort(int route) {
+    g = Game{};
+    auto &r = g.r;
+    tap();
+    tap(Map);
+    tap(Map);
+    choose(route);
+    toStop();
+    check(g.page == Page::Arrival, "first arrival");
+    tap();
+    moveTo(g.cacheX());
+    tap();
+    moveTo(623);
+    tap();
+    choose(0);
+    moveTo(824);
+    jumpTo(824);
+    tap();
+    tap(Map);
+    tap(Log);
+    choose(3);
+    choose(r.count);
+    choose(Ward - Clinic);
+    tap(Back);
+    moveTo(g.carX(Engine) + 178, false);
+    tap();
+    choose(2);
+    tap(Back);
+    tap(Map);
+    choose(route);
+    toStop();
+    check(g.page == Page::Inquiry, "duplicate");
+    choose(5);
+    check(g.sealed() && !g.working(route + 1), "separate twins");
+    auto outage = g;
+    outage.r.offline |= 1 << Ward;
+    int food = r.food;
+    outage.settle();
+    check(outage.r.food == food - 3, "unpowered echo takes food");
+    toStop();
+    check(g.page == Page::Arrival && r.food == food - 2 && r.station == route + 3, "sealed meal");
+    drawScene();
+    tap();
+    moveTo(g.cacheX());
+    tap();
+    moveTo(301);
+    check(g.nearby() == Spot::NightEntrance, "ward entrance");
+    tap();
+    check(g.branch == 7, "enter ward");
+    moveTo(274, false);
+    jumpTo(336);
+    hold(0, 72);
+    tap();
+    check(r.bells == 1, "first bell");
+    tap(Map);
+    tap();
+    check(g.branch == 7 && g.rounds.walker >= 336, "keep rung bell");
+    moveTo(604, false);
+    hold(0, 40);
+    check(g.rounds.walker == 336, "failed inspection returns to bell");
+    drawScene();
+    for (int j = 2; j <= 3; j++) {
+        if (j == 3) {
+            moveTo(803, false);
+            jumpTo(872);
+        }
+        for (int i = 0; i < 1800 && g.rounds.walker < Rounds::posts[j] - 38; i++) {
+            bool light = !g.rounds.amber() && !g.rounds.scanning();
+            if (bool(r.lamp) != light)
+                tap(Lamp);
+            else
+                step();
+        }
+        check(g.nearby() == Spot::NurseBell, "desk");
+        tap();
+        check(r.bells == j, "ring bell");
+    }
+    moveTo(959, false);
+    hold(0, 50);
+    tap();
+    check(r.wardCard == 1 && g.page == Page::Salvage, "take chart");
+    tap();
+    tap(Map);
+    moveTo(68);
+    tap();
+    check(!r.outside, "return to train");
+    Store s;
+    s.dir = "ward-store";
+    check(s.save(g) && s.load(g) && g.sealed() && r.wardCard == 1, "paired checkpoint");
+    tap(Log);
+    choose(3);
+    choose(0);
+    choose(6);
+    drawScene();
+    choose(route ? 3 : 2);
+    if (!route)
+        check(!r.observing && r.returnedVoice == 1 && r.caseState == 2 && g.working(1), "memory");
+    else {
+        check(r.wardCard == 3 && r.observing == 2, "upgrade");
+        choose(0);
+        choose(r.echo - 1);
+        check(!r.observing && r.caseState == 2, "review after upgrade");
+    }
+    printf("patient route %d and paired chart passed\n", route);
 }
 int main() {
     try {
         cruise();
         care();
+        escort(0);
+        escort(1);
         puts("clear track cruise passed");
         return 0;
     } catch (...) {

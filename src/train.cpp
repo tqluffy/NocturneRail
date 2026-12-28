@@ -433,7 +433,16 @@ void Game::board() {
     open(Page::Play);
     saveRequest = true;
     sound(Cue::Bell);
-    notify(label(Map) + tr(L" 选线   |   日志内可派工与编组", L" routes  /  Log for duties and cars."));
+    if (r.wardCard == 1)
+        notify(label(Log) + tr(L" 列车编组 → 隔离车 → 隔离与陪护，可使用病历",
+                               L" Formation / Isolation car / Care to use the chart."),
+               370);
+    else if (r.step == 1 && r.crew && carIndex(Ward) < 0)
+        notify(label(Log) + tr(L" 编组可花 4 零件加挂隔离车，应对下一程的重号票",
+                               L" Formation: add isolation for 4 parts before the duplicate check."),
+               420);
+    else
+        notify(label(Map) + tr(L" 选线   |   日志内可派工与编组", L" routes  /  Log for duties and cars."));
 }
 void Game::complete() {
     r.relay = 1;
