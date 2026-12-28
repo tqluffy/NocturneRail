@@ -77,6 +77,9 @@ bool valid(const fs::path &f, Run &r) {
             return false;
         mask |= 1 << id;
     }
+    if (r.mist < 0 || r.mist > 1 || (r.seedBank && !r.mist) || r.reunion < 0 || r.reunion > 2 ||
+        (r.reunion && (!r.pump || !r.lanternFruit)))
+        return false;
     if (r.crop < 0 || r.crop > 3 || r.seedBank < 0 || r.seedBank > 1 || !(r.growth >= 0 && r.growth <= 30000) ||
         (r.crop && !(mask & (1 << Greenhouse))) || (r.crop == 3 && !r.seedBank))
         return false;

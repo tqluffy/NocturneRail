@@ -63,6 +63,10 @@ void Game::removePerson(int id, bool deceased) {
     r.trust--;
 }
 Str Game::outcome(int i) const {
+    if (i == 3 && r.reunion == 2)
+        return tr(L"姐妹把枢纽废弃的候车室改成苗圃。第一批收成都送上了夜班车。",
+                  L"The sisters planted the old waiting room at Central. Their first harvest went to the night "
+                  L"train.");
     if (r.abandoned & (1 << i))
         return tr(L"最后一次听到这个名字，是在隧道深处的断车里。此后的客票上，那一格一直空着。",
                   L"That name was last heard in a carriage stranded in the tunnel. The seat has been empty "
@@ -85,6 +89,9 @@ Str Game::outcome(int i) const {
     if (r.ending == 3)
         return tr(L"进城后再也没能在冬夜的车窗上呵出雾气。",
                   L"After entering the city, no winter window ever fogged under their breath.");
+    if (i == 3 && r.reunion == 1)
+        return tr(L"方禾每过一站就寄回一包种子。后来她收到一张车票，背面画满了发芽的日期。",
+                  L"Fang mailed seeds from every stop. A ticket came back with a list of sprouting dates.");
     if (auto story = teamEnding(i); !story.empty())
         return story;
     if (r.staff[i].helped)

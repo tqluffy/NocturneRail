@@ -429,6 +429,12 @@ void Game::complete() {
     r.food += 1;
     r.scrap += 1;
     sound(Cue::Bell);
+    if (r.station == 3) {
+        notify(label(Use) + tr(L" 再按进入苗圃，可派乘客随行 · 下层泵房",
+                               L" again for nursery. Assign an escort. Pumps below."),
+               400);
+        return;
+    }
     if (r.station == 4) {
         notify(label(Use) + tr(L" 在此进入冰原救援 · 下层通往泵房", L" here for ice rescue / Pumps below."),
                400);

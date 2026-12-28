@@ -65,6 +65,9 @@ void Game::action(int delta) {
         else
             open(Page::Play);
         break;
+    case Page::Family:
+        familyAction();
+        break;
     case Page::Salvage:
         open(Page::Play);
         break;

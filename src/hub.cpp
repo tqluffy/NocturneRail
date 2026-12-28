@@ -78,6 +78,8 @@ Spot Game::hubSpot() const {
             return Spot::LinkLine;
         if (near(1015, 180))
             return Spot::Registry;
+        if (sisterWaiting() && near(1140, 134))
+            return Spot::Family;
         if (near(1217, 134) && !r.relay)
             return Spot::HubExit;
     }
@@ -103,6 +105,8 @@ Str Game::hubGoal() const {
         return r.p.y < 194 ? tr(L"接通上层联锁盘", L"Power the switchboard upstairs")
                            : tr(L"乘黄色升降机上楼 · 地面可取整备包",
                                 L"Take the yellow lift. Supplies on the ground floor");
+    if (sisterWaiting())
+        return tr(L"东侧最高站台，有人在等方禾", L"Someone awaits Fang on the highest east platform");
     if (!r.relay)
         return tr(L"穿过闸门，登上右侧高台取通行令",
                   L"Cross the gate and climb the eastern steps for clearance");

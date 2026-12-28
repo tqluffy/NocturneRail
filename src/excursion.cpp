@@ -1,6 +1,8 @@
 #include "game.hpp"
 namespace rail {
 Str Game::branchName(int area) const {
+    if (area == 5)
+        return tr(L"绯林旧苗圃", L"Old Nursery");
     if (area == 4)
         return tr(L"白潮冰原", L"Whitewater Icefield");
     if (area == 1)
@@ -10,6 +12,8 @@ Str Game::branchName(int area) const {
     return tr(L"无名站", L"Nameless");
 }
 Str Game::branchGoal() const {
+    if (branch == 5)
+        return seedGoal();
     if (branch == 4)
         return lakeGoal();
     auto &p = r.p;
@@ -44,6 +48,7 @@ Str Game::branchGoal() const {
     return label(Map) + tr(L" 返回站台", L" return to platform");
 }
 void Game::enterBranch(int id) {
+    nursery = {};
     lake = {};
     combat = {};
     branch = id;
@@ -57,9 +62,9 @@ void Game::enterBranch(int id) {
     notify(label(Map) + tr(L" 可随时返回站台 · 返车后保存", L" to retreat at any time. Board to save."), 336);
 }
 void Game::leaveBranch() {
-    bool ice = branch == 4;
+    bool upper = branch == 5 || branch == 4;
     branch = swim = climb = phase = 0;
-    r.p = ice ? Body{824, float(height(824))} : Body{949, Ground};
+    r.p = upper ? Body{824, float(height(824))} : Body{949, Ground};
     r.inv = 115;
     r.dodge = r.gun = r.attack = 0;
     sound(Cue::StepOn);
@@ -67,6 +72,8 @@ void Game::leaveBranch() {
     notify(label(Map) + tr(L" 登车，或再次进入支线", L" board or enter the siding again."));
 }
 Spot Game::branchSpot() const {
+    if (branch == 5)
+        return seedSpot();
     if (branch == 4)
         return lakeSpot();
     auto near = [&](int x, int y) { return abs(r.p.x - x) < 32 && abs(r.p.y - y) < 32; };
@@ -93,6 +100,10 @@ Spot Game::branchSpot() const {
     return Spot::None;
 }
 void Game::branchUse() {
+    if (branch == 5) {
+        seedUse();
+        return;
+    }
     if (branch == 4) {
         lakeUse();
         return;
@@ -149,6 +160,11 @@ void Game::branchUse() {
     open(Page::Salvage);
 }
 Str Game::discovery() const {
+    if (branch == 5)
+        return tr(L"玻璃罐里的灯果种子还活着，水 "
+                  L"+2。标签上写着：「姐姐，把果子种出来。沉城水下刻着我们的班次，我在中央枢纽东台等你。」",
+                  L"Living lantern seeds. +2 water. 'Sis, grow the fruit. Our service number is under the "
+                  L"floodwater. Meet me on the high east platform at Central.'");
     const Text notes[] = {
         {L"灯工爬回了避险室。他把最后三份干粮递给你。『下面的人还在等交班，灯却已经亮了十年。』",
          L"The keeper reaches the refuge and hands over three rations. 'They still wait for relief down there. "
@@ -170,6 +186,10 @@ Str Game::discovery() const {
     return tr(notes[storyBeat]);
 }
 void Game::sideStep(Input in) {
+    if (branch == 5) {
+        seedStep(in);
+        return;
+    }
     if (branch == 4) {
         lakeStep(in);
         return;

@@ -28,6 +28,10 @@ std::vector<Str> Game::rows() const {
     auto on = [this](int v) { return Str(v ? tr(L"开", L"On") : tr(L"关", L"Off")); };
     std::vector<Str> rows;
     switch (page) {
+    case Page::Family:
+        return {tr(L"留下种子，方禾同行   /   谷物和灯果 +1", L"Leave seeds, Fang stays aboard / +1 food crop"),
+                tr(L"让方禾下车团聚   /   粮 +12，水 +4", L"Fang leaves to rebuild / +12 food, +4 water"),
+                back};
     case Page::Salvage:
         return {tr(L"继续探索", L"Continue exploring")};
     case Page::Sidings:

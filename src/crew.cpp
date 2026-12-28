@@ -335,6 +335,19 @@ Str Game::crewBody() const {
         if (r.missing && p.trust >= 55)
             return person(r.missing) + tr(L" 和我约定过：听到三下，只回答两下。",
                                           L" and I agreed on it. Answer three knocks with two.");
+        if (guest == 3 && r.seedBank && (p.helped || !r.pump)) {
+            if (r.reunion)
+                return tr(L"她认得我。她连我忘在苗圃的那把剪子都留着。",
+                          L"She knew me. Even kept the shears I left in the nursery.");
+            if (!r.pump)
+                return tr(L"我妹妹写的字。替我抽干沉城泵房，再把种子种在种植车里。",
+                          L"My sister wrote this. Drain Floodworks and grow these seeds in the greenhouse.");
+            return r.lanternFruit
+                       ? tr(L"班次印在果皮上。陪我去中央枢纽的东侧高台，好吗？",
+                            L"The service number is on the rind. Take me to the east platform at Central?")
+                       : tr(L"在种植车里收一茬灯果吧，我可以照料它们。",
+                            L"Harvest lantern fruit in the greenhouse. I can tend it.");
+        }
         Str s = tr(bio.memory);
         s += L"   " + Str(p.helped ? tr(L"心愿已了。", L"Favour fulfilled.") : tr(bio.request));
         if (r.caseState == 1 && p.trust >= 60)

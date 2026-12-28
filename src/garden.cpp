@@ -11,6 +11,15 @@ constexpr Plant plants[] = {
     {{L"麦穗", L"Wheat"}, 12, 1, {L"4 粮", L"4 food"}},
     {{L"药薄荷", L"Mint"}, 18, 2, {L"2 药", L"2 kits"}},
     {{L"灯果", L"Lantern fruit"}, 24, 2, {L"7 粮，全员疲劳 −15", L"7 food, fatigue -15"}}};
+Str yieldLabel(const Game &g, int crop) {
+    if (g.r.reunion == 1 && g.aboard(3)) {
+        if (crop == 1)
+            return g.tr(L"5 粮", L"5 food");
+        if (crop == 3)
+            return g.tr(L"8 粮，全员疲劳 −15", L"8 food, fatigue -15");
+    }
+    return g.tr(plants[crop].yield);
+}
 } // namespace
 int Game::grower() const {
     for (int i = 1; i <= CrewLimit; i++)
@@ -48,6 +57,8 @@ void Game::harvest(bool automatic) {
         return;
     int crop = r.crop;
     int amount = crop == 2 ? 2 : crop == 3 ? 7 : 4;
+    if (crop != 2 && r.reunion == 1 && aboard(3))
+        ++amount;
     if (crop == 2)
         r.kits += amount;
     else
@@ -61,7 +72,7 @@ void Game::harvest(bool automatic) {
     if (automatic)
         r.gathered = amount;
     else
-        notify(tr(plants[crop].yield));
+        notify(yieldLabel(*this, crop));
     r.crop = 0;
     r.growth = 0;
     if (r.repeatCrop && who && online(Greenhouse) && r.water >= waterCost(crop)) {
@@ -87,7 +98,7 @@ Str Game::gardenBody() const {
         info += tr(L"停电，生长暂停。", L"Offline. Growth paused.");
     else if (r.crop)
         info += Str(tr(plants[r.crop].name)) + L" " + to_wstring(growthPercent()) + L"%   " +
-                tr(plants[r.crop].yield);
+                yieldLabel(*this, r.crop);
     else
         info += tr(L"通电行驶时生长，额外耗电 0.85/s。净水车紧邻可少用 1 水，最低 1。",
                    L"Grow on powered runs at 0.85 charge/s extra. Adjacent still saves 1 water, minimum 1.");
@@ -112,7 +123,8 @@ std::vector<Str> Game::gardenRows() const {
                         tr(L"灯果   /   前往绯林旧苗圃取种", L"Lantern fruit   /   Find Bloodwood seeds"));
                 else
                     out.push_back(Str(tr(p.name)) + L"   " + to_wstring(waterCost(i)) +
-                                  tr(L" 水   ", L" water   ") + to_wstring(p.km) + L" km   " + tr(p.yield));
+                                  tr(L" 水   ", L" water   ") + to_wstring(p.km) + L" km   " +
+                                  yieldLabel(*this, i));
             }
         } else {
             out.push_back(tr(L"手动收获", L"Harvest by hand"));

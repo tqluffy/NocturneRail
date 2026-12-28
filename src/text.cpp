@@ -12,6 +12,16 @@ Str Game::relicName(int i) const {
 Str Game::prompt() const {
     const wchar_t *text = L"";
     switch (nearby()) {
+    case Spot::Family:
+        return tr(L"让方禾认一认", L"Call Fang over");
+    case Spot::SeedTrail:
+        return tr(L"进入绯林旧苗圃", L"Enter nursery");
+    case Spot::Treadle:
+        return helper(Scout) ? tr(L"让同伴压住踏板", L"Post escort here") : tr(L"给踏板上弦", L"Wind pedal");
+    case Spot::MistValve:
+        return tr(L"开启喷淋", L"Start sprinklers");
+    case Spot::Seeds:
+        return tr(L"取灯果种子", L"Take lantern seeds");
     case Spot::IceTrail:
         return tr(L"前往白潮冰原", L"Whitewater Icefield");
     case Spot::BeaconPole:
@@ -178,6 +188,8 @@ Str Game::objective() const {
         return eastGoal();
     if (northern())
         return northGoal();
+    if (r.station == 3 && r.relay && !r.seedBank)
+        return label(Map) + tr(L" 返车 · 高台苗圃，下层泵房", L" board / Nursery above, pumps below");
     if (r.station == 4 && r.relay && !r.insulated)
         return label(Map) + tr(L" 返车 · 上层冰原，下层泵房", L" board / Icefield above, pumps below");
     if (r.relay)
@@ -207,6 +219,8 @@ Str Game::title() const {
     if (page >= Page::Hold && page <= Page::Coupler)
         return transportTitle();
     switch (page) {
+    case Page::Family:
+        return tr(L"方禾   /   迟到的班次", L"Fang   /   The late service");
     case Page::Salvage:
         return branchName(branch);
     case Page::Sidings:
@@ -310,6 +324,11 @@ Str Game::body() const {
         return chapterBody();
     if (page >= Page::Hold && page <= Page::Coupler)
         return transportBody();
+    if (page == Page::Family)
+        return tr(L"女孩掰开灯果，露出两粒种子。「姐，我就知道你认得那行字。」她想在这里重建苗圃。方禾看向你，"
+                  L"手里握着那张还没到站的票。",
+                  L"The girl splits the fruit. Two seeds. 'Sis, I knew you would recognise my writing.' She "
+                  L"wants to rebuild the nursery here. Fang looks at you, her ticket still in hand.");
     if (page == Page::Salvage)
         return discovery();
     if (page == Page::Sidings)

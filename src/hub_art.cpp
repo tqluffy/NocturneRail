@@ -112,6 +112,17 @@ void hubScene(Canvas &c, const Game &g, int cam, float t) {
     }
     fixture(c, 850 - cam, Ground, 2, t);
     fixture(c, 1015 - cam, 180, 1, t);
+    if (g.sisterWaiting() || r.reunion) {
+        int sister = 1167 - cam;
+        if (g.page == Page::Family || r.reunion == 2)
+            actor(c, sister - 34, 134, 1, 0, 3, 0, t);
+        actor(c, sister, 134, -1, 0, 3, 0, t);
+        c.rect(sister - 5, 113, 11, 9, 0x994e53);
+        c.rect(sister - 6, 111, 13, 3, Gold);
+        c.rect(sister + 5, 112, 3, 13, 0xc77147);
+        c.glow(sister - 9, 116, 30, Gold, 149);
+        c.light(sister - 9, 116, Gold);
+    }
     signal(c, 1280 - cam, 134, !r.relay);
     if (!r.relay)
         fixture(c, 1217 - cam, 134, 2, t);

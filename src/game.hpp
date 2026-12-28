@@ -81,6 +81,7 @@ enum class Page {
     Team,
     TeamReport,
     Salvage,
+    Family,
     Sidings,
     Hold,
     Berths,
@@ -148,6 +149,11 @@ enum class Cue {
 enum class Spot {
     None,
     Parcel,
+    SeedTrail,
+    Treadle,
+    MistValve,
+    Seeds,
+    Family,
     IceTrail,
     BeaconPole,
     IceLift,
@@ -277,6 +283,7 @@ enum Skill { Engineer, Medic, Fighter, Survey };
 struct Run {
     int crop = 0, seedBank = 0, lanternFruit = 0, gathered = 0, repeatCrop = 0;
     float growth = 0;
+    int mist = 0, reunion = 0;
     int poles = 0, insulated = 0;
     int shared = 0, project = 0, projectReport = 0, completed = 0, improvised = 0;
     int rank[4]{}, boxes = 0, parcel = 0, deliveries = 0, brakeUsed = 0, revived = 0;
@@ -363,6 +370,20 @@ struct Game {
     Str gardenBody() const;
     std::vector<Str> gardenRows() const;
     void gardenAction();
+    struct Nursery {
+        int pressure = 0, pulse = 0;
+        float scout = 44, velocity = 0;
+        bool posted = false;
+    } nursery;
+    bool seedPressure() const;
+    bool sisterWaiting() const {
+        return !r.reunion && r.lanternFruit && r.pump && aboard(3) && r.intruder != 3;
+    }
+    Spot seedSpot() const;
+    Str seedGoal() const;
+    void seedUse();
+    void seedStep(Input in);
+    void familyAction();
     Lake lake;
     bool warm() const;
     int pole() const;

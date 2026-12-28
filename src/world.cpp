@@ -408,6 +408,10 @@ static void yard(Canvas &c, int cam, const Game &g, float t) {
             fixture(c, g.noteX() - cam, g.height(g.noteX()), 1, t);
         if (!r.relay)
             fixture(c, 824 - cam, g.height(824), 2, t);
+        if (r.station == 3 && r.relay) {
+            c.light(824 - cam, 183, Gold);
+            c.text(824 - cam, 154, g.tr(L"苗圃", L"Nursery"), Gold, 12, Align::Center);
+        }
         if (r.station == 4 && r.relay) {
             c.light(824 - cam, 195, Ice);
             c.text(824 - cam, 166, g.tr(L"冰原", L"Icefield"), Ice, 12, Align::Center);
@@ -470,7 +474,9 @@ void world(Canvas &c, const Game &g, float t) {
     int zone = r.driving ? r.dest : r.station;
     if (!g.branch || inspection)
         landscape(c, t, scroll, zone, false);
-    if (g.branch == 4 && !inspection)
+    if (g.branch == 5 && !inspection)
+        seedScene(c, g, cam, t);
+    else if (g.branch == 4 && !inspection)
         icefield(c, g, cam, t);
     else if (g.branch && !inspection)
         underground(c, g, cam, t);
@@ -592,6 +598,8 @@ void world(Canvas &c, const Game &g, float t) {
         return;
     }
     int x = ir(p.x) - cam, y = ir(p.y);
+    if (g.page == Page::Family)
+        x = 1085 - cam;
     if (g.page == Page::Recruit) {
         x = 461;
         y = Ground;
@@ -602,7 +610,8 @@ void world(Canvas &c, const Game &g, float t) {
             int a = i / 4;
             c.wash(x + p.face * (i + 12), y - 20 - a, 1, 2 * a + 1, 0xffd188, (130 - i) / 3);
         }
-    if (r.outside && g.helper(Scout) && g.page != Page::Recruit && g.sand.car < 0) {
+    if (g.branch != 5 && g.page != Page::Family && r.outside && g.helper(Scout) && g.page != Page::Recruit &&
+        g.sand.car < 0) {
         int id = g.helper(Scout);
         int u = std::max(36, ir(p.x) - 41);
         if (g.branch == 3 && u > 385 && u < 625)
