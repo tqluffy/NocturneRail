@@ -128,7 +128,7 @@ bool Store::load(Game &g) {
     g.shadeX = 0;
     g.claws = g.glare = 0;
     g.emergency = false;
-    g.open(s.station && !s.cleared ? Page::Arrival : Page::Play);
+    g.open(s.arrival ? Page::Arrival : Page::Play);
     g.tipFrames = 0;
     if (backup)
         g.notify(g.tr(L"已从备份恢复", L"Recovered from backup."));

@@ -462,6 +462,8 @@ void world(Canvas &c, const Game &g, float t) {
         landscape(c, t, scroll, zone, false);
     if (g.branch && !inspection)
         underground(c, g, cam, t);
+    else if (r.outside && r.station == Hub && !inspection)
+        hubScene(c, g, cam, t);
     else if (r.outside && g.southern() && !inspection)
         desertScene(c, g, cam, t);
     else if (r.outside && g.east() && !inspection)

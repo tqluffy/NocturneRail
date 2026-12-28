@@ -53,7 +53,7 @@ void Game::detach(int id, bool broken) {
     r.p.vx = 0;
     for (int i = 1; i <= CrewLimit; i++)
         if (aboard(i))
-            r.staff[i].x = float(carX(Coach) + 24 + i * 27);
+            r.staff[i].x = float(carX(Coach) + 24 + i * 17);
     selected = current;
 }
 void Game::linkDamage(int amount) {

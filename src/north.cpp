@@ -2,6 +2,12 @@
 #include "story.hpp"
 namespace rail {
 int Game::routes() const {
+    if (r.charter && (r.station == Hub || r.station == r.charter))
+        return 1;
+    if (r.mode != Endless && r.station == 5)
+        return 3;
+    if (r.station == Hub)
+        return 2;
     if (r.mode != Endless && (r.station == 3 || r.station == 4))
         return 3;
     return r.station == 8 || r.station == Salt || r.mode == Endless || r.step < 2 || r.station == 3 ||

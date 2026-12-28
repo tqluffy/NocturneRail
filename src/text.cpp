@@ -12,6 +12,18 @@ Str Game::relicName(int i) const {
 Str Game::prompt() const {
     const wchar_t *text = L"";
     switch (nearby()) {
+    case Spot::Lift:
+        return tr(L"乘升降机", L"Ride lift");
+    case Spot::Routing:
+        return tr(L"接通联锁盘", L"Route signals");
+    case Spot::Reserve:
+        return tr(L"领取整备包", L"Choose supplies");
+    case Spot::Registry:
+        return tr(L"查询失联名单", L"Search roll");
+    case Spot::LinkLine:
+        return tr(L"开通联络线", L"Charter a shuttle");
+    case Spot::HubExit:
+        return tr(L"签发通行令", L"Clear the train");
     case Spot::CraneDesk:
         return tr(L"操作吊机", L"Run crane");
     case Spot::Freight:
@@ -127,6 +139,8 @@ Str Game::objective() const {
                    ? label(Map) + tr(L" 下车搜寻   ·   日志可管理车厢", L" disembark  /  Manage cars via log")
                    : label(Map) + tr(L" 选线  ·  ", L" routes   ") + label(Left) + L"/" + label(Right) +
                          tr(L" 移动   ·   日志可管理车厢", L" move  /  Manage cars via log");
+    if (r.station == Hub)
+        return hubGoal();
     if (southern())
         return desertGoal();
     if (east())
@@ -145,6 +159,8 @@ Str Game::objective() const {
            tr(L" 跳跃   ·   登上右侧高台扳动道岔", L" jump   /   Throw the points on the right platform");
 }
 Str Game::title() const {
+    if (page >= Page::Points)
+        return hubTitle();
     if (page >= Page::Dispatch)
         return serviceTitle();
     if (page >= Page::Records)
@@ -237,6 +253,8 @@ Str Game::title() const {
     }
 }
 Str Game::body() const {
+    if (page >= Page::Points)
+        return hubBody();
     if (page >= Page::Dispatch)
         return serviceBody();
     if (page >= Page::Records)
@@ -278,12 +296,17 @@ Str Game::body() const {
                   L"Eastbound line restored. Daylight at the terminus. Bring as many as you can. Never stop at "
                   L"a nameless station.");
     case Page::Route:
+        if (r.charter)
+            return r.station == Hub ? tr(L"联络专车。可到枢纽联络台取消委托。",
+                                         L"Rescue shuttle. Cancel at the hub desk if needed.")
+                                    : tr(L"原线返回枢纽，带回委托对象领取报酬。",
+                                         L"Return to the hub with the missing passenger for pay.");
+        if (r.station == 5)
+            return tr(L"驻地有电缆故障。中央枢纽可回访错过的支站。",
+                      L"Expect a fault on the fort line. Central offers rescue shuttles.");
         if (r.station == Salt || r.station == 8 || r.station == 3 || r.station == 4)
             return tr(L"盐海热风会使引擎过热，建议开启自动喷淋。",
                       L"Hot desert winds. Arm auto flush for the salt line.");
-        if (r.station == 5)
-            return tr(L"去灰隼驻地要经过漏电区。检查编组，准备两份零件或派电工值班。",
-                      L"Power surges on the fort line. Keep two parts or assign an electrician.");
         if (r.station == 7 && r.contract > 0)
             return tr(L"托运目的地是回声隧道。改走零号台将违约，信任 -2。",
                       L"Deliver at Echo Tunnel. Diverting to Dispatch forfeits cargo and 2 trust.");
@@ -294,6 +317,8 @@ Str Game::body() const {
                tr(L" km    选线后自动发车。手动调速可改变油耗与磨损。",
                   L" km   Choose a line to depart. Manual speed affects fuel and wear.");
     case Page::Arrival:
+        if (r.station == Hub)
+            return hubBody();
         if (r.station == Salt)
             return tr(L"先开地面水泵，攀上西侧高台读值守簿。靠近蓝色挡板能挡风。",
                       L"Start the ground pump. Read the log on the upper deck. Blue panels break the wind.");

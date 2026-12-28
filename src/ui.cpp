@@ -6,8 +6,10 @@ Layout layout(const Game &g) {
     int n = int(g.rows().size());
     if (g.page == Page::Fleet && n >= 10)
         return {39, 109, 389, n > 12 ? 14 : 16, n};
-    if (g.page == Page::Manifest && n >= 9)
-        return {39, 129, 386, 16, n};
+    if((g.page==Page::Manifest||g.page==Page::Survivors||g.page==Page::Berths)&&n>=9)
+        return {39,138,386,std::min(17,176/n),n};
+    if (g.page == Page::Points)
+        return {39, 160, 320, 21, n};
     if (g.page == Page::Journal)
         return {39, 174, 386, 17, n};
     if (g.page == Page::Route && n == 4)
@@ -245,6 +247,8 @@ static void notes(Canvas &c, const Game &g, float t, Layout l) {
         haze(c, 481, 98, 68, 72, 39, 147);
         type(c, 481, 89, g.carName(g.post(g.guest)), warm, 14, Align::Center);
     }
+    if (p == Page::Points)
+        pointsDiagram(c, g, t);
     if (p == Page::Dispatch || p == Page::Reservoir)
         servicePanel(c, g, t);
     if (p == Page::Pause && g.r.driving)

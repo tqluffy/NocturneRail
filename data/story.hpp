@@ -135,7 +135,18 @@ constexpr Station stops[] = {
       L"Rigging note / Eight cars. The ninth hides in the radio echo. Board a car. Release the left, top and "
       L"right locks in order. Watch for red marks after the whistle."},
      {L"摩天轮 · 报幕人", L"Ferris wheel / Announcer"},
-     10}};
+     10},
+    {{L"中央枢纽", L"Central Exchange"},
+     {L"祁远", L"Qi Yuan"},
+     {L"总调度", L"Chief dispatcher"},
+     {L"灯亮了，我却一直没敢发车。四张报失单里，有两个站你还没去过。带我一起去找他们。",
+      L"The board is live. I still can't clear a train. Two missing reports came from stations you never saw. "
+      L"Take me along."},
+     {L"道岔日志｜无名站原来叫归潮。程音把整个站的名字从电网摘下，才让列车逃出那一秒。擦去名字的签字人是祁远。",
+      L"Switch log / The lost stop was called Tidefall. Yin removed it from the grid so the train could escape "
+      L"that second. Qi signed the order."},
+     {L"升降机 · 联络专车", L"Lift / rescue shuttles"},
+     8}};
 constexpr Text endings[] = {{L"黎明", L"First Light"},         {L"空车", L"Empty Car"},
                             {L"永动", L"Perpetual Motion"},    {L"归巢", L"Homecoming"},
                             {L"末班车", L"Last Train"},        {L"最后的司机", L"The Last Driver"},

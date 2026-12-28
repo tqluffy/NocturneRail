@@ -52,7 +52,13 @@ constexpr Bio profiles[] = {
      {L"取得九号舱票根并读检修单", L"Keep the stub and read the rigging note"},
      {L"谁都以为摩天轮最顶上离太阳最近。只有我知道，是最下面那一格每天最先看见天光。",
       L"Everyone thinks the top car is closest to the sun. Only I know the lowest cabin sees the light "
-      L"first."}}};
+      L"first."}},
+    {53,
+     {L"回枢纽时节省油耗，靠站回收零件", L"Saves fuel to Central. Salvages parts."},
+     {L"从联络线接回一名乘客", L"Bring one passenger back by shuttle"},
+     {L"十年前我从地图上刮掉了一个名字。那个站每晚仍报到两次，像在等我纠正。",
+      L"I scraped a name off the map. The station still checks in twice a night, waiting for me to correct "
+      L"it."}}};
 static_assert(std::size(profiles) == CrewLimit);
 } // namespace
 Str Game::dutyName(int d) const {
@@ -133,7 +139,7 @@ void Game::duties() {
             int id = post(i);
             if (r.fire >= 0 && !working(i, Watch) && id == r.fire)
                 id = r.fire == Coach ? Cab : Coach;
-            float goal = float(carX(id) + 30 + 21 * i);
+            float goal = float(carX(id) + 21 + 17 * i);
             if (i == 4 && working(4) && r.cut)
                 goal = float(faultX());
             float dx = goal - p.x;
@@ -168,6 +174,8 @@ void Game::settle() {
     }
     if (working(Rigger))
         r.hook[r.order[0]] = std::min(100, r.hook[r.order[0]] + 24);
+    if (working(Dispatcher))
+        r.scrap++;
     if (working(Sentry))
         r.flares += 2;
     if (working(3))
@@ -311,7 +319,7 @@ Str Game::crewBody() const {
             s += r.echo == 1 ? tr(L"  B 的手是热的。", L" B had warm hands.")
                              : tr(L"  A 的手是热的。", L" A had warm hands.");
         for (int i = 1; i <= CrewLimit; i++)
-            if (i != guest && aboard(i))
+            if(i!=guest&&aboard(i)&&std::abs(r.bonds[guest][i])>=2)
                 s += L"    " + person(i) + L" " +
                      (r.bonds[guest][i] >= 2    ? tr(L"信赖", L"close")
                       : r.bonds[guest][i] <= -2 ? tr(L"不和", L"strained")
@@ -365,15 +373,16 @@ void Game::cardAction() {
             open(Page::Profile);
             return;
         }
-        bool ok = guest == 1           ? r.survivor
-                  : guest == 2         ? (r.finds & 1)
-                  : guest == 3         ? r.pump
-                  : guest == 4         ? (r.tools & 4)
-                  : guest == Guide     ? r.rescued
-                  : guest == Rigger    ? (r.ticket && (r.notes & (1 << Fair)))
-                  : guest == Sentry    ? ((r.notes & (1 << Fort)) && aboard(Physicist))
-                  : guest == Physicist ? (r.broadcast == 1 && (r.notes & (1 << Institute)))
-                                       : (r.finds & 8);
+        bool ok = guest == 1            ? r.survivor
+                  : guest == 2          ? (r.finds & 1)
+                  : guest == 3          ? r.pump
+                  : guest == 4          ? (r.tools & 4)
+                  : guest == Guide      ? r.rescued
+                  : guest == Rigger     ? (r.ticket && (r.notes & (1 << Fair)))
+                  : guest == Dispatcher ? r.reunions > 0
+                  : guest == Sentry     ? ((r.notes & (1 << Fort)) && aboard(Physicist))
+                  : guest == Physicist  ? (r.broadcast == 1 && (r.notes & (1 << Institute)))
+                                        : (r.finds & 8);
         if (!ok) {
             notify(tr(L"尚未完成心愿", L"Favour still open."));
             return;

@@ -2,6 +2,8 @@
 namespace rail {
 std::array<Platform, 4> Game::platforms() const {
     switch (r.station) {
+    case Hub:
+        return {{{224, 150, 477}, {808, 228, 103}, {945, 180, 130}, {1110, 134, 206}}};
     case Salt:
         return {{{226, 224, 137}, {379, 172, 125}, {540, 172, 109}, {695, 218, 89}}};
     case Fair:
@@ -29,6 +31,8 @@ std::array<Platform, 4> Game::platforms() const {
     }
 }
 int Game::noteX() const {
+    if (r.station == Hub)
+        return 632;
     if (r.station == Salt)
         return 439;
     if (r.station == Fair)
@@ -77,6 +81,8 @@ Spot Game::nearby() const {
             return Spot::Return;
         if (!r.looted && near(cacheX()))
             return Spot::Cache;
+        if (r.station == Hub)
+            return hubSpot();
         if (southern())
             return desertSpot();
         if (east())
@@ -117,7 +123,7 @@ void Game::explore() {
         r.kite = (r.station == 3 || r.station == 4 || r.station == 5) ? (r.mode == Hard ? 6 : 4) : 0;
         for (auto &m : r.mobs)
             m = Enemy{};
-        if (!finalStop() && !northern() && !east() && !southern()) {
+        if (r.station != Hub && !finalStop() && !northern() && !east() && !southern()) {
             Dice d{mix(r.seed + r.step)};
             for (int i = 0; i < (r.mode == Hard || r.station == 5 ? 3 : 2); i++) {
                 auto &m = r.mobs[i];
@@ -126,6 +132,12 @@ void Game::explore() {
                 m.kind = (i + r.station + int(d.get() % 2)) % 3;
             }
         }
+    }
+    if (r.station == Hub) {
+        elevator = liftTo = Ground;
+        notify(tr(L"乘黄色升降机到上层调度室 · 站内可委托接人",
+                  L"Ride the yellow lift to Dispatch. Take a recovery job here."));
+        return;
     }
     if (southern()) {
         notify(r.station == Salt ? tr(L"挡风板后可避风 · 水泵与高台藏着频号",
@@ -164,6 +176,14 @@ void Game::interact() {
         return;
     }
     switch (nearby()) {
+    case Spot::Lift:
+    case Spot::Routing:
+    case Spot::Reserve:
+    case Spot::Registry:
+    case Spot::LinkLine:
+    case Spot::HubExit:
+        hubUse();
+        break;
     case Spot::Fill:
     case Spot::Aerial:
     case Spot::SouthExit:

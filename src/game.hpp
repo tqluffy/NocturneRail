@@ -99,7 +99,11 @@ enum class Page {
     Dispatch,
     Reservoir,
     Message,
-    Caravan
+    Caravan,
+    Points,
+    Excursions,
+    HubStock,
+    Ledger
 };
 enum class Cue {
     None,
@@ -170,14 +174,26 @@ enum class Spot {
     Ride,
     Unhook,
     Refuge,
-    Ticket
+    Ticket,
+    Lift,
+    Routing,
+    Reserve,
+    Registry,
+    LinkLine,
+    HubExit
 };
 enum Mode { Story, Hard, Endless, Challenge };
-constexpr int Actions = 19, CrewLimit = 9, StationCount = 13, EndingCount = 8;
+constexpr int Actions = 19, CrewLimit = 10, StationCount = 14, EndingCount = 8;
+constexpr int Hub = 13, Dispatcher = 10;
 constexpr int Salt = 11, Fair = 12, Guide = 8, Rigger = 9;
 constexpr int Fort = 9, Institute = 10, Sentry = 6, Physicist = 7;
 constexpr int home(int id) {
-    return id == Guide ? Salt : id == Rigger ? Fair : id == Sentry ? Fort : id == Physicist ? Institute : id;
+    return id == Dispatcher  ? Hub
+           : id == Guide     ? Salt
+           : id == Rigger    ? Fair
+           : id == Sentry    ? Fort
+           : id == Physicist ? Institute
+                             : id;
 }
 struct Settings {
     int en = 0, volume = 8, music = 6, ambient = 7, effects = 8, sync = 1, fps = 60, full = 0, snow = 2,
@@ -234,6 +250,8 @@ struct Run {
     int cargo[Cars]{}, supply[Cars]{};
     int contract = 0, scanned = 0, missing = 0, lost = 0, dead = 0, left = 0, rescuedId = 0, intruder = 0;
     int crane = 0, magnet = 0, dispatched = 0, receipt = 0, wing = 0, tunnelSeal = 0, interviewed = 0;
+    int arrival = 0, grid[6]{}, gridLive = 0, gridTurns = 0, hubGrant = 0, charter = 0, reunions = 0,
+        stamps = 0, firstDock = 0;
     Passenger staff[CrewLimit + 1]{};
     int bonds[CrewLimit + 1][CrewLimit + 1]{};
     int flares = 3, magazine = 6, ranged = 0, guns = 1;
@@ -269,6 +287,19 @@ struct Dunes {
     float target = 0, level = 0;
 };
 struct Game {
+    int elevator = Ground, liftTo = Ground;
+    int gridMask(int n) const;
+    int litGrid() const;
+    void hubStep(Input in);
+    Spot hubSpot() const;
+    void hubUse();
+    void hubAction(int delta);
+    Str hubGoal() const;
+    Str hubTitle() const;
+    Str hubBody() const;
+    std::vector<Str> hubRows() const;
+    int siding(int index) const;
+    void dock();
     Dunes sand;
     bool southern() const { return r.station == Salt || r.station == Fair; }
     bool dusty() const { return r.station == Salt && sand.clock % 600 >= 420; }
@@ -300,6 +331,8 @@ struct Game {
     int bindRows() const { return std::min(8, Actions - 8 * bank); }
     bool east() const { return r.station == Fort || r.station == Institute; }
     int recruitId() const {
+        if (r.station == Hub)
+            return Dispatcher;
         return r.station == Salt        ? Guide
                : r.station == Fair      ? Rigger
                : r.station == Fort      ? Sentry
@@ -403,7 +436,7 @@ struct Game {
     int carIndex(int id) const;
     int carX(int id) const;
     int carAt(float x) const;
-    int limit() const { return r.outside ? 1012 : carX(Cab) + 182; }
+    int limit() const { return r.outside ? (r.station == Hub ? 1390 : 1012) : carX(Cab) + 182; }
     int cameraMax() const { return limit() - 602; }
     int viewX() const {
         if (r.outside && r.station == Fair && r.bands < 3 && r.p.x > 280)

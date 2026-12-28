@@ -3,6 +3,10 @@
 #include <bit>
 namespace rail {
 void Game::action(int delta) {
+    if (page >= Page::Points) {
+        hubAction(delta);
+        return;
+    }
     if (page >= Page::Dispatch) {
         serviceAction(delta);
         return;
@@ -102,6 +106,7 @@ void Game::action(int delta) {
             embark(next(i));
         break;
     case Page::Arrival:
+        r.arrival = 0;
         if (!i)
             explore();
         else if (i == 1)
@@ -240,7 +245,7 @@ void Game::action(int delta) {
             hist.rescued |= r.crew;
             dirty = true;
             r.trust++;
-            if (r.station < 3)
+            if (r.station < 3 && !r.charter)
                 r.job = 1;
             sound(Cue::Item);
         } else

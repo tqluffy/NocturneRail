@@ -12,7 +12,13 @@ Str Game::person(int i) const {
     return tr(stops[home(i)].passenger);
 }
 int Game::next(int row) const {
+    if (r.station == Hub && r.charter)
+        return r.charter;
+    if (r.station == r.charter && r.charter)
+        return Hub;
     if (r.mode == Endless) {
+        if (!row && r.step % 6 == 5 && r.station != Hub && r.station != Salt && r.station != Fort)
+            return Hub;
         if (r.station == Salt && !row)
             return Fair;
         if (r.step % 4 == 2 && row && r.station != Salt)
@@ -43,6 +49,10 @@ int Game::next(int row) const {
         return row ? 5 : Fair;
     if (r.station == Fair)
         return 5;
+    if (r.station == 5 && row == 2)
+        return Hub;
+    if (r.station == Hub)
+        return row ? 6 : Fort;
     if (r.station == 5 && row)
         return Fort;
     if (r.station == Fort && !row)
@@ -265,8 +275,8 @@ void Game::travel(Input in) {
     }
     if (r.fuel <= 0)
         r.integrity -= dx * .0014f;
-    r.fuel = std::max(0.f, r.fuel - dx * .001f * load * (r.jumper ? 1.25f : 1.f) *
-                                        (fitted(2) && online(Engine) ? .78f : 1.f) *
+    r.fuel = std::max(0.f, r.fuel - dx * .001f * load * ((working(Dispatcher) && r.dest == Hub) ? .73f : 1.f) *
+                                        (r.jumper ? 1.25f : 1.f) * (fitted(2) && online(Engine) ? .78f : 1.f) *
                                         (.47f + r.speed * .004f + (r.throttle == 3 ? .23f : 0)));
     r.integrity -= dx * (r.speed > 85 ? .00085f : .00024f);
     if (r.event && !r.handled && r.meters < r.track * .57f) {
@@ -309,6 +319,8 @@ void Game::arrive() {
     }
     r.km += stops[r.dest].km;
     r.station = r.dest;
+    if (r.station == Hub)
+        dock();
     if (r.station == Salt)
         r.valves = 0;
     if (r.station == Fair)
@@ -332,6 +344,10 @@ void Game::arrive() {
     r.speed = 0;
     r.driving = 0;
     r.looted = r.refused = r.read = r.signal = 0;
+    if (r.station == Hub && !r.firstDock) {
+        r.relay = r.cleared = r.looted = 1;
+        r.read = (r.notes >> Hub) & 1;
+    }
     r.heat = 0;
     if (r.fire >= 0) {
         r.condition[r.fire] = std::max(0, r.condition[r.fire] - 20);
@@ -359,6 +375,7 @@ void Game::arrive() {
     hist.best = std::max(hist.best, r.step);
     dirty = true;
     r.p = Body{float(doorX()), Ground};
+    r.arrival = 1;
     open(Page::Arrival);
     sound(Cue::Brake);
     saveRequest = true;
@@ -504,7 +521,7 @@ void Game::tick(Input in) {
             }
         } else if (in.tap(Left | Right) &&
                    (page == Page::Setup || page == Page::Keys || page == Page::Options ||
-                    page == Page::Journal || page == Page::Dispatch))
+                    page == Page::Journal || page == Page::Dispatch || page == Page::Points))
             action(in.tap(Right) ? 1 : -1);
         else if (in.tap(Use | Jump) || (page == Page::Journal && in.tap(Log))) {
             sound(Cue::Click);
@@ -574,6 +591,10 @@ void Game::tick(Input in) {
     }
     if (r.outside)
         combatStep(in);
+    if (r.outside && r.station == Hub) {
+        hubStep(in);
+        return;
+    }
     if (r.outside && southern()) {
         desertStep(in);
         if (!r.hp)

@@ -10,6 +10,8 @@ void render(Canvas &c, const Game &g, float t);
 void underground(Canvas &c, const Game &g, int cam, float t);
 void underwater(Canvas &c, int cam, float t);
 void kite(Canvas &c, const Game &g, int cam, float t);
+void hubScene(Canvas &, const Game &, int, float);
+void pointsDiagram(Canvas &, const Game &, float);
 void desertScene(Canvas &c, const Game &g, int cam, float t);
 void desertFront(Canvas &c, const Game &g, int cam, float t);
 void desertEnding(Canvas &c, const Game &g, float t);

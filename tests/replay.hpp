@@ -28,6 +28,7 @@ inline int replay(Display &display, Canvas &c) {
         return 3;
     std::ofstream report(GetEnvironmentVariable(L"RAIL_VIDEO", nullptr, 0) ? "video-perf.txt" : "perf.txt");
     bool video = GetEnvironmentVariable(L"RAIL_VIDEO", nullptr, 0) != 0;
+    const bool captureSet = video || GetEnvironmentVariable(L"RAIL_STILLS", nullptr, 0) != 0;
     std::ofstream film;
     if (video)
         film.open("demo.bgra", std::ios::binary);
@@ -37,7 +38,7 @@ inline int replay(Display &display, Canvas &c) {
     int ticks = 0;
     std::vector<double> times;
     auto shot = [&](Str name) {
-        if (!seen.insert(name).second)
+        if (!captureSet || !seen.insert(name).second)
             return;
         for (int en : {0, 1}) {
             test.cfg.en = en;
@@ -145,7 +146,7 @@ inline int replay(Display &display, Canvas &c) {
         if (test.page == Page::Dispatch && test.r.clues == 3 && test.r.dial == test.channel())
             shot(L"frequency");
         if (test.page == Page::Play) {
-            if (!test.r.outside && !test.r.driving && test.r.station == 0) {
+            if (captureSet && !test.r.outside && !test.r.driving && test.r.station == 0) {
                 Game preview = test;
                 preview.open(Page::Bag);
                 render(c, preview, ticks * Step);

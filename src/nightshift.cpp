@@ -25,7 +25,10 @@ constexpr Text lives[] = {
     {L"沙霁把避险所登记在册。以后每一列车都在那里停上三分钟。",
      L"Sha put the shelter on the map. Every train now stops there for three minutes."},
     {L"罗絮把最后一截钢索架过盐沟。人们终于能走出乐园。",
-     L"Luo stretched the last cable over the salt ravine. The stranded visitors could finally leave."}};
+     L"Luo stretched the last cable over the salt ravine. The stranded visitors could finally leave."},
+    {L"祁远把失联站名亲手写回地图。新的时刻表从此留出等人的三分钟。",
+     L"Qi put the missing name back on the map. Every timetable now allows three minutes to wait for "
+     L"someone."}};
 static_assert(std::size(lives) == CrewLimit);
 int original(const Run &r) {
     return int(mix(r.seed + 93 * r.missing) % 2);
