@@ -6,7 +6,7 @@
 #include <cstdint>
 
 namespace rail {
-constexpr int W=640,H=360,Ground=274;
+constexpr int W = 640, H = 360, Ground = 274;
 constexpr float Pi = 3.141592654f, Tau = Pi * 2.f;
 constexpr float Step = 1.f / 120.f;
 constexpr uint64_t bit(int i) {
@@ -44,4 +44,4 @@ inline int ir(float x) {
     return int(std::floor(x + .5f));
 }
 
-}
+} // namespace rail

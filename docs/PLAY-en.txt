@@ -1,0 +1,27 @@
+NOCTURNE RAIL    v0.1.0    Development build
+Created by 风风风风风子    support@zhtianqi.cn
+
+The sun has vanished.
+As long as the train keeps moving, humanity has hope.
+After every stop, count the passengers again.
+
+Extract the archive. Keep night.pcm beside NocturneRail.exe and run the executable. The game runs offline. Use the first option in Settings to change language.
+
+First departure
+  Choose Play, an empty file, a mode and a seed. Issue the ticket and accept the wire.
+  Press E in the cab or M aboard a stopped train to set a route. The train starts automatically. Watch the warning above the cars. Use S to slow to first gear over broken points or W to reach third gear ahead of a shadow. Return to second afterwards. Gear zero stops the train. Press W to start again or E at the cab controls to switch back to automatic braking.
+  Walk right at each stop. E searches a crate, speaks to a survivor, reads a record or throws the points. Jump to the high walkways and hold S to drop through. After unlocking the points press M to board, or walk back to the green signal on the left.
+  From left to right the train has a power car, workshop, coach and cab. Use E near equipment. Keep an eye on food, fuel and hull integrity. The driver and each passenger need one ration per stop. Reserve traction damages the hull when fuel runs out.
+  Check the thermal log before judging a duplicate ticket. Documents above the tracks may change what you can do at the terminus.
+
+Controls
+  Move and select with the arrows or WASD. Enter confirms, Esc goes back or pauses. Click to select a menu entry.
+  Space jumps. Hold J to swing. K shoots in the direction you face. Shift dashes. H uses a kit. F toggles the torch. Mouse buttons attack and shoot.
+  Tab shows records, manifest and inventory. F11 toggles fullscreen. F5 saves aboard a stationary train.
+  In Key bindings use left or right to choose the main or alternate key. Enter listens for a new key. Delete clears the alternate. Esc cancels.
+  XInput uses the D-pad or left stick, A to jump, B to interact, X to strike, Y to dodge, RB to shoot, LB for the log, View for routes and Start to pause. Press the left stick for the torch or right stick to heal.
+  Assist can halve damage or prevent combat damage. The game contains themes of loss, injury and darkness, with brief flashes.
+
+Files
+  Checkpoints are written on accepting the wire, arriving and boarding. Three journey files share achievements and endings.
+  Saves are in %LOCALAPPDATA%\NocturneRail. Use NocturneRail.exe --portable for a saves folder next to the game. Files are separate. Back up progress before changing builds.

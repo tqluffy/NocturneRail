@@ -48,8 +48,8 @@ struct Point {
 };
 struct Canvas {
     std::array<Ink, W * H> pix;
-    Ink* row(int y) { return pix.data() + W * y; }
-    const Ink* row(int y) const { return pix.data() + W * y; }
+    Ink *row(int y) { return pix.data() + W * y; }
+    const Ink *row(int y) const { return pix.data() + W * y; }
     Ink at(int x, int y) const { return unsigned(x) < W && unsigned(y) < H ? pix[y * W + x] : 0; }
     void dot(int x, int y, Ink c) {
         if (unsigned(x) < W && unsigned(y) < H)
@@ -57,7 +57,7 @@ struct Canvas {
     }
     void dot(int x, int y, Ink c, int a) {
         if (unsigned(x) < W && unsigned(y) < H) {
-            auto& p = pix[y * W + x];
+            auto &p = pix[y * W + x];
             p = tint(p, c, a);
         }
     }
@@ -74,20 +74,20 @@ struct Canvas {
     void curve(int x, int y, int cx, int cy, int u, int v, Ink c, int a = 255, int width = 1);
     void poly(std::initializer_list<Point> vertices, Ink c);
     void glow(int x, int y, int radius, Ink c, int amount = 255, int yradius = 0);
-    void speck(int x, int y, int w, int h, int amount, Dice& rng);
+    void speck(int x, int y, int w, int h, int amount, Dice &rng);
     void grad(int x, int y, int w, int h, Ink a, Ink b);
     void light(int x, int y, Ink col, int energy = 220);
-    void text(int x, int y, const wchar_t* str, Ink color, int size = 12, Align side = Align::Left, int space = 0,
-              int opacity = 255);
-    void micro(int x, int y, const char* str, Ink color, Align side = Align::Left, int track = 1, int zoom = 1);
+    void text(int x, int y, const wchar_t *str, Ink color, int size = 12, Align side = Align::Left,
+              int space = 0, int opacity = 255);
+    void micro(int x, int y, const char *str, Ink color, Align side = Align::Left, int track = 1, int zoom = 1);
 };
-int measure(const wchar_t* str, int size = 12, int space = 0);
+int measure(const wchar_t *str, int size = 12, int space = 0);
 // One paragraph, wrapped to the measured advances of the active font.
 struct WrappedText {
     wchar_t lines[8][128]{};
     int count = 0;
     bool overflow = false;
-    void append(const wchar_t* text, int size, int width);
+    void append(const wchar_t *text, int size, int width);
 };
-int microWidth(const char* str, int track = 1, int zoom = 1);
-}
+int microWidth(const char *str, int track = 1, int zoom = 1);
+} // namespace rail

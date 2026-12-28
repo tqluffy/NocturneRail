@@ -8,8 +8,8 @@ using Microsoft::WRL::ComPtr;
 struct Display {
     HWND window{};
     RECT area{};
-    int width=0,height=0;
-    bool gpu=false;
+    int width = 0, height = 0;
+    bool gpu = false;
     ComPtr<ID3D11Device> dev;
     ComPtr<ID3D11DeviceContext> ctx;
     ComPtr<IDXGISwapChain> chain;
@@ -20,6 +20,6 @@ struct Display {
     ComPtr<ID3D11PixelShader> ps;
     bool init(HWND hwnd);
     void resize();
-    void present(const Canvas& c,bool sync);
+    void present(const Canvas &c, bool sync);
 };
-}
+} // namespace rail

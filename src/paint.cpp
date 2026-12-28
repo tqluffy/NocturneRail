@@ -22,7 +22,7 @@ void Canvas::wash(int x, int y, int width, int height, Ink c, int alpha) {
     if (alpha <= 0)
         return;
     for (int j = std::max(0, y); j < std::min(y + height, H); j++) {
-        auto* p = row(j);
+        auto *p = row(j);
         for (int i = std::max(0, x); i < std::min(x + width, W); i++)
             p[i] = tint(p[i], c, alpha);
     }
@@ -108,7 +108,7 @@ void Canvas::chain(int x, int y, int u, int z, int size, Ink c, Ink edge) {
 }
 void Canvas::poly(std::initializer_list<Point> vertices, Ink c) {
     int top = H, bottom = 0;
-    for (auto& p : vertices) {
+    for (auto &p : vertices) {
         top = std::min(top, p.y);
         bottom = std::max(bottom, p.y);
     }
@@ -116,7 +116,7 @@ void Canvas::poly(std::initializer_list<Point> vertices, Ink c) {
         int xs[40]{};
         int count = 0;
         Point prev = *(vertices.end() - 1);
-        for (auto& p : vertices) {
+        for (auto &p : vertices) {
             if (((p.y > y) != (prev.y > y)) && count < 40) {
                 int x = prev.x + (p.x - prev.x) * (y - prev.y) / (p.y - prev.y);
                 int i = count++;
@@ -141,7 +141,7 @@ void Canvas::glow(int x, int y, int radius, Ink c, int amount, int yradius) {
     int start = std::max(0, x - radius), end = std::min(W, x + radius + 1);
     const float ax = 1.f / (radius * radius), ay = 1.f / (yradius * yradius);
     for (int j = top; j < bottom; j++) {
-        auto* target = row(j);
+        auto *target = row(j);
         const float base = 1 - (j - y) * (j - y) * ay;
         for (int i = start; i < end; i++) {
             float d = base - (i - x) * (i - x) * ax;
@@ -153,11 +153,11 @@ void Canvas::glow(int x, int y, int radius, Ink c, int amount, int yradius) {
         }
     }
 }
-void Canvas::speck(int x, int y, int width, int height, int amount, Dice& rng) {
+void Canvas::speck(int x, int y, int width, int height, int amount, Dice &rng) {
     for (int j = std::max(0, y); j < std::min(H, y + height); j++)
         for (int i = std::max(0, x); i < std::min(W, x + width); i++) {
             int n = rng.range(-amount, amount);
-            Ink& v = row(j)[i];
+            Ink &v = row(j)[i];
             v = shift(v, n);
         }
 }
@@ -183,7 +183,7 @@ struct Glyph {
 // Original 12-pixel forms for the only Chinese characters that also occur
 // in English mode. Keep the creator's name and the language selector legible
 // on PCs without the optional Chinese fonts.
-bool fallbackIdeograph(Glyph& g, wchar_t ch, int size) {
+bool fallbackIdeograph(Glyph &g, wchar_t ch, int size) {
     struct Shape {
         wchar_t id;
         uint16_t rows[12];
@@ -194,7 +194,7 @@ bool fallbackIdeograph(Glyph& g, wchar_t ch, int size) {
         {L'语', {0x400, 0x2fe, 0x010, 0x07c, 0xe24, 0x2fe, 0x200, 0x27c, 0x344, 0x244, 0x07c, 0x000}},
         {L'言', {0x040, 0x020, 0xffe, 0x000, 0x3f8, 0x000, 0x3f8, 0x000, 0x3f8, 0x208, 0x3f8, 0x000}},
     };
-    for (const auto& shape : shapes) {
+    for (const auto &shape : shapes) {
         if (shape.id != ch)
             continue;
         g.advance = g.width = g.height = size;
@@ -213,7 +213,7 @@ struct FontBank {
     // Latin UI glyphs use a native proportional face. They must not depend
     // on the optional East Asian font pack being installed.
     HFONT fonts[Cell * 2]{};
-    Ink* pixels = nullptr;
+    Ink *pixels = nullptr;
     std::unordered_map<unsigned, Glyph> glyphs;
     FontBank() {
         dc = CreateCompatibleDC(nullptr);
@@ -223,7 +223,7 @@ struct FontBank {
         info.bmiHeader.biHeight = -Cell;
         info.bmiHeader.biPlanes = 1;
         info.bmiHeader.biBitCount = 32;
-        bmp = CreateDIBSection(dc, &info, DIB_RGB_COLORS, reinterpret_cast<void**>(&pixels), nullptr, 0);
+        bmp = CreateDIBSection(dc, &info, DIB_RGB_COLORS, reinterpret_cast<void **>(&pixels), nullptr, 0);
         if (dc && bmp) {
             oldBmp = SelectObject(dc, bmp);
             SetBkMode(dc, OPAQUE);
@@ -244,18 +244,18 @@ struct FontBank {
         if (dc)
             DeleteDC(dc);
     }
-    const Glyph& glyph(wchar_t ch, int size) {
+    const Glyph &glyph(wchar_t ch, int size) {
         size = clampi(size, 8, Cell - 4);
         unsigned key = (unsigned(size) << 16) + unsigned(ch);
         auto where = glyphs.try_emplace(key);
-        auto& g = where.first->second;
+        auto &g = where.first->second;
         if (!where.second || !dc || !pixels)
             return g;
         const bool latin = ch < 0x100;
-        auto& face = fonts[(latin ? Cell : 0) + size];
+        auto &face = fonts[(latin ? Cell : 0) + size];
         if (!face) {
             bool tiny = size <= 16, big = size >= 34;
-            const wchar_t* family = latin ? (big ? L"Georgia" : L"Tahoma")
+            const wchar_t *family = latin ? (big ? L"Georgia" : L"Tahoma")
                                           : (big    ? L"宋体"
                                              : tiny ? L"宋体"
                                                     : L"微软雅黑");
@@ -289,22 +289,25 @@ struct FontBank {
         return g;
     }
 };
-FontBank& fonts() {
+FontBank &fonts() {
     static FontBank bank;
     return bank;
 }
 // Five-column glyphs form the tiny technical lettering on equipment.
 constexpr unsigned char matrix[][5] = {
-    {30, 5, 5, 5, 30},    {31, 21, 21, 21, 10}, {14, 17, 17, 17, 17}, {31, 17, 17, 17, 14}, {31, 21, 21, 21, 17},
-    {31, 5, 5, 5, 1},     {14, 17, 21, 21, 29}, {31, 4, 4, 4, 31},    {0, 17, 31, 17, 0},   {8, 16, 16, 16, 15},
-    {31, 4, 4, 10, 17},   {31, 16, 16, 16, 16}, {31, 2, 4, 2, 31},    {31, 2, 4, 8, 31},    {14, 17, 17, 17, 14},
-    {31, 5, 5, 5, 2},     {14, 17, 17, 25, 30}, {31, 5, 5, 13, 18},   {18, 21, 21, 21, 9},  {1, 1, 31, 1, 1},
-    {15, 16, 16, 16, 15}, {7, 8, 16, 8, 7},     {31, 8, 4, 8, 31},    {17, 10, 4, 10, 17},  {1, 2, 28, 2, 1},
-    {17, 25, 21, 19, 17}, {14, 17, 17, 17, 14}, {0, 18, 31, 16, 0},   {25, 21, 21, 21, 18}, {17, 21, 21, 21, 10},
-    {7, 4, 4, 31, 4},     {23, 21, 21, 21, 9},  {14, 21, 21, 21, 8},  {1, 1, 25, 5, 3},     {10, 21, 21, 21, 10},
-    {2, 21, 21, 21, 14},  {16, 8, 4, 2, 1},     {4, 4, 4, 4, 4},      {4, 4, 31, 4, 4},     {0, 0, 16, 0, 0},
-    {0, 0, 10, 0, 0},     {17, 10, 4, 10, 17},  {0, 0, 0, 0, 0},      {0, 0, 23, 0, 0},     {2, 1, 21, 5, 2},
-    {10, 31, 10, 31, 10}, {0, 0, 31, 0, 0},     {0, 4, 10, 17, 0},    {0, 17, 10, 4, 0}};
+    {30, 5, 5, 5, 30},    {31, 21, 21, 21, 10}, {14, 17, 17, 17, 17}, {31, 17, 17, 17, 14},
+    {31, 21, 21, 21, 17}, {31, 5, 5, 5, 1},     {14, 17, 21, 21, 29}, {31, 4, 4, 4, 31},
+    {0, 17, 31, 17, 0},   {8, 16, 16, 16, 15},  {31, 4, 4, 10, 17},   {31, 16, 16, 16, 16},
+    {31, 2, 4, 2, 31},    {31, 2, 4, 8, 31},    {14, 17, 17, 17, 14}, {31, 5, 5, 5, 2},
+    {14, 17, 17, 25, 30}, {31, 5, 5, 13, 18},   {18, 21, 21, 21, 9},  {1, 1, 31, 1, 1},
+    {15, 16, 16, 16, 15}, {7, 8, 16, 8, 7},     {31, 8, 4, 8, 31},    {17, 10, 4, 10, 17},
+    {1, 2, 28, 2, 1},     {17, 25, 21, 19, 17}, {14, 17, 17, 17, 14}, {0, 18, 31, 16, 0},
+    {25, 21, 21, 21, 18}, {17, 21, 21, 21, 10}, {7, 4, 4, 31, 4},     {23, 21, 21, 21, 9},
+    {14, 21, 21, 21, 8},  {1, 1, 25, 5, 3},     {10, 21, 21, 21, 10}, {2, 21, 21, 21, 14},
+    {16, 8, 4, 2, 1},     {4, 4, 4, 4, 4},      {4, 4, 31, 4, 4},     {0, 0, 16, 0, 0},
+    {0, 0, 10, 0, 0},     {17, 10, 4, 10, 17},  {0, 0, 0, 0, 0},      {0, 0, 23, 0, 0},
+    {2, 1, 21, 5, 2},     {10, 31, 10, 31, 10}, {0, 0, 31, 0, 0},     {0, 4, 10, 17, 0},
+    {0, 17, 10, 4, 0}};
 int code(char ch) {
     if (ch >= 'A' && ch <= 'Z')
         return ch - 'A';
@@ -343,7 +346,7 @@ int span(char ch) {
     return ch == '.' || ch == ':' || ch == ' ' ? 3 : 5;
 }
 } // namespace
-int measure(const wchar_t* str, int size, int space) {
+int measure(const wchar_t *str, int size, int space) {
     if (!*str)
         return 0;
     int sum = 0;
@@ -351,7 +354,7 @@ int measure(const wchar_t* str, int size, int space) {
         sum += fonts().glyph(*str, size).advance + space;
     return sum - space;
 }
-void WrappedText::append(const wchar_t* text, int size, int width) {
+void WrappedText::append(const wchar_t *text, int size, int width) {
     while (*text) {
         while (*text == ' ')
             ++text;
@@ -361,7 +364,7 @@ void WrappedText::append(const wchar_t* text, int size, int width) {
             overflow = true;
             return;
         }
-        auto& row = lines[count++];
+        auto &row = lines[count++];
         int n = 0, used = 0, breakAt = 0;
         while (text[n] && n < int(std::size(row)) - 1) {
             int advance = fonts().glyph(text[n], size).advance;
@@ -386,11 +389,11 @@ void WrappedText::append(const wchar_t* text, int size, int width) {
         text += n;
     }
 }
-void Canvas::text(int x, int y, const wchar_t* str, Ink color, int size, Align side, int space, int opacity) {
+void Canvas::text(int x, int y, const wchar_t *str, Ink color, int size, Align side, int space, int opacity) {
     if (side != Align::Left)
         x -= measure(str, size, space) / (side == Align::Right ? 1 : 2);
     for (; *str; str++) {
-        auto& font = fonts().glyph(*str, size);
+        auto &font = fonts().glyph(*str, size);
         for (int j = 0; j < font.height; j++)
             for (int i = 0; i < font.width; i++) {
                 int a = font.mask[j * font.width + i];
@@ -400,17 +403,17 @@ void Canvas::text(int x, int y, const wchar_t* str, Ink color, int size, Align s
         x += font.advance + space;
     }
 }
-int microWidth(const char* str, int track, int zoom) {
+int microWidth(const char *str, int track, int zoom) {
     int size = 0;
     for (; *str; str++)
         size += (span(*str) + track) * zoom;
     return size ? size - track * zoom : 0;
 }
-void Canvas::micro(int x, int y, const char* str, Ink color, Align side, int track, int zoom) {
+void Canvas::micro(int x, int y, const char *str, Ink color, Align side, int track, int zoom) {
     if (side != Align::Left)
         x -= microWidth(str, track, zoom) / (side == Align::Right ? 1 : 2);
     for (; *str; str++) {
-        auto& glyph = matrix[code(*str)];
+        auto &glyph = matrix[code(*str)];
         int length = span(*str), off = (5 - length) / 2;
         for (int i = 0; i < length; i++)
             for (int j = 0; j < 5; j++)
@@ -421,4 +424,3 @@ void Canvas::micro(int x, int y, const char* str, Ink color, Align side, int tra
 }
 
 } // namespace rail
-

@@ -2,14 +2,16 @@
 #include "game.hpp"
 #include "scene.hpp"
 namespace rail {
-struct Layout{int x,y,w,spacing,n;};
-Layout layout(const Game& g);
-void render(Canvas& c,const Game& g,float t);
-void world(Canvas& c,const Game& g,float t);
-void actor(Canvas& c,int x,int y,int face,float walk,int role,int pose,float t);
-void beast(Canvas& c,int x,int y,int kind,float t,bool alert);
-void inspector(Canvas& c,int x,const Game& g,float t);
-void coach(Canvas& c,int x,int car,const Game& g,float t);
-void fixture(Canvas& c,int x,int y,int type,float t);
-void track(Canvas& c,int cam,int y);
-}
+struct Layout {
+    int x, y, w, spacing, n;
+};
+Layout layout(const Game &g);
+void render(Canvas &c, const Game &g, float t);
+void world(Canvas &c, const Game &g, float t);
+void actor(Canvas &c, int x, int y, int face, float walk, int role, int pose, float t);
+void beast(Canvas &c, int x, int y, int kind, float t, bool alert);
+void inspector(Canvas &c, int x, const Game &g, float t);
+void coach(Canvas &c, int x, int car, const Game &g, float t);
+void fixture(Canvas &c, int x, int y, int type, float t);
+void track(Canvas &c, int cam, int y);
+} // namespace rail

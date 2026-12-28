@@ -80,13 +80,15 @@ $oldPath=$env:Path
 $oldInclude=$env:INCLUDE
 $oldLib=$env:LIB
 try {
-    if (Test-Path X:\) {throw "X: is in use. Set a free build drive."}
-    subst X: $root
+    $drive=@('X:','Y:','Z:','V:','W:') | Where-Object { -not (Test-Path "$_\") } | Select-Object -First 1
+    if(!$drive){throw 'A free build drive is required.'}
+    subst $drive $root
     if ($LASTEXITCODE) {throw "Cannot create temporary build alias"}
     $mounted=$true
-    Push-Location X:\
-    $root="X:/"
-    $dir="X:/.build/x64-$Configuration$suffix"
+    Push-Location "$drive\"
+    $root="$drive/"
+    $buildName=if($drive -eq 'X:'){"x64-$Configuration$suffix"}else{"x64-$Configuration$suffix-$($drive[0])"}
+    $dir="$drive/.build/$buildName"
     $env:Path="$tools\bin\Hostx64\x64;$kits\bin\$sdk\x64;$ninja;$VsRoot\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin;$env:Path"
     $env:INCLUDE="$tools\include;$kits\Include\$sdk\ucrt;$kits\Include\$sdk\um;$kits\Include\$sdk\shared;$kits\Include\$sdk\winrt"
     $env:LIB="$tools\lib\x64;$kits\Lib\$sdk\um\x64;$kits\Lib\$sdk\ucrt\x64"
@@ -107,12 +109,8 @@ try {
     }
 }
 finally {
-    if ($mounted) {Pop-Location; subst X: /D}
+    if ($mounted) {Pop-Location; subst $drive /D}
     $env:Path=$oldPath
     $env:INCLUDE=$oldInclude
     $env:LIB=$oldLib
 }
-
-
-
-
