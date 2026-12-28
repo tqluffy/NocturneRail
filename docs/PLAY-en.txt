@@ -1,4 +1,4 @@
-NOCTURNE RAIL    v0.1.4    Development build
+NOCTURNE RAIL    v0.1.5    Development build
 Created by 风风风风风子    support@zhtianqi.cn
 
 The sun has vanished.
@@ -6,6 +6,14 @@ As long as the train keeps moving, humanity has hope.
 After every stop, count the passengers again.
 
 Extract the archive. Keep night.pcm beside NocturneRail.exe and run the executable. The game runs offline. Use the first option in Settings to change language.
+
+v0.1.5    Tidefall
+
+  Start a fresh journey. Open Tab → Driver training on a stopped train. Start with one point and earn up to six total from logs, relief deliveries, favours and rescues. Each specialty costs one point for the first rank and two for the second.
+  Shine the lamp (F) near platforms. Press E to open a teal crate or haul nine extra tonnes for four food and a kit before the next meal. Survey mastery lets you take the outer pocket as well.
+  Tab → Check manifest. A team needs two fit passengers on duty and a powered workshop. They leave their posts for one leg. Check their report on arrival, or pick a quick fix up front. Talk and favours → Bonds and shared meals lets each person share once per stop.
+  In Story mode take the line from Dispatch Zero to Central Exchange. Ride the lift. Select switches with Up and Down and rotate with Left and Right to power all six and the east exit. Sign a charter east of the gate to collect someone at an unvisited stop.
+  At Spine Tunnel use M to leave the front section. Raise the gate, bait two strikes against the cracked wall and enter the rear section with E. Evacuate passengers and move cargo before fitting a coupling or using the free hand winch at the right end. Abandoned cars and anyone left inside are lost.
 
 v0.1.4    Signal in the Sand
 

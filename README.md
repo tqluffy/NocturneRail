@@ -2,16 +2,22 @@
 
 太阳已经消失了。只要列车还在前进，人类就还有希望。但请记住，停车之后，重新清点乘客。
 
-Windows x64 单机像素生存游戏。v0.1.4 为可以从发车玩到结局的首条线路开发版。完整长篇仍在开发。
+Windows x64 单机像素生存游戏。v0.1.5 为可以从发车玩到结局的首条线路开发版。完整长篇仍在开发。
 
 ## 运行
 
-- 本地开发包位于 .output/NocturneRail/NocturneRail.exe。还可解压 .output/NocturneRail-v0.1.4-win64.zip。保留同目录 night.pcm。
+- 本地开发包位于 .output/NocturneRail/NocturneRail.exe。还可解压 .output/NocturneRail-v0.1.5-win64.zip。保留同目录 night.pcm。
 - [中文操作](docs/PLAY-zh-CN.txt) · [English](docs/PLAY-en.txt)
 - 本轮开发不做跨版本存档迁移，请新开行程。默认将游戏数据写入 %LOCALAPPDATA%\NocturneRail。启动参数 --portable 使用程序旁的 saves 目录。
 - 无需安装游戏引擎，没有遥测、广告、联网或外部链接跳转。关于作者页支持复制地址。
-- [开发进度](docs/进度.md) · [沙海与乐园更新](docs/更新.md) · [技术与存档](docs/技术.md) · [游戏设计](docs/设计.md) · [验证记录](docs/验证.md)
+- [开发进度](docs/进度.md) · [枢纽与分车更新](docs/更新.md) · [技术与存档](docs/技术.md) · [游戏设计](docs/设计.md) · [验证记录](docs/验证.md)
 - **以下内容有剧透** [世界与剧情](docs/世界与剧情-剧透.md) · [路线及结局攻略](docs/攻略-剧透.md)
+
+## 枢纽与分车
+
+- 故事模式到零号调度后，在选线里前往中央枢纽。走联络线可接回未去过的站点的乘客。由枢纽进入断脊隧道前，检查谁在后半列、哪节车装着口粮。
+- 灰港停车时按 Tab 进入司机履历。高台上的救援箱可以当场拆封，也可以加重列车换取下站补给。
+- 乘客名册里的「合班」表示两人有共同的计划。合班期间会空出两个岗位。可以在「交谈与心愿」里安排同伴共餐。
 
 ## 南线入口
 
@@ -34,8 +40,7 @@ pwsh -NoProfile -File scripts/package.ps1
 
 构建脚本优先检测 VS 安装实例，本机也支持显式传入 -VsRoot 'F:\Microsoft Visual Studio\2022\Community'。默认在 .build/x64-Release 生成游戏与独立测试目标，执行 CTest。若 X 盘已占用，构建路径会追加实际临时盘符，其他脚本可用 -Build 指定目录名。快速编译可加 -NoLto。项目独立 Git 历史位于本目录，未发布远端。
 
-## 预览与资源
+## 游戏资源
 
-- 在 Release 构建及测试成功后运行 pwsh -File scripts/demo.ps1。需要 FFmpeg，预留约 15 GB 临时空间。回放生成器读取按键轨迹，每 6 个逻辑步采集一帧。菜单刻意停留便于阅读。视频包含结局剧透。
 - 画面由 src/scene.cpp、world.cpp、sprites.cpp、hud.cpp 和 ui.cpp 实时绘制。图标由 scripts/icon.ps1 写出。交互音效和列车声见 src/audio.cpp。assets/night.pcm 是 Sound 生成的原创器乐段，经淡入淡出后转为 32 kHz 双声道有符号 16 位小端。源码仓库包含游戏运行所需资源。
 - 作者 风风风风风子 · support@zhtianqi.cn · https://zhtianqi.cn · https://github.com/tqluffy
