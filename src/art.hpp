@@ -7,6 +7,7 @@ struct Layout {
 };
 Layout layout(const Game &g);
 void render(Canvas &c, const Game &g, float t);
+void gardenCar(Canvas &, const Game &, int, float);
 void icefield(Canvas &, const Game &, int, float);
 void underground(Canvas &c, const Game &g, int cam, float t);
 void underwater(Canvas &c, int cam, float t);

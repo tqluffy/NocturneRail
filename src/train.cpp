@@ -263,6 +263,7 @@ void Game::travel(Input in) {
     else
         r.speed = std::max(target, r.speed - brake * Step);
     float dx = r.speed * 9.f * Step;
+    grow(std::min(dx, r.meters));
     r.distance += dx;
     r.meters -= dx;
     if (r.meters < 0)
@@ -381,6 +382,8 @@ void Game::arrive() {
         r.deliveries++;
         r.parcel = -1;
     }
+    r.gathered = 0;
+    harvest(true);
     replenish();
     settle();
     finishProject();
@@ -506,6 +509,11 @@ void Game::tick(Input in) {
             case Page::Audit:
                 open(Page::Profile);
                 break;
+            case Page::ClearBed:
+            case Page::Growers:
+                open(Page::Garden);
+                break;
+            case Page::Garden:
             case Page::Berths:
             case Page::Hold:
                 open(Page::CarControl);

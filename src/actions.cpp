@@ -3,6 +3,10 @@
 #include <bit>
 namespace rail {
 void Game::action(int delta) {
+    if (page >= Page::Garden) {
+        gardenAction();
+        return;
+    }
     if (page >= Page::Career) {
         careerAction();
         return;

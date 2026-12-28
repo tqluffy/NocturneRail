@@ -5,7 +5,8 @@ namespace {
 constexpr Text names[] = {{L"动力车", L"Power car"}, {L"工务车", L"Workshop"},  {L"客车", L"Coach"},
                           {L"驾驶室", L"Cab"},       {L"医疗车", L"Infirmary"}, {L"厨房车", L"Galley"},
                           {L"卧铺甲", L"Sleeper A"}, {L"仓储甲", L"Freight A"}, {L"仓储乙", L"Freight B"},
-                          {L"卧铺乙", L"Sleeper B"}, {L"通讯车", L"Radio car"}, {L"净水车", L"Distillery"}};
+                          {L"卧铺乙", L"Sleeper B"}, {L"通讯车", L"Radio car"}, {L"净水车", L"Distillery"},
+                          {L"种植车", L"Greenhouse"}};
 constexpr Text purpose[] = {
     {L"与工务车相邻时三挡散热更快。", L"Beside the workshop, high gear runs cooler."},
     {L"供电时能修造。靠近动力车可帮助散热。", L"Needs power for crafting. Helps cool the power car next door."},
@@ -20,9 +21,10 @@ constexpr Text purpose[] = {
     {L"可分配两个床位，紧邻动力车恢复减半。", L"Assign two berths. Engine noise halves recovery."},
     {L"供电时可预读下一段危险，校准救援频段。",
      L"Powered radio predicts hazards and calibrates rescue signals."},
-    {L"供电时每站供水 2，靠近动力车多供 1。", L"Produces 2 water at stops, 3 beside the power car."}};
-constexpr int mass[] = {33, 22, 19, 26, 16, 14, 18, 12, 12, 18, 13, 17};
-constexpr int cost[] = {0, 0, 0, 0, 6, 5, 4, 3, 3, 4, 4, 5};
+    {L"供电时每站供水 2，靠近动力车多供 1。", L"Produces 2 water at stops, 3 beside the power car."},
+    {L"通电行驶时生长。紧邻净水车省水。", L"Grow in motion. Save water beside a still."}};
+constexpr int mass[] = {33, 22, 19, 26, 16, 14, 18, 12, 12, 18, 13, 17, 15};
+constexpr int cost[] = {0, 0, 0, 0, 6, 5, 4, 3, 3, 4, 4, 5, 4};
 static_assert(std::size(names) == Cars && std::size(mass) == Cars && std::size(cost) == Cars &&
               std::size(purpose) == Cars);
 } // namespace
@@ -110,6 +112,8 @@ float Game::balance() const {
             continue;
         if (r.lights)
             rate -= .335f;
+        if (id == Greenhouse && r.crop && growthPercent() < 100)
+            rate -= .85f;
         if (id >= Clinic)
             rate -= .22f;
         if (r.heater && (id == Coach || sleeper(id)))
@@ -173,6 +177,8 @@ std::vector<Str> Game::fleetRows() const {
             out.push_back(tr(L"分配床位", L"Assign berths"));
         if (selected == Radio)
             out.push_back(tr(L"打开电台", L"Tune radio"));
+        if (selected == Greenhouse)
+            out.push_back(tr(L"种植与派工", L"Planting and crew"));
         if (selected == Still)
             out.push_back(tr(L"管理冷却水", L"Manage coolant"));
     }
@@ -224,7 +230,9 @@ void Game::fleetAction() {
     }
     if (page == Page::CarControl) {
         if (choice == 6) {
-            if (selected == Radio)
+            if (selected == Greenhouse)
+                open(Page::Garden);
+            else if (selected == Radio)
                 open(Page::Dispatch);
             else if (selected == Still)
                 open(Page::Reservoir);
@@ -266,6 +274,10 @@ void Game::fleetAction() {
     } else {
         int pos = carIndex(selected);
         if (choice == 4 && selected >= Clinic) {
+            if (selected == Greenhouse && r.crop) {
+                notify(tr(L"先收获或清空种植床", L"Harvest or clear the bed first."));
+                return;
+            }
             if (r.contract == selected) {
                 notify(tr(L"托运未交付，不能拆车", L"Deliver freight before uncoupling."));
                 return;

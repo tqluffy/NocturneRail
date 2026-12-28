@@ -126,10 +126,10 @@ void Game::teamAction() {
     }
     auto &job = jobs[id - 1];
     if (!choice) {
-        if (!online(Works) || !fit(job.a) || !fit(job.b) || r.staff[job.a].duty == Rest ||
-            r.staff[job.b].duty == Rest) {
-            notify(tr(L"工务车需通电，两人都要能出勤且未轮休。",
-                      L"Power the workshop. Both must be fit and on duty."));
+        if (r.staff[job.a].duty == Gardener || r.staff[job.b].duty == Gardener || !online(Works) ||
+            !fit(job.a) || !fit(job.b) || r.staff[job.a].duty == Rest || r.staff[job.b].duty == Rest) {
+            notify(tr(L"工务车需通电，两人需出勤且未派去种植。",
+                      L"Power the workshop. Both must be fit, on duty and free of garden work."));
             return;
         }
         r.project = id;

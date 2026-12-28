@@ -114,7 +114,10 @@ enum class Page {
     CargoLift,
     Career,
     Training,
-    Parcel
+    Parcel,
+    Garden,
+    Growers,
+    ClearBed
 };
 enum class Cue {
     None,
@@ -241,14 +244,29 @@ struct Enemy {
     float x = 0, home = 0;
     int hp = 0, stun = 0, wind = 0, kind = 0;
 };
-enum Car { Engine, Works, Coach, Cab, Clinic, Kitchen, Bunk, FreightA, FreightB, BunkB, Radio, Still, Cars };
+enum Car {
+    Engine,
+    Works,
+    Coach,
+    Cab,
+    Clinic,
+    Kitchen,
+    Bunk,
+    FreightA,
+    FreightB,
+    BunkB,
+    Radio,
+    Still,
+    Greenhouse,
+    Cars
+};
 constexpr bool sleeper(int id) {
     return id == Bunk || id == BunkB;
 }
 constexpr bool freight(int id) {
     return id == FreightA || id == FreightB;
 }
-enum Duty { Profession, Watch, Scout, Rest };
+enum Duty { Profession, Watch, Scout, Rest, Gardener };
 struct Passenger {
     int duty = Profession, health = 100, fatigue = 0, hunger = 0, trust = 55, helped = 0;
     float x = 655;
@@ -257,6 +275,8 @@ struct Passenger {
 constexpr int TeamCount = 6;
 enum Skill { Engineer, Medic, Fighter, Survey };
 struct Run {
+    int crop = 0, seedBank = 0, lanternFruit = 0, gathered = 0, repeatCrop = 0;
+    float growth = 0;
     int poles = 0, insulated = 0;
     int shared = 0, project = 0, projectReport = 0, completed = 0, improvised = 0;
     int rank[4]{}, boxes = 0, parcel = 0, deliveries = 0, brakeUsed = 0, revived = 0;
@@ -275,10 +295,10 @@ struct Run {
         pulse = 0;
     float distance = 0;
     int count = 4;
-    int order[Cars] = {Engine, Works, Coach, Cab, -1, -1, -1, -1, -1, -1, -1, -1};
-    int condition[Cars] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
+    int order[Cars] = {Engine, Works, Coach, Cab, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+    int condition[Cars] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
     int offline = 0, fire = -1, blaze = 0, tripped = 0;
-    int hook[Cars] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
+    int hook[Cars] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
     int cargo[Cars]{}, supply[Cars]{};
     int contract = 0, scanned = 0, missing = 0, lost = 0, dead = 0, left = 0, rescuedId = 0, intruder = 0;
     int crane = 0, magnet = 0, dispatched = 0, receipt = 0, wing = 0, tunnelSeal = 0, interviewed = 0;
@@ -333,6 +353,16 @@ struct Lake {
     bool storm() const { return clock >= 560; }
 };
 struct Game {
+    void grow(float metres);
+    void harvest(bool automatic);
+    void clearGarden();
+    int growthPercent() const;
+    int grower() const;
+    int waterCost(int crop) const;
+    Str gardenTitle() const;
+    Str gardenBody() const;
+    std::vector<Str> gardenRows() const;
+    void gardenAction();
     Lake lake;
     bool warm() const;
     int pole() const;

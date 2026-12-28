@@ -70,7 +70,8 @@ Str Game::dutyName(int d) const {
     const Text names[] = {{L"本职", L"Specialist"},
                           {L"消防值守", L"Fire watch"},
                           {L"随行搜救", L"Field escort"},
-                          {L"轮休", L"Rest"}};
+                          {L"轮休", L"Rest"},
+                          {L"园艺", L"Grower"}};
     return tr(names[d]);
 }
 int Game::nearestGuest() const {
@@ -111,6 +112,8 @@ int Game::helper(int d) const {
 int Game::post(int i) const {
     if (onProject(i))
         return Works;
+    if (r.staff[i].duty == Gardener && carIndex(Greenhouse) >= 0)
+        return Greenhouse;
     switch (r.staff[i].duty) {
     case Watch:
         return r.fire >= 0 ? r.fire : Engine;

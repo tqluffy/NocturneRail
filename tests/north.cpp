@@ -25,7 +25,7 @@ static void loadout() {
         pick(g, n);
         pass(r.count == 5 + n && g.carAt(r.p.x) == Cab, "add wagon and keep player on cab");
     }
-    pass(r.count == 12 && g.limit() == 3052, "formation length");
+    pass(r.count == Cars && g.limit() == 3307, "formation length");
     for (int i = 0; i < Cars; i++)
         pass(g.carAt(float(g.carX(i) + 125)) == i, "deck position");
     for (int id : {Bunk, BunkB}) {
@@ -62,7 +62,7 @@ static void loadout() {
     r.crew = 6;
     g.settle();
     pass(r.supply[FreightA] == 1 && r.food == 0, "only draw missing rations");
-    puts("twelve-car deck, berth capacity and independent storage passed");
+    puts("thirteen-car deck, berth capacity and independent storage passed");
 }
 static void faults() {
     for (int option = 0; option <= 2; option++) {

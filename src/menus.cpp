@@ -2,6 +2,8 @@
 #include "story.hpp"
 namespace rail {
 std::vector<Str> Game::rows() const {
+    if (page >= Page::Garden)
+        return gardenRows();
     if (page >= Page::Career)
         return careerRows();
     if (page >= Page::WinchDesk)
@@ -61,6 +63,9 @@ std::vector<Str> Game::rows() const {
         return rows;
     case Page::Arrival:
         rows = {tr(L"下车探索", L"Explore station"), tr(L"留在车内", L"Stay aboard")};
+        if (r.gathered)
+            rows[0] += tr(L"  ·  已收获 ", L" / Harvest ") + to_wstring(r.gathered) +
+                       (r.gathered == 2 ? tr(L" 药", L" kits") : tr(L" 粮", L" food"));
         if (r.revived)
             rows[1] += tr(L"   ·   急救成功  ", L"   /   Stabilised  ") + person(r.revived);
         if (r.station != Ridge && r.station != Hub && !finalStop() && !northern() && !east() && !southern())

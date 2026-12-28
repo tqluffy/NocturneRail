@@ -193,7 +193,7 @@ Str Game::objective() const {
 }
 Str Game::title() const {
     if (page >= Page::Career)
-        return careerTitle();
+        return page >= Page::Garden ? gardenTitle() : careerTitle();
     if (page >= Page::WinchDesk)
         return rescueTitle();
     if (page >= Page::Points)
@@ -297,7 +297,7 @@ Str Game::title() const {
 }
 Str Game::body() const {
     if (page >= Page::Career)
-        return careerBody();
+        return page >= Page::Garden ? gardenBody() : careerBody();
     if (page >= Page::WinchDesk)
         return rescueBody();
     if (page >= Page::Points)

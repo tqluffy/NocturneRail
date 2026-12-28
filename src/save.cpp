@@ -77,6 +77,10 @@ bool valid(const fs::path &f, Run &r) {
             return false;
         mask |= 1 << id;
     }
+    if (r.crop < 0 || r.crop > 3 || r.seedBank < 0 || r.seedBank > 1 || !(r.growth >= 0 && r.growth <= 30000) ||
+        (r.crop && !(mask & (1 << Greenhouse))) || (r.crop == 3 && !r.seedBank))
+        return false;
+    int growers = 0;
     if ((r.trapped & ~r.crew) != 0 || (r.trapped && !r.split))
         return false;
     if (r.split < 0 || r.split >= r.count || (r.split && r.station != Ridge) || (!r.split && r.rear) ||
@@ -86,7 +90,9 @@ bool valid(const fs::path &f, Run &r) {
         return false;
     for (int j = 1; j <= CrewLimit; j++) {
         auto &p = r.staff[j];
-        if (p.duty < 0 || p.duty > Rest || p.bed < -1 || p.bed >= 2 * Cars ||
+        if (p.duty == Gardener && (!(mask & (1 << Greenhouse)) || ++growers > 1))
+            return false;
+        if (p.duty < 0 || p.duty > Gardener || p.bed < -1 || p.bed >= 2 * Cars ||
             (p.bed >= 0 && (!sleeper(p.bed / 2) || !(mask & (1 << (p.bed / 2))))))
             return false;
     }
