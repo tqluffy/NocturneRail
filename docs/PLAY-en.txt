@@ -1,4 +1,4 @@
-NOCTURNE RAIL    v0.1.8    Development build
+NOCTURNE RAIL    v0.1.9    Development build
 Created by 风风风风风子    support@zhtianqi.cn
 
 The sun has vanished.
@@ -6,6 +6,14 @@ As long as the train keeps moving, humanity has hope.
 After every stop, count the passengers again.
 
 Extract the archive. Keep night.pcm beside NocturneRail.exe and run the executable. The game runs offline. Use the first option in Settings to change language.
+
+v0.1.9    Night Ward
+
+  Start fresh. Hold M for 3x simulation when prompted on clear automatic stretches. Release it to resume normal speed. Faults, incidents, manual input and braking interrupt cruise. M still selects routes when parked.
+  After recruiting at the first stop, spend 4 parts on an isolation car via Tab → Train & circuits → Attach a car. Occupancy costs an extra 0.65 charge/s. Exchange a part for 45 charge at the power car.
+  Separate both ticket holders to defer judgement. The passenger stops working. While powered, the echo takes no extra meal and cannot damage the hull in darkness.
+  A blue cross at ground level in Bloodwood or Frost Relay leads to the same night ward. Use F to lead with light. Go dark on amber, wait out red, then relight. Wait for the follower before ringing each bell. Jump onto desks one and three. M returns to the platform and keeps rung bells.
+  Use the paired chart once in Isolation and care to restore a separated echo's memory or upgrade the monitor. An empty car admits a patient and optional companion for one leg. Both leave their posts. Power the car for 6 km and at arrival. A powered infirmary next door improves care.
 
 v0.1.8    A Letter on the Roof
 
@@ -40,7 +48,7 @@ v0.1.4    Signal in the Sand
   Tab → Water and cooling. Desert winds heat the engine. Enable automatic flushing before leaving. A distillery refills your tank at stations. A radio car can spend six charge to prepare automatic speed control for the next hazard. Keep it powered with autopilot engaged.
   Hold S to brace in the storm or shelter behind blue screens. Open both pumps and read the log. The lower pump and the log each reveal one digit. Use the aerial or Tab → Dispatch radio. Select tens and units, adjust left or right and receive the call. Check who reached shelter before opening any doors.
   Read the note on the high platform at Eclipse Park. E boards a gondola at the base of the wheel. Press E beside each glowing lock. Use L to guard against the Announcer. Space jumps out. Missed a lock? Ride another turn. Check the ticket booth afterwards.
-  Up to thirteen cars, including the new distillery and radio car. Access duties and favours from the passenger roll.
+  Up to fourteen cars, including the new distillery and radio car. Access duties and favours from the passenger roll.
 
 v0.1.3    Second Thirteen
 
@@ -80,7 +88,7 @@ v0.1.2    Lost on the North Line
 
   Start a new journey in this development build. Autosave, manual saves and backup recovery work within this build.
   In Story mode, after Bloodwood or Frost Relay, choose Birch Yard on the map. Bring extra fuel and food. The direct route to Dispatch Zero is still available.
-  Tab → Train & circuits → Attach a car. Each freight van holds eight units. Reserved food covers shortages automatically. Withdraw parts by hand. Assign two berths per sleeper. The train can now carry up to thirteen cars.
+  Tab → Train & circuits → Attach a car. Each freight van holds eight units. Reserved food covers shortages automatically. Withdraw parts by hand. Assign two berths per sleeper. The train can now carry up to fourteen cars.
   Rough points, fast crossings and emergency braking damage the rear coupling. Reinforce it in Formation. If the chain catches a broken coupling, fit a spare, lash the car or evacuate and abandon an optional rear car. Abandoning sealed cargo breaks the contract.
   Sort cars with the crane at Birch Yard. An empty van can accept filaments at the east dock. Read the tunnel log near the entrance. Watch the copper traps, red columns and wing joint. Use your torch, jump, dodge and strike.
   Count heads. The doors give stereo and written clues. Recheck identities from the passenger file after returning. Read individual fates after the main ending.

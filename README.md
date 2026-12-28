@@ -2,18 +2,24 @@
 
 太阳已经消失了。只要列车还在前进，人类就还有希望。但请记住，停车之后，重新清点乘客。
 
-Windows x64 单机像素生存游戏。v0.1.8 为可以从发车玩到结局的首条线路开发版。完整长篇仍在开发。
+Windows x64 单机像素生存游戏。v0.1.9 为可以从发车玩到结局的首条线路开发版。完整长篇仍在开发。
 
 [内测下载与版本记录](https://github.com/tqluffy/NocturneRail/releases) · 选择带 win64 字样的压缩包。
 
 ## 运行
 
-- 本地开发包位于 .output/NocturneRail/NocturneRail.exe。还可解压 .output/NocturneRail-v0.1.8-win64.zip。保留同目录 night.pcm。
+- 本地开发包位于 .output/NocturneRail/NocturneRail.exe。还可解压 .output/NocturneRail-v0.1.9-win64.zip。保留同目录 night.pcm。
 - [中文操作](docs/PLAY-zh-CN.txt) · [English](docs/PLAY-en.txt)
 - 本轮开发不做跨版本存档迁移，请新开行程。默认将游戏数据写入 %LOCALAPPDATA%\NocturneRail。启动参数 --portable 使用程序旁的 saves 目录。
 - 无需安装游戏引擎，没有遥测、广告、联网或外部链接跳转。关于作者页支持复制地址。
 - [开发进度](docs/进度.md) · [游戏更新](docs/更新.md) · [技术与存档](docs/技术.md) · [游戏设计](docs/设计.md) · [验证记录](docs/验证.md)
 - **以下内容有剧透** [世界与剧情](docs/世界与剧情-剧透.md) · [路线及结局攻略](docs/攻略-剧透.md)
+
+## 夜班候诊室
+
+- 首站接人后可以用 4 个零件加挂隔离车。重号票出现时，选择分室留观即可暂缓判断。隔离车也可用来安排一名乘客休养和一名同伴陪护。
+- 在绯林哨所或冻湖中继的地面寻找蓝十字。进入候诊室后用手电引路，红光巡检时关灯。病历可以带回隔离车。
+- 过了危险区，在自动驾驶下看到快进提示时按住 M，松开恢复原速。线路事件不会被跳过。
 
 ## 车顶来信
 
