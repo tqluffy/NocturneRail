@@ -232,7 +232,13 @@ void hud(Canvas &c, const Game &g, float t) {
     haze(c, 23 + w / 2, 338, w / 2 + 10, 68, 27, 121);
     node(c, 20, 337, true, t);
     type(c, 33, 330, goal, moon, size);
-    if (g.guide > 0 && !g.danger() && !g.firstRun() && !(g.r.towChoice && g.r.step == 1 && g.r.outside)) {
+    if (g.canCruise()) {
+        Str cue = g.cruising ? g.tr(L"快进  ×3", L"Cruise  x3")
+                             : g.label(Map) + g.tr(L" 按住快进", L" hold to cruise");
+        if (measure(cue, 12) + w < 575)
+            type(c, 621, 330, cue, g.cruising ? Gold : mist, 12, Align::Right);
+    } else if (g.guide > 0 && !g.danger() && !g.firstRun() &&
+               !(g.r.towChoice && g.r.step == 1 && g.r.outside)) {
         Str s = g.label(Log) + g.tr(L"  乘客与编组    ", L"  Crew & cars    ") + g.label(Back) +
                 g.tr(L"  暂停", L"  Pause");
         if (g.safeToSave() && g.credit() > 0)

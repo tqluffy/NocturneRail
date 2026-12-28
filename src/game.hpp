@@ -644,6 +644,9 @@ struct Game {
     Str dutyName(int d) const;
     int helper(int duty) const;
     void tick(Input in);
+    void stepOnce(Input in);
+    bool canCruise() const;
+    bool cruising = false;
     void action(int delta = 0);
     void start();
     void embark(int id);

@@ -296,7 +296,7 @@ void Game::travel(Input in) {
                                         (r.jumper ? 1.25f : 1.f) * (fitted(2) && online(Engine) ? .78f : 1.f) *
                                         (.47f + r.speed * .004f + (r.throttle == 3 ? .23f : 0)));
     r.integrity -= dx * (r.speed > 85 ? .00085f : .00024f);
-    if (r.event && !r.handled && r.meters < r.track * .57f) {
+    if (r.event && !r.handled && r.meters < r.track * .47f) {
         r.handled = 1;
         if (r.event == 6 && crewCount() < 2)
             r.event = 5;
@@ -479,7 +479,25 @@ void Game::finish(int option) {
     open(Page::Ending);
     sound(Cue::Bell);
 }
+bool Game::canCruise() const {
+    return page == Page::Play && r.driving && r.hazard && r.autoDrive && !emergency && !calling() &&
+           r.fire < 0 && !r.cut && shadeX <= 0 && r.fuel > 0 && r.power > 0 && r.heat < 54 && r.integrity > 0 &&
+           !tipFrames && r.meters > brakingMeters() + 150;
+}
 void Game::tick(Input in) {
+    // Only idle time is compressed. Evaluate every normal simulation step.
+    cruising = false;
+    bool fast = in.held == Map && !(in.press & ~Map) && canCruise();
+    stepOnce(in);
+    if (fast) {
+        for (int i = 0; i < 2 && canCruise(); ++i) {
+            cruising = true;
+            stepOnce({});
+        }
+        cruising = cruising && canCruise();
+    }
+}
+void Game::stepOnce(Input in) {
     if (replyTicks > 0)
         --replyTicks;
     if (tipFrames > 0)
