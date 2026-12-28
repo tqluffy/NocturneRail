@@ -57,6 +57,10 @@ inline int replay(Display &display, Canvas &c) {
     shot(L"keys");
     test.open(Page::About);
     shot(L"about");
+    test.open(Page::Archive);
+    shot(L"archive");
+    test.open(Page::Medals);
+    shot(L"medals");
     test.open(Page::Title);
     auto prev = test.page;
     Audio mix;
@@ -92,6 +96,17 @@ inline int replay(Display &display, Canvas &c) {
             prev = test.page;
         }
         if (test.page == Page::Play) {
+            if (!test.r.outside && !test.r.driving && test.r.station == 0) {
+                Game preview = test;
+                preview.open(Page::Bag);
+                render(c, preview, ticks * Step);
+                capture(L"bag", c);
+                preview.open(Page::Pause);
+                render(c, preview, ticks * Step);
+                capture(L"pause", c);
+            }
+            if (test.danger())
+                shot(L"hazard");
             if (!test.r.outside)
                 shot(test.r.driving ? L"drive" : L"cab");
             if (test.r.outside && test.r.p.x > 390)

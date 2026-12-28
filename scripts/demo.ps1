@@ -15,7 +15,7 @@ try {
     if($LASTEXITCODE){throw 'Encoding failed'}
     & ffmpeg -v error -i "$preview/NocturneRail.mp4" -f null -
     if($LASTEXITCODE){throw 'Video verification failed'}
-    foreach($name in 'title','cab','passenger','field1','field3','inspector','menu29','menu5-en','field3-en'){
+    foreach($name in 'title','cab','passenger','field1','field3','inspector','menu29','menu5-en','field3-en','menu5','menu11','menu10','menu7','options','pause','bag','hazard','menu20'){
         & ffmpeg -loglevel error -y -i "$name.bmp" -vf 'scale=1280:720:flags=neighbor' "$preview/$name.png"
         if($LASTEXITCODE){throw 'Capture conversion failed'}
     }

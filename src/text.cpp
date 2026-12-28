@@ -54,7 +54,7 @@ Str Game::prompt() const {
     default:
         return {};
     }
-    return L"[ " + label(Use) + L" ]  " + text;
+    return text;
 }
 Str Game::objective() const {
     if (r.driving)

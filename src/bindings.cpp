@@ -80,7 +80,7 @@ void Game::bind(int vk) {
         dirty = true;
         return;
     }
-    if (vk <= 0 || vk > 254 || vk == VK_MENU || vk == VK_F11 || vk == VK_LWIN || vk == VK_RWIN) {
+    if (vk <= 0 || vk > 254 || vk == VK_MENU || vk == VK_F2 || vk == VK_F11 || vk == VK_LWIN || vk == VK_RWIN) {
         notify(tr(L"系统保留键", L"Reserved key"));
         return;
     }
@@ -95,6 +95,9 @@ void Game::bind(int vk) {
     dirty = true;
     waiting = false;
     tipFrames = 0;
+}
+Str Game::bindingName(int i, int j) const {
+    return choice == i % 8 && column == j && waiting ? L"..." : keyName(cfg.keys[i][j]);
 }
 std::vector<Str> Game::bindings() const {
     std::vector<Str> out;

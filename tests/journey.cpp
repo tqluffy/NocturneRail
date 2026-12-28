@@ -29,9 +29,9 @@ static void step(unsigned held = 0, unsigned press = 0) {
             g.cfg.en = en;
             auto layoutInfo = layout(g);
             WrappedText text;
-            text.append(g.body().c_str(), 14, 397);
+            text.append(g.body().c_str(), 14, 340);
             if (g.page != Page::Play && g.page != Page::Title) {
-                check(!text.overflow && 86 + 20 * text.count <= layoutInfo.y + 5, "body layout");
+                check(!text.overflow && 75 + 20 * text.count <= layoutInfo.y + 5, "body layout");
                 for (auto &row : g.rows())
                     check(measure(row.c_str(), 11) <= layoutInfo.w - 34, "row width");
             }

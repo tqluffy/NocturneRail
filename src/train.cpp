@@ -29,6 +29,8 @@ int Game::next(int row) const {
 }
 void Game::start() {
     r = Run{};
+    guide = 1080;
+    clean = false;
     r.mode = mode;
     r.seed = editSeed;
     if (mode == Hard) {
@@ -322,6 +324,8 @@ void Game::tick(Input in) {
         }
         return;
     }
+    if (guide > 0)
+        --guide;
     if (r.hp <= 0 || r.integrity <= 0) {
         open(Page::Loss);
         return;

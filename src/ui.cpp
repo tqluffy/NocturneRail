@@ -1,203 +1,244 @@
-#include "art.hpp"
+#include "lighting.hpp"
+#include "story.hpp"
+#include <bit>
 namespace rail {
-const Ink slate = 0x111c2a, brass = 0x966548;
 Layout layout(const Game &g) {
     int n = int(g.rows().size());
     if (g.page == Page::Title)
-        return {46, 164, 165, 28, n};
-    int spacing = n > 11 ? 18 : n > 7 ? 20 : n > 5 ? 22 : 25;
-    return {117, (n <= 3 && g.page != Page::Route ? 285 : 302) - spacing * n, 406, spacing, n};
+        return {43, 156, 153, 28, n};
+    int spacing = n > 11 ? 19 : n > 8 ? 21 : n > 6 ? 24 : n > 4 ? 26 : 29;
+    int bottom = n > 8 ? 310 : n > 4 ? 309 : n == 1 ? 288 : 302;
+    int width = g.page == Page::Options || g.page == Page::Keys ? 309 : 390;
+    return {39, bottom - spacing * n, width, spacing, n};
 }
-static void hud(Canvas &c, const Game &g) {
-    auto &r = g.r;
-    auto bar = [&](int x, int val, const wchar_t *name, Ink col) {
-        c.text(x, 10, name, Dim, 12);
-        c.text(x + 78, 10, to_wstring(val).c_str(), Pearl, 12, Align::Right);
-        c.rect(x, 26, 78, 3, 0x293849);
-        c.rect(x, 26, clampi(val * 78 / 100, 0, 78), 3, val > 20 ? col : Blood);
-    };
-    c.wash(0, 0, W, 39, 0x060e19, 231);
-    c.h(0, 38, W, 0x574439);
-    bar(15, r.hp, g.tr(L"生命", L"HP"), 0xef7056);
-    bar(106, ir(r.integrity), g.tr(L"车况", L"Hull"), 0xc0c7bb);
-    bar(197, ir(r.fuel), g.tr(L"燃油", L"Fuel"), Gold);
-    bar(288, ir(r.power), g.tr(L"电力", L"Cell"), Ice);
-    auto stats = Str(g.tr(L"粮 ", L"Food ")) + to_wstring(r.food) + g.tr(L"    零件 ", L"   Parts ") +
-                 to_wstring(r.scrap) + g.tr(L"    弹 ", L"   Ammo ") + to_wstring(r.ammo) +
-                 g.tr(L"    药 ", L"   Kits ") + to_wstring(r.kits);
-    c.text(621, 13, stats.c_str(), Bone, 13, Align::Right);
-    c.wash(0, 319, W, 41, Black, 227);
-    c.h(0, 319, W, brass);
-    auto goal = g.objective();
-    c.text(15, 331, goal.c_str(), Pearl, measure(goal.c_str(), 14) > 455 ? 12 : 14);
-    Str hint = g.label(Log) + g.tr(L" 日志    ", L" Log   ") + g.label(Back) + g.tr(L" 暂停", L" Pause");
-    c.text(622, 332, hint.c_str(), Dim, 12, Align::Right);
-    Str location = g.name(r.station) + L"     /    " + to_wstring(r.km) + L" km";
-    c.wash(12, 47, measure(location.c_str(), 13) + 24, 23, Black, 185);
-    c.text(24, 52, location.c_str(), Pearl, 13);
-    if (r.driving) {
-        if (!r.throttle && !r.autoDrive && r.speed < 1) {
-            c.wash(210, 61, 200, 23, Black, 212);
-            c.text(310, 65, (g.label(Up) + g.tr(L" 加挡恢复运行", L" throttle to resume")).c_str(), Gold, 13,
-                   Align::Center);
-        }
-        if (g.danger()) {
-            c.wash(140, 102, 360, 34, Black, 229);
-            Str instruction =
-                g.ice() ? g.label(Down) + g.tr(L" 破损道岔 · 降挡至 50 以下", L" Broken points / slow below 50")
-                        : g.label(Up) + g.tr(L" 追影区 · 加速至 88 以上", L" Echoes / speed above 88");
-            c.text(320, 109,
-                   (instruction + L"   /   " + to_wstring(ir(r.meters - r.track * .64f)) + L" m").c_str(), Gold,
-                   14, Align::Center);
-            c.h(146, 131, clampi(ir(348 * (r.meters / r.track - .64f) / .27f), 0, 348), Gold);
-        }
-        c.wash(430, 47, 196, 53, Black, 217);
-        if (r.fuel <= 0)
-            c.text(320, 78, g.tr(L"应急牵引 · 车况持续下降", L"Reserve drive / hull deteriorating"), Blood, 13,
-                   Align::Center);
-        c.text(442, 54, (to_wstring(ir(r.speed)) + L" km/h").c_str(), Gold, 18);
-        c.text(
-            614, 58,
-            (Str(g.tr(L"挡位 ", L"Gear ")) + to_wstring(r.throttle) + L"    " + to_wstring(ir(r.heat)) + L" C")
-                .c_str(),
-            Bone, 12, Align::Right);
-        c.h(444, 85, 166, 0x445468);
-        c.h(444, 85, ir(166 * (1 - r.meters / r.track)), Gold);
-        c.oval(444 + ir(166 * (1 - r.meters / r.track)), 85, 2, 2, Pearl);
-    }
-    if (g.activeBoss()) {
-        c.wash(210, 46, 220, 39, Black, 217);
-        c.text(320, 50, g.tr(L"检票机", L"The Inspector"), Gold, 14, Align::Center);
-        for (int j = 0; j < 6; j++)
-            c.rect(225 + 32 * j, 72, 29, 4, j < r.boss ? Blood : 0x4a3939);
-        if (r.expose)
-            c.h(225, 79, r.expose / 4, Ice);
-    }
-    auto p = g.prompt();
-    if (!p.empty()) {
-        int w = measure(p.c_str(), 14) + 24, x = clampi(ir(r.p.x), 320, 730);
-        x = clampi(ir(r.p.x) - x + 320, w / 2 + 6, W - w / 2 - 6);
-        int y = ir(r.p.y) - 78;
-        c.rect(x - w / 2, y, w, 24, Black);
-        c.box(x - w / 2, y, w, 24, brass);
-        c.text(x, y + 4, p.c_str(), Gold, 14, Align::Center);
+namespace ui {
+static bool exterior(const Game &g) {
+    switch (g.page) {
+    case Page::Title:
+    case Page::Slots:
+    case Page::Setup:
+    case Page::Archive:
+    case Page::Medals:
+    case Page::Review:
+    case Page::Confirm:
+    case Page::Intro:
+        return true;
+    case Page::Keys:
+    case Page::Options:
+        return g.previous == Page::Title;
+    default:
+        return false;
     }
 }
-void render(Canvas &c, const Game &g, float t) {
-    Page p = g.page;
-    bool title = p == Page::Title;
-    if (title || p == Page::Slots || p == Page::Setup || p == Page::Confirm || p == Page::Archive ||
-        p == Page::Review || p == Page::Intro || (p == Page::Options && g.previous == Page::Title))
-        cover(c, t, g.cfg.en != 0);
+static void backdrop(Canvas &c, const Game &g, float t) {
+    auto p = g.page;
+    if (exterior(g))
+        cover(c, t, g.cfg.en != 0, p == Page::Title);
     else if (p == Page::About || p == Page::Ending) {
         landscape(c, t, 0, p == Page::About ? 1 : 6, true);
-        for (int i = 0; i < 7; i++) {
-            int x = 4 + i * 12;
-            tree(c, x, 360, 170 + i * 19, 0x0c1222, i);
-        }
+        for (int i = 0; i < 7; i++)
+            tree(c, 4 + i * 12, 360, 170 + i * 19, 0x0c1222, i);
         signal(c, 570, 260, p == Page::About);
         track(c, 0, 260);
-        weather(c, t, 105, 9, 1);
+        actor(c, 496, 260, -1, 0, 0, 0, t);
+        weather(c, t, g.cfg.snow * 67, 9, 1);
     } else
         world(c, g, t);
-    if (p == Page::Play)
-        hud(c, g);
-    else {
-        auto rows = g.rows();
-        auto l = layout(g);
-        if (!title) {
-            c.wash(0, 0, W, H, Black, 114);
-            c.rect(94, 25, 460, 311, Black);
-            c.rect(90, 21, 460, 311, slate);
-            c.box(90, 21, 460, 311, brass);
-            c.box(94, 25, 452, 303, 0x3b3939);
-            for (int a : {99, 540})
-                for (int b : {30, 322})
-                    c.oval(a, b, 2, 2, brass);
-            c.text(118, 40, g.title().c_str(), Pearl, 22);
-            c.micro(518, 51, "NR / 07", Gold, Align::Right, 2);
-            c.h(118, 72, 403, brass);
-            WrappedText body;
-            body.append(g.body().c_str(), 14, 397);
-            for (int j = 0; j < body.count; j++)
-                c.text(119, 86 + j * 20, body.lines[j], Bone, 14);
-            if (p == Page::Relay) {
-                for (int j = 0; j < 3; j++) {
-                    int x = 227 + j * 93;
-                    bool lit = g.r.lamps & (1 << j);
-                    c.oval(x, 157, 15, 15, Black);
-                    c.ring(x, 157, 14, 14, brass);
-                    c.oval(x, 157, 9, 9, lit ? Gold : 0x393235);
-                    if (lit)
-                        c.glow(x, 157, 31, Amber, 141);
-                }
-            }
-            if (p == Page::Medals) {
-                const Text goals[] = {
-                    {L"看清信号   /   安全通过危险区", L"Observe the signal   /   Cross safely"},
-                    {L"温度差   /   隔离重影", L"Body heat   /   Isolate an echo"},
-                    {L"一路同行   /   完成护送", L"Alongside   /   Complete escort"},
-                    {L"三盏灯   /   解开联锁", L"Three lights   /   Solve the interlock"},
-                    {L"剪票钳   /   击败检票机", L"Clippers   /   Defeat the Inspector"},
-                    {L"交班   /   剪断旁路", L"Relief shift   /   Cut the bypass"}};
-                for (int j = 0; j < 6; j++) {
-                    bool got = g.hist.medals & (1 << j);
-                    c.text(123, 118 + j * 21, ((got ? L"[+]  " : L"[  ]  ") + Str(g.tr(goals[j]))).c_str(),
-                           got ? Gold : Dim, 14);
-                }
-            }
-            if (l.n <= 3 && p != Page::Route && p != Page::Medals && body.count <= 5) {
-                for (int j = 0; j < 55; j++)
-                    c.h(118 + 7 * j, 192, 4, 0x434348);
-                for (int j = 0; j < 24; j++)
-                    c.rect(467 + j * 2, 185, 1, j % 3 == 0 ? 15 : 11, 0x786353);
-                c.micro(123, 201, "EAST  /  07", brass);
-            }
-            if (p == Page::Route) {
-                for (int i = 0; i < l.n - 1; i++) {
-                    Ink ink = i == g.choice ? Gold : Dim;
-                    c.line(206, 168, 255, 146 + 44 * i, ink);
-                    c.h(255, 146 + 44 * i, 160, ink);
-                    c.oval(415, 146 + 44 * i, 4, 4, ink);
-                    c.text(433, 139 + 44 * i, g.name(g.next(i)).c_str(), ink, 13);
-                }
-                c.h(136, 168, 70, Gold);
-                c.oval(136, 168, 4, 4, Gold);
-            }
-            c.text(
-                318, 307,
-                g.pad
-                    ? g.tr(L"方向键选择    B 确定    Start 返回", L"D-pad select    B accept    Start back")
-                    : g.tr(L"方向键选择    回车确定    Esc 返回", L"Arrows select    Enter accept    Esc back"),
-                Dim, 12, Align::Center);
+    if (p == Page::Title || p == Page::Play)
+        return;
+    // Draw the menu in the shade of the scene, with the eastern skyline kept open.
+    bool wide = p == Page::Route || p == Page::Shop || p == Page::Relay || p == Page::Keys;
+    for (int x = 0; x < W; x++) {
+        float u = clampf((x - (wide ? 263 : 223)) / 310.f, 0, 1);
+        u = u * u * (3 - 2 * u);
+        c.wash(x, 0, 1, H, 0x060d1b, ir(217 - 197 * u));
+    }
+    if (p == Page::Loss || p == Page::Incident)
+        c.glow(0, 130, 300, 0xb23221, 33, 243);
+    else
+        c.glow(33, 45, 250, 0x315880, 35, 204);
+    if (p == Page::Inquiry || p == Page::Evidence) {
+        // Both copies stand under the same compartment lamp.
+        int a = (g.r.crew & 2) ? 1 : 2;
+        haze(c, 498, 243, 42, 54, 66, 195);
+        for (int i = 0; i < 2; i++) {
+            int x = 466 + i * 66;
+            actor(c, x, 274, i ? -1 : 1, 0, a, 0, t);
+            type(c, x, 211, i ? L"B" : L"A", warm, 15, Align::Center);
+            if (g.r.evidence || p == Page::Evidence)
+                node(c, x, 231, g.r.echo != i + 1, t);
         }
-        for (int j = 0; j < l.n; j++) {
-            int y = l.y + j * l.spacing;
-            bool hot = j == g.choice;
-            if (hot) {
-                c.wash(l.x, y, l.w, l.spacing - 2, title ? 0x9e4929 : 0x77432d, 186);
-                c.rect(l.x, y, 3, l.spacing - 2, Gold);
-                c.micro(l.x + 11, y + l.spacing / 2 - 4, ">", Gold);
+    }
+}
+static void switchboard(Canvas &c, const Game &g, float t) {
+    for (int j = 0; j < 3; j++) {
+        int x = 86 + j * 73;
+        bool lit = g.r.lamps & (1 << j);
+        c.line(x, 128, x, 143, 0x9e805b, 149);
+        c.ring(x, 156, 12, 12, 0x795947);
+        c.ring(x, 156, 10, 10, lit ? warm : 0x655244);
+        c.oval(x, 156, 8, 8, lit ? Gold : 0x232439);
+        if (lit) {
+            c.glow(x, 156, 31, Amber, 142);
+            node(c, x, 156, true, t);
+        }
+        if (j < 2)
+            c.line(x + 13, 156, x + 60, 156, 0x937456, 132);
+    }
+}
+static void route(Canvas &c, const Game &g, float t, int n) {
+    int count = n - 1;
+    int y0 = 153;
+    c.line(56, y0, 108, y0, mist, 170);
+    node(c, 56, y0, true, t, Ice);
+    for (int i = 0; i < count; i++) {
+        bool hot = i == g.choice;
+        int y = count == 1 ? y0 : 133 + 40 * i;
+        Ink col = hot ? warm : mist;
+        c.line(108, y0, 143, y, col, hot ? 245 : 124);
+        c.line(143, y, 202, y, col, hot ? 245 : 124);
+        node(c, 202, y, hot, t);
+        type(c, 218, y - 8, g.name(g.next(i)), col, 14);
+    }
+}
+static void record(Canvas &c, const Game &g, float t) {
+    const Text goals[] = {{L"看清信号   /   安全通过危险区", L"Observe the signal   /   Cross safely"},
+                          {L"温度差   /   隔离重影", L"Body heat   /   Isolate an echo"},
+                          {L"一路同行   /   完成护送", L"Alongside   /   Complete escort"},
+                          {L"三盏灯   /   解开联锁", L"Three lights   /   Solve the interlock"},
+                          {L"剪票钳   /   击败检票机", L"Clippers   /   Defeat the Inspector"},
+                          {L"交班   /   剪断旁路", L"Relief shift   /   Cut the bypass"}};
+    for (int j = 0; j < 6; j++) {
+        bool got = g.hist.medals & (1 << j);
+        node(c, 55, 112 + j * 23, got, t);
+        type(c, 72, 104 + j * 23, g.tr(goals[j]), got ? warm : mist, 14);
+    }
+}
+static void inventory(Canvas &c, const Game &g) {
+    auto &r = g.r;
+    const Text labels[] = {{L"生命", L"Health"}, {L"车况", L"Hull"},  {L"燃油", L"Fuel"},   {L"电力", L"Cell"},
+                           {L"口粮", L"Food"},   {L"零件", L"Parts"}, {L"子弹", L"Rounds"}, {L"药箱", L"Kits"}};
+    int values[] = {r.hp, ir(r.integrity), ir(r.fuel), ir(r.power), r.food, r.scrap, r.ammo, r.kits};
+    for (int j = 0; j < 8; j++) {
+        int x = 48 + (j / 4) * 155, y = 86 + j % 4 * 24;
+        type(c, x, y, g.tr(labels[j]), mist, 14);
+        type(c, x + 95, y, r.relic == 3 && j == 6 ? Str(L"∞") : to_wstring(values[j]), moon, 14, Align::Right);
+    }
+    type(c, 48, 190,
+         g.tr(L"扳手与枪械   Lv.", L"Wrench and pistol   Lv.") + to_wstring(r.weapon) +
+             g.tr(L"      护甲   Lv.", L"      Armour   Lv.") + to_wstring(r.armor),
+         moon, 14);
+    type(c, 48, 214,
+         Str(g.tr(L"遗物    ", L"Relic    ")) + g.relicName(r.relic) +
+             g.tr(L"      模块   ", L"      Modules   ") + to_wstring(std::popcount(unsigned(r.gear))),
+         warm, 14);
+    type(c, 48, 235, g.tr(L"种子    ", L"Seed    ") + to_wstring(r.seed), mist, 12);
+}
+static void notes(Canvas &c, const Game &g, float t, Layout l) {
+    Page p = g.page;
+    auto name = g.title();
+    int size = measure(name.c_str(), 26) > 342 ? 20 : 26;
+    type(c, 45, 32, name, Pearl, size, Align::Left, 255, g.cfg.en ? 0 : 2);
+    if (p == Page::Bag) {
+        inventory(c, g);
+        return;
+    }
+    if (p == Page::Keys || p == Page::Options)
+        return;
+    WrappedText body;
+    body.append(g.body().c_str(), 14, 340);
+    if (body.count)
+        haze(c, 286, 75 + body.count * 10, 75, 86, 30 + body.count * 12, 82);
+    for (int j = 0; j < body.count; j++)
+        type(c, 47, 75 + j * 20, body.lines[j], moon, 14);
+    if (p == Page::Pause) {
+        const auto &r = g.r;
+        auto pack = Str(g.tr(L"口粮 ", L"Food ")) + to_wstring(r.food) + g.tr(L"     零件 ", L"     Parts ") +
+                    to_wstring(r.scrap) + g.tr(L"     弹药 ", L"     Ammo ") + to_wstring(r.ammo) +
+                    g.tr(L"     药箱 ", L"     Kits ") + to_wstring(r.kits);
+        type(c, 47, 127, pack, warm, 13);
+        type(c, 47, 150, g.tr(L"F2   隐藏或显示游戏界面", L"F2   Toggle in-game display"), mist, 12);
+    }
+    if (p == Page::Route)
+        route(c, g, t, l.n);
+    if (p == Page::Relay)
+        switchboard(c, g, t);
+    if (p == Page::Medals)
+        record(c, g, t);
+}
+static void options(Canvas &c, const Game &g, int i, int y, const Str &row, Ink col) {
+    auto split = row.find(L"    ");
+    type(c, 68, y, row.substr(0, split), col, 14);
+    if (split == Str::npos)
+        return;
+    Str value = row.substr(row.find_first_not_of(L' ', split));
+    if (g.page == Page::Options && ((i >= 1 && i <= 3) || i == 10)) {
+        int n = i == 1 ? g.cfg.volume : i == 2 ? g.cfg.ambient : i == 3 ? g.cfg.effects : g.cfg.music;
+        for (int j = 0; j < 10; j++) {
+            int h = 2 + j / 2;
+            c.v(192 + j * 9, y + 9 - h, h + 1, j < n ? col : 0x384253);
+            c.v(193 + j * 9, y + 9 - h, h + 1, j < n ? col : 0x384253);
+        }
+    }
+    type(c, 320, y, value, col, 14, Align::Right);
+}
+static void menu(Canvas &c, const Game &g, float t) {
+    auto l = layout(g);
+    auto rows = g.rows();
+    bool title = g.page == Page::Title;
+    if (!title)
+        notes(c, g, t, l);
+    int x = l.x + 9, cy = l.y + l.spacing / 2 - 1;
+    for (int j = 0; j < l.n - 1; j++)
+        c.line(x, cy + j * l.spacing + 4, x, cy + (j + 1) * l.spacing - 4, 0x8e9aa1, 69);
+    for (int j = 0; j < l.n; j++) {
+        bool hot = g.choice == j;
+        int y = cy + j * l.spacing;
+        node(c, x, y, hot, t);
+        if (hot)
+            c.glow(x + 29, y, 76, 0xf88328, 24, 19);
+        Ink color = hot ? warm : (title ? 0xbdc9cd : 0xc3cfd4);
+        int font = title ? 16 : 14;
+        auto &row = rows[j];
+        if (g.page == Page::Options || g.page == Page::Setup)
+            options(c, g, j, y - 8, row, color);
+        else if (g.page == Page::Keys && j < 8 - g.bank) {
+            size_t end = row.find(L"    ");
+            type(c, 68, y - 8, row.substr(0, end), color, 14);
+            for (int k = 0; k < 2; k++) {
+                bool chosen = hot && g.column == k;
+                Str key = g.bindingName(8 * g.bank + j, k);
+                type(c, 213 + 86 * k, y - 8, key, chosen ? warm : mist, 14, Align::Center);
+                if (chosen)
+                    c.line(200 + 86 * k, y + 9, 226 + 86 * k, y + 9, warm, 178);
             }
-            int font = title ? 16 : 14;
-            while (font > 11 && measure(rows[j].c_str(), font) > l.w - 34)
+        } else {
+            while (font > 11 && measure(row.c_str(), font) > l.w - 30)
                 --font;
-            c.text(l.x + 25, y + (l.spacing - font) / 2 - 2, rows[j].c_str(), hot ? Pearl : Bone, font);
+            type(c, x + 18, y - font / 2 - 1, row, color, font, Align::Left, 255, title ? 1 : 0);
         }
-        if (title)
-            c.text(49, 303,
-                   g.pad ? g.tr(L"方向键   /   B 确定", L"D-pad   /   B accept")
-                         : g.tr(L"方向键   /   回车确定", L"Arrows   /   Enter"),
-                   Dim, 12);
     }
-    if (g.tipFrames > 0 || g.waiting) {
-        int size = 13;
-        while (size > 10 && measure(g.toast.c_str(), size) > 598)
-            size--;
-        int w = measure(g.toast.c_str(), size) + 30;
-        int y = p == Page::Play ? 290 : 332;
-        c.rect(320 - w / 2, y, w, 23, Black);
-        c.text(320, y + 4, g.toast.c_str(), Gold, size, Align::Center);
+    if (g.tipFrames <= 0 && !g.waiting) {
+        const wchar_t *hint =
+            title
+                ? (g.pad ? g.tr(L"方向键    B 确定", L"D-pad    B accept")
+                         : g.tr(L"方向键    回车确定", L"Arrows    Enter"))
+                : (g.pad ? g.tr(L"方向键选择    B 确定    Start 返回", L"D-pad    B accept    Start back")
+                         : g.tr(L"方向键选择    回车确定    Esc 返回", L"Arrows    Enter accept    Esc back"));
+        if (g.page == Page::Arrival || g.page == Page::Ending || g.page == Page::Incident ||
+            g.page == Page::Loss)
+            hint = g.pad ? g.tr(L"方向键选择    B 确定", L"D-pad    B accept")
+                         : g.tr(L"方向键选择    回车确定", L"Arrows    Enter accept");
+        type(c, 47, title ? 305 : 324, hint, mist, 12, Align::Left, 192);
     }
+}
+} // namespace ui
+void render(Canvas &c, const Game &g, float t) {
+    ui::backdrop(c, g, t);
+    if (g.page == Page::Play)
+        ui::hud(c, g, t);
+    else
+        ui::menu(c, g, t);
+    ui::message(c, g);
 }
 } // namespace rail

@@ -118,6 +118,10 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM k, LPARAM l) {
                 in = {};
                 return 0;
             }
+            if (k == VK_F2 && game.page == Page::Play) {
+                game.clean = !game.clean;
+                return 0;
+            }
             if (k == VK_F11) {
                 game.cfg.full ^= 1;
                 game.dirty = true;

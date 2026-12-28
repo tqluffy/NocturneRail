@@ -294,8 +294,14 @@ static void yard(Canvas &c, int cam, const Game &g, float t) {
             fixture(c, 824 - cam, g.height(824), 2, t);
         signal(c, 887 - cam, g.height(824), !r.relay);
         if (!(r.crew & (1 << r.station)) && !r.refused) {
-            actor(c, 623 - cam, Ground, -1, 0, r.station, 0, t);
-            c.micro(623 - cam, 215, "...", Gold, Align::Center, 1, 2);
+            if (g.page == Page::Recruit) {
+                c.glow(523, 249, 80, Gold, 77);
+                actor(c, 523, Ground, -1, 0, r.station, 0, t);
+            } else {
+                actor(c, 623 - cam, Ground, -1, 0, r.station, 0, t);
+                if (g.page == Page::Play)
+                    c.micro(623 - cam, 215, "...", Gold, Align::Center, 1, 2);
+            }
         }
     } else {
         signal(c, 470 - cam, Ground, true);
@@ -314,11 +320,13 @@ static void yard(Canvas &c, int cam, const Game &g, float t) {
 void world(Canvas &c, const Game &g, float t) {
     auto &r = g.r;
     auto &p = r.p;
-    int cam = clampi(ir(p.x) - 320, 0, 410);
+    bool live = g.page == Page::Play;
+    bool inspection = g.page == Page::Inquiry || g.page == Page::Evidence;
+    int cam = inspection ? 145 : clampi(ir(p.x) - (live ? 320 : 465), 0, 410);
     float scroll = cam + r.distance * .13f;
     int zone = r.driving ? r.dest : r.station;
     landscape(c, t, scroll, zone, false);
-    if (r.outside)
+    if (r.outside && !inspection)
         yard(c, cam, g, t);
     else {
         track(c, cam + int(r.distance), 309);
@@ -326,14 +334,14 @@ void world(Canvas &c, const Game &g, float t) {
             coach(c, (i ? 320 + (i - 1) * 255 : 0) - cam, i, g, t);
         int n = 0;
         for (int j = 1; j <= 5; j++)
-            if (r.crew & (1 << j)) {
+            if (!inspection && (r.crew & (1 << j))) {
                 float a = sin(t * .83f + j);
                 actor(c, 605 + n * 43 - cam + ir(10 * a), Ground, cos(t * .83f + j) > 0 ? 1 : -1, a, j, 0, t);
                 n++;
             }
-        if (r.caseState == 1)
+        if (!inspection && r.caseState == 1)
             actor(c, 730 - cam, Ground, -1, 0, (r.crew & 2) ? 1 : 2, 0, t);
-        if (r.driving) {
+        if (live && r.driving) {
             int u = 670 - int(r.distance * .31f) % 810;
             c.rect(u, 19, 8, 307, Black);
             c.rect(u - 23, 63, 52, 6, Black);
@@ -341,14 +349,24 @@ void world(Canvas &c, const Game &g, float t) {
             c.glow(603, 242, 99, Gold, 62);
         }
     }
+    if (inspection) {
+        weather(c, t, g.cfg.snow * 32, r.speed, zone);
+        return;
+    }
     int x = ir(p.x) - cam, y = ir(p.y);
+    if (g.page == Page::Recruit) {
+        x = 461;
+        y = Ground;
+    }
     c.glow(x, y - 24, 58, Gold, 39);
     if (r.lamp)
         for (int i = 0; i < 130; i++) {
             int a = i / 4;
             c.wash(x + p.face * (i + 12), y - 20 - a, 1, 2 * a + 1, 0xffd188, (130 - i) / 3);
         }
-    if (!r.inv || (r.inv / 7) % 2 == 0)
+    if (!live)
+        actor(c, x, y, g.page == Page::Recruit ? 1 : p.face, 0, 0, 0, t);
+    else if (!r.inv || (r.inv / 7) % 2 == 0)
         actor(c, x, y, p.face,
               abs(p.vy) > 2   ? .9f
               : abs(p.vx) > 6 ? sin(t * 19)
@@ -358,11 +376,11 @@ void world(Canvas &c, const Game &g, float t) {
               : r.dodge     ? 2
                             : 0,
               t);
-    if (r.gun > 14) {
+    if (live && r.gun > 14) {
         c.line(x, y - 21, x + 318 * p.face, y - 22, Gold);
         c.glow(x + 19 * p.face, y - 21, 35, Amber, 172);
     }
-    if (r.inv > 82)
+    if (live && r.inv > 82)
         c.wash(0, 0, W, H, Blood, 29);
     if (r.outside) {
         for (int i = 0; i < 60; i++) {

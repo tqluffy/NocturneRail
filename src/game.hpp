@@ -148,7 +148,9 @@ struct Game {
     Page page = Page::Title, previous = Page::Title;
     int choice = 0, slot = 0, mode = 0, editSeed = 71, review = 0, tipFrames = 0, tab = 0;
     int column = 0, bank = 0;
-    bool waiting = false;
+    bool waiting = false, clean = false;
+    int guide = 1080;
+    Str bindingName(int index, int columnIndex) const;
     unsigned key(int vk) const;
     void bind(int vk);
     std::vector<Str> bindings() const;
@@ -168,6 +170,8 @@ struct Game {
         tipFrames = frames;
     }
     void open(Page p, int row = 0) {
+        if (p != Page::Play && p != page)
+            tipFrames = 0;
         page = p;
         choice = row;
     }

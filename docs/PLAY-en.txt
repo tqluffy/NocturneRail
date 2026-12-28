@@ -17,7 +17,8 @@ First departure
 Controls
   Move and select with the arrows or WASD. Enter confirms, Esc goes back or pauses. Click to select a menu entry.
   Space jumps. Hold J to swing. K shoots in the direction you face. Shift dashes. H uses a kit. F toggles the torch. Mouse buttons attack and shoot.
-  Tab shows records, manifest and inventory. F11 toggles fullscreen. F5 saves aboard a stationary train.
+  Tab shows records, manifest and inventory. F2 hides or restores the HUD. F11 toggles fullscreen. F5 saves aboard a stationary train.
+  The four top-left symbols show health, hull, fuel and power. Pause to check supplies. Tab and Inventory show exact levels.
   In Key bindings use left or right to choose the main or alternate key. Enter listens for a new key. Delete clears the alternate. Esc cancels.
   XInput uses the D-pad or left stick, A to jump, B to interact, X to strike, Y to dodge, RB to shoot, LB for the log, View for routes and Start to pause. Press the left stick for the torch or right stick to heal.
   Assist can halve damage or prevent combat damage. The game contains themes of loss, injury and darkness, with brief flashes.

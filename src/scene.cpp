@@ -207,7 +207,7 @@ static void viaduct(Canvas &c, int y, float t) {
         c.curve(x, y - 56, x + 74, y - 28, x + 146, y - 56, Black);
     }
 }
-void cover(Canvas &c, float t, bool en) {
+void cover(Canvas &c, float t, bool en, bool lettering) {
     landscape(c, t, 0, 0, true);
     viaduct(c, 244, t);
     for (int j = 0; j < 24; j++) {
@@ -223,8 +223,11 @@ void cover(Canvas &c, float t, bool en) {
     for (int x = 0; x < 340; x++)
         c.wash(x, 0, 1, H, 0x050a16, clampi(246 - x * x / 397, 0, 249));
     weather(c, t, 195, 8, 0);
+    if (!lettering)
+        return;
     c.micro(49, 42, "EASTBOUND    /    07", Gold, Align::Left, 2);
-    c.h(49, 55, 171, 0x846345);
+    for (int i = 0; i < 172; i++)
+        c.dot(49 + i, 55, Gold, 120 - i * 2 / 3);
     if (en) {
         c.text(46, 62, L"NOCTURNE", Pearl, 35);
         c.text(48, 102, L"RAIL", Gold, 27, Align::Left, 8);
