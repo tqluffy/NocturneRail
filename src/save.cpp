@@ -77,6 +77,8 @@ bool valid(const fs::path &f, Run &r) {
             return false;
         mask |= 1 << id;
     }
+    if (r.seals < 0 || r.seals > 3 || r.archivePart < 0 || r.archivePart > 2 || (r.archivePart && r.seals != 3))
+        return false;
     if (r.roof < 0 || r.roof > 5 || r.releaseTicks < 0 || r.releaseTicks > 150 || r.answer < 0 ||
         r.answer > 2 || r.wireHits < 0 || r.wireHits > 2 || r.towChoice < 0 || r.towChoice > 2 ||
         (r.roof && (r.step || r.station || r.towChoice)))

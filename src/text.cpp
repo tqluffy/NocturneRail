@@ -125,6 +125,12 @@ Str Game::prompt() const {
                : r.cleared || !r.station ? tr(L"选择东行线路", L"Set route")
                                          : tr(L"下车搜寻", L"Disembark");
         break;
+    case Spot::MirrorDoor:
+        return tr(L"进入倒悬车厢", L"Enter inverted car");
+    case Spot::Seal:
+        return tr(L"扳下铜闸", L"Pull copper switch");
+    case Spot::Deck:
+        return tr(L"听取程音的录音", L"Play Yin's tape");
     case Spot::Glass:
         return tr(L"查看敲响的窗", L"Check the knocking");
     case Spot::Door:
@@ -171,6 +177,8 @@ Str Game::objective() const {
         return ridgeGoal();
     if (branch)
         return branchGoal();
+    if (r.step == 1 && r.relay && r.outside && !r.archivePart)
+        return firstGoal();
     if (r.towChoice && r.step < 2 && (!r.step || !r.driving))
         return firstGoal();
     if (r.driving)
@@ -223,6 +231,8 @@ Str Game::title() const {
     if (page >= Page::Hold && page <= Page::Coupler)
         return transportTitle();
     switch (page) {
+    case Page::Recorder:
+        return tr(L"零三点十七分   /   程音", L"03:17   /   Yin");
     case Page::Family:
         return tr(L"方禾   /   迟到的班次", L"Fang   /   The late service");
     case Page::Salvage:
@@ -328,6 +338,14 @@ Str Game::body() const {
         return chapterBody();
     if (page >= Page::Hold && page <= Page::Coupler)
         return transportBody();
+    if (page == Page::Recorder) {
+        Str line = r.towChoice == 1 ? tr(L"「哥，你拉过来的是我的声音。」", L"‘You pulled my voice across.’")
+                   : r.towChoice == 2 ? tr(L"「你切断了钢索。我只好把声音藏进车里。」",
+                                           L"‘You cut the cable. I hid my voice on the train.’")
+                                      : tr(L"「哥，别相信一模一样的回音。」", L"‘Never trust a perfect echo.’");
+        return line + tr(L"「人听见敲门会问是谁。它只会一模一样地敲回来。」",
+                         L" ‘A person asks who is there. It knocks back exactly as you did.’");
+    }
     if (page == Page::Family)
         return tr(L"女孩掰开灯果，露出两粒种子。「姐，我就知道你认得那行字。」她想在这里重建苗圃。方禾看向你，"
                   L"手里握着那张还没到站的票。",
@@ -435,6 +453,11 @@ Str Game::body() const {
                tr(L"%   熄灯会放任重影破坏设施。停暖会在冻湖受伤。",
                   L"%   Echoes damage unlit cars. No heat means frostbite at Frost Relay.");
     case Page::Inquiry:
+        if (r.voicePlayed)
+            return r.echo == 1 ? tr(L"录音里传来三声敲击。A 原样敲了三声。B 小声问：「谁在外面？」",
+                                    L"Three knocks on tape. A copies all three. B asks who is outside.")
+                               : tr(L"录音里传来三声敲击。A 小声问：「谁在外面？」B 原样敲了三声。",
+                                    L"Three knocks on tape. A asks who is outside. B copies all three.");
         return person((r.crew & 2) ? 1 : 2) +
                tr(L" 的票用了两次。监控里 A 彻夜未眠，B 睡了七小时。领餐本上只有一个签名。谁是重影？",
                   L" used one ticket twice. A never slept. B slept seven hours. Only one signed for food. "

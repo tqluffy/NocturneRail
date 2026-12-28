@@ -1,6 +1,8 @@
 #include "game.hpp"
 namespace rail {
 Str Game::branchName(int area) const {
+    if (area == 6)
+        return tr(L"倒悬车厢", L"Inverted car");
     if (area == 5)
         return tr(L"绯林旧苗圃", L"Old Nursery");
     if (area == 4)
@@ -12,6 +14,8 @@ Str Game::branchName(int area) const {
     return tr(L"无名站", L"Nameless");
 }
 Str Game::branchGoal() const {
+    if (branch == 6)
+        return mirrorGoal();
     if (branch == 5)
         return seedGoal();
     if (branch == 4)
@@ -48,6 +52,7 @@ Str Game::branchGoal() const {
     return label(Map) + tr(L" 返回站台", L" return to platform");
 }
 void Game::enterBranch(int id) {
+    inverted = false;
     nursery = {};
     lake = {};
     combat = {};
@@ -62,7 +67,8 @@ void Game::enterBranch(int id) {
     notify(label(Map) + tr(L" 可随时返回站台 · 返车后保存", L" to retreat at any time. Board to save."), 336);
 }
 void Game::leaveBranch() {
-    bool upper = branch == 5 || branch == 4;
+    inverted = false;
+    bool upper = branch >= 4;
     branch = swim = climb = phase = 0;
     r.p = upper ? Body{824, float(height(824))} : Body{949, Ground};
     r.inv = 115;
@@ -72,6 +78,8 @@ void Game::leaveBranch() {
     notify(label(Map) + tr(L" 登车，或再次进入支线", L" board or enter the siding again."));
 }
 Spot Game::branchSpot() const {
+    if (branch == 6)
+        return mirrorSpot();
     if (branch == 5)
         return seedSpot();
     if (branch == 4)
@@ -100,6 +108,10 @@ Spot Game::branchSpot() const {
     return Spot::None;
 }
 void Game::branchUse() {
+    if (branch == 6) {
+        mirrorUse();
+        return;
+    }
     if (branch == 5) {
         seedUse();
         return;
@@ -186,6 +198,10 @@ Str Game::discovery() const {
     return tr(notes[storyBeat]);
 }
 void Game::sideStep(Input in) {
+    if (branch == 6) {
+        mirrorStep(in);
+        return;
+    }
     if (branch == 5) {
         seedStep(in);
         return;

@@ -82,6 +82,7 @@ enum class Page {
     TeamReport,
     Salvage,
     Family,
+    Recorder,
     Sidings,
     Hold,
     Berths,
@@ -154,6 +155,9 @@ enum class Spot {
     MistValve,
     Seeds,
     Family,
+    MirrorDoor,
+    Seal,
+    Deck,
     Glass,
     IceTrail,
     BeaconPole,
@@ -282,6 +286,7 @@ struct Passenger {
 constexpr int TeamCount = 6;
 enum Skill { Engineer, Medic, Fighter, Survey };
 struct Run {
+    int seals = 0, archivePart = 0, voicePlayed = 0;
     int releaseTicks = 0, roof = 0, wireHits = 0, towChoice = 0, roofClock = 0, answer = 0;
     int crop = 0, seedBank = 0, lanternFruit = 0, gathered = 0, repeatCrop = 0;
     float growth = 0;
@@ -362,11 +367,19 @@ struct Lake {
     bool storm() const { return clock >= 560; }
 };
 struct Game {
+    bool inverted = false;
+    Spot mirrorSpot() const;
+    Str mirrorGoal() const;
+    void mirrorStep(Input in);
+    void mirrorUse();
+    void recorderAction();
     int launchSlot() const;
     void launch();
     void beginRoof();
     void roofStep(Input in);
-    bool calling() const { return r.towChoice && r.answer == 1 && r.step < 2 && (!r.driving || !r.step); }
+    bool calling() const {
+        return !r.archivePart && r.towChoice && r.answer == 1 && r.step < 2 && (!r.driving || !r.step);
+    }
     Str firstGoal() const;
     void reachCab(int result);
     Str roofHint() const;

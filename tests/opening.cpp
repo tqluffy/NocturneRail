@@ -54,6 +54,59 @@ static void chase(int option) {
     jumpTo(824);
     tap();
     check(g.r.relay, "switch");
+    tap();
+    check(g.branch == 6, "find inverted car");
+    hold(Right, 95);
+    check(g.r.p.x < 125, "red beam reset");
+    for (int x : {318, 588, 858}) {
+        tap(Jump);
+        moveTo(x, false);
+        check(g.nearby() == Spot::Seal, "switch gravity");
+        if (x == 318) {
+            auto c = std::make_unique<Canvas>();
+            render(*c, g, 1.2f);
+            check(g.inverted && g.r.p.y < Ground, "ceiling reached");
+        }
+        tap();
+        if (x == 318) {
+            tap(Map);
+            tap();
+            check(g.branch == 6 && g.r.seals == 1, "resume mirror");
+            tap(Jump);
+            hold(0, 75);
+        }
+    }
+    tap(Jump);
+    moveTo(965, false);
+    tap();
+    check(g.page == Page::Recorder, "Yin's voice");
+    choose(option - 1);
+    check(g.r.archivePart == option && g.r.weapon == option - 1, "tape consequence");
+    tap(Map);
+    tap(Map);
+    check(s.save(g) && s.load(g) && g.r.archivePart == option, "saved recorder");
+    tap(Map);
+    choose(0);
+    for (int i = 0; i < 4500 && g.page != Page::Inquiry; i++)
+        step();
+    check(g.page == Page::Inquiry && g.rows().size() == (option == 1 ? 6 : 5), "duplicate");
+    if (option == 1) {
+        choose(5);
+        check(g.r.voicePlayed, "recording playback");
+    }
+    choose(g.r.echo - 1);
+    check(g.r.caseState == 2, "save the real passenger");
+    if (option == 1) {
+        g.r.missing = 1;
+        g.r.crew = 0;
+        g.r.lost = 2;
+        g.r.station = 8;
+        g.open(Page::Returnee);
+        choose(3);
+        check((g.r.receipt & 4) && g.page == Page::Returnee, "compare breath without freight");
+        choose(int(mix(g.r.seed + 93) % 2));
+        check(g.r.rescuedId == 1, "recover missing passenger");
+    }
 }
 int main() {
     try {

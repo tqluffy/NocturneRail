@@ -138,6 +138,15 @@ void coach(Canvas &c, int x, int car, const Game &g, float t) {
         c.box(x + 188, 182, 40, 90, 0x94785e);
         c.rect(x + 193, 191, 30, 35, 0x28455b);
         c.h(x + 213, 239, 10, Gold);
+        if (g.r.archivePart == 1) {
+            c.rect(x + 93, 210, 32, 19, Black);
+            c.box(x + 94, 211, 30, 17, 0x93654b);
+            for (int v : {x + 102, x + 116}) {
+                c.ring(v, 219, 5, 5, Bone);
+                c.line(v, 219, v + ir(4 * sin(t * 6)), 219 + ir(4 * cos(t * 6)), Gold);
+            }
+            c.light(x + 109, 225, g.r.voicePlayed ? Ice : Amber, 138);
+        }
     } else if (car == Clinic) {
         for (int u : {x + 23, x + 147}) {
             steel(c, u, 255, 76, 10);
@@ -408,6 +417,16 @@ static void yard(Canvas &c, int cam, const Game &g, float t) {
             fixture(c, g.noteX() - cam, g.height(g.noteX()), 1, t);
         if (!r.relay)
             fixture(c, 824 - cam, g.height(824), 2, t);
+        if (r.step == 1 && r.relay && !r.archivePart) {
+            int u = 824 - cam;
+            int top = g.height(824) - 57;
+            c.rect(u - 15, top, 30, 57, Black);
+            c.grad(u - 12, top + 4, 24, 51, 0xce7842, 0x2a1829);
+            c.light(u, top, Gold);
+            c.oval(u, top + 24, 5, 6, Black);
+            c.rect(u - 6, top + 4, 12, 16, Black);
+            c.glow(u, top + 20, 42, Amber, 136);
+        }
         if (r.station == 3 && r.relay) {
             c.light(824 - cam, 183, Gold);
             c.text(824 - cam, 154, g.tr(L"苗圃", L"Nursery"), Gold, 12, Align::Center);
@@ -442,6 +461,10 @@ static void yard(Canvas &c, int cam, const Game &g, float t) {
             beast(c, ir(m.x) - cam, Ground, m.kind, t, m.wind > 0);
 }
 void world(Canvas &c, const Game &g, float t) {
+    if (g.branch == 6) {
+        mirrorScene(c, g, t);
+        return;
+    }
     if (g.r.roof) {
         roofScene(c, g, t);
         return;

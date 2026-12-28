@@ -177,6 +177,9 @@ Str Game::chapterBody() const {
                                   L"   Left repeats all three. Right answers twice.")
                              : tr(L"   左门只答两下，右门照敲三下。",
                                   L"   Left answers twice. Right repeats all three.");
+        if (r.receipt & 4)
+            s += original(r) ? tr(L"   右门有人呼吸。", L"   Breathing on the right.")
+                             : tr(L"   左门有人呼吸。", L"   Breathing on the left.");
         if (r.receipt & 2)
             s += original(r) ? tr(L"   热印在右侧。", L"   Warm print on right.")
                              : tr(L"   热印在左侧。", L"   Warm print on left.");
@@ -213,6 +216,8 @@ std::vector<Str> Game::chapterRows() const {
         out = {tr(L"开左门", L"Open left"), tr(L"开右门", L"Open right"),
                tr(L"敲三下，听回音", L"Knock three times and listen"),
                tr(L"验热印    /    需完成托运", L"Read thermal log   /   Delivery required")};
+        if (r.archivePart == 1)
+            out[3] = tr(L"比对录音   /   检查呼吸", L"Compare tape   /   Check breathing");
         break;
     case Page::Survivors:
         for (int i = 1; i <= CrewLimit; i++)
@@ -338,7 +343,10 @@ void Game::chapterAction() {
             return;
         }
         if (choice == 3) {
-            if (r.contract == -2)
+            if (r.archivePart == 1) {
+                r.receipt |= 4;
+                sound(Cue::Whisper, original(r) ? .8f : -.8f);
+            } else if (r.contract == -2)
                 r.receipt |= 2;
             else
                 notify(tr(L"先到右边货台交付灯丝", L"Deliver filaments at the dock on the right."));

@@ -65,6 +65,9 @@ void Game::action(int delta) {
         else
             open(Page::Play);
         break;
+    case Page::Recorder:
+        recorderAction();
+        break;
     case Page::Family:
         familyAction();
         break;
@@ -286,6 +289,11 @@ void Game::action(int delta) {
         open(Page::Inquiry);
         break;
     case Page::Inquiry:
+        if (i == 5 && r.archivePart == 1) {
+            r.voicePlayed = 1;
+            sound(Cue::DoorAnswer, r.echo == 1 ? -.8f : .8f);
+            return;
+        }
         if (i == 3) {
             r.evidence = 1;
             open(Page::Evidence);
@@ -301,6 +309,10 @@ void Game::action(int delta) {
         }
         if (i + 1 == r.echo) {
             medal(1);
+            if (r.voicePlayed) {
+                auto &personSaved = r.staff[(r.crew & 2) ? 1 : 2];
+                personSaved.trust = std::min(100, personSaved.trust + 15);
+            }
             r.trust += 2;
             r.caseState = 2;
             r.power = std::min(100.f, r.power + 20);

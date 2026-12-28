@@ -440,6 +440,12 @@ void Game::complete() {
     r.food += 1;
     r.scrap += 1;
     sound(Cue::Bell);
+    if (r.step == 1 && !r.archivePart) {
+        notify(label(Use) + tr(L" 再按探查倒悬车厢   ·   ", L" again for inverted car   /   ") + label(Map) +
+                   tr(L" 返车", L" board"),
+               350);
+        return;
+    }
     if (r.station == 3) {
         notify(label(Use) + tr(L" 再按进入苗圃，可派乘客随行 · 下层泵房",
                                L" again for nursery. Assign an escort. Pumps below."),

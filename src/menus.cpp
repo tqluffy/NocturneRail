@@ -28,6 +28,10 @@ std::vector<Str> Game::rows() const {
     auto on = [this](int v) { return Str(v ? tr(L"开", L"On") : tr(L"关", L"Off")); };
     std::vector<Str> rows;
     switch (page) {
+    case Page::Recorder:
+        return {tr(L"保留录音机   /   辨认重影", L"Keep recorder   /   Identify echoes"),
+                tr(L"拆出撞针   /   武器 +1，满级换 4 零件", L"Strip pin   /   +1 weapon, 4 parts at max"),
+                back};
     case Page::Family:
         return {tr(L"留下种子，方禾同行   /   谷物和灯果 +1", L"Leave seeds, Fang stays aboard / +1 food crop"),
                 tr(L"让方禾下车团聚   /   粮 +12，水 +4", L"Fang leaves to rebuild / +12 food, +4 water"),
@@ -127,9 +131,12 @@ std::vector<Str> Game::rows() const {
     case Page::Review:
         return {back};
     case Page::Inquiry:
-        return {tr(L"隔离 A", L"Isolate A"), tr(L"隔离 B", L"Isolate B"), tr(L"暂时信任两人", L"Let both stay"),
+        rows = {tr(L"隔离 A", L"Isolate A"), tr(L"隔离 B", L"Isolate B"), tr(L"暂时信任两人", L"Let both stay"),
                 tr(L"调取热敏验票记录", L"Inspect thermal ticket log"),
                 tr(L"询问乘客", L"Interview passengers")};
+        if (r.archivePart == 1)
+            rows.push_back(tr(L"播放车顶录音", L"Play roof recording"));
+        return rows;
     case Page::Evidence:
         return {tr(L"返回查票", L"Compare tickets")};
     case Page::Recruit:

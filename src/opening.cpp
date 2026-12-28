@@ -23,6 +23,9 @@ Str Game::firstGoal() const {
         return label(Map) + tr(L" 选线出发   ·   ", L" depart   /   ") + label(Log) +
                tr(L" 乘客与编组", L" crew and cars");
     }
+    if (r.relay && !r.archivePart)
+        return label(Use) + tr(L" 高台探查倒悬车厢   ·   ", L" high switch: inverted car   /   ") + label(Map) +
+               tr(L" 返车", L" board");
     if (r.relay)
         return label(Map) + tr(L" 返车   ·   右下方还有矿井", L" board   /   Mine below right");
     if (!r.looted && r.p.x < cacheX() + 37)
@@ -32,7 +35,7 @@ Str Game::firstGoal() const {
             return label(Strike) + tr(L" 按住近战   ·   ", L" hold for melee   /   ") + label(Shot) +
                    tr(L" 射击", L" shoot");
     if (!r.refused && !aboard(r.station) && r.p.x < 693)
-        return label(Right) + tr(L" 向右寻找 ", L" look for ") + person(r.station);
+        return label(r.p.x > 656 ? Left : Right) + tr(L" 寻找 ", L" look for ") + person(r.station);
     return label(Jump) + tr(L" 跳上右侧高台，扳动道岔", L" jump onto the eastern switch platform");
 }
 int Game::launchSlot() const {
